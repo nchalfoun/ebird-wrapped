@@ -39,9 +39,16 @@ describe('Story Player & Global Footer Components', () => {
       expect(html).toContain(
         'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.'
       );
-      expect(html).toContain('How it works');
+      expect(html).toContain('How to Share Your Wrapped');
       expect(html).toContain('Terms &amp; Conditions');
+      if (tone === 'dialog') {
+        expect(html).toContain('text-center');
+        expect(html).toContain('justify-center');
+        expect(html).not.toContain('text-left');
+        expect(html).not.toContain('justify-start');
+      }
       if (tone === 'landing') {
+        expect(html).toContain('text-[10px] leading-tight');
         expect(html).not.toContain('huashu-bird-sticker');
         expect(html).not.toContain('Huashu (CC BY 4.0)');
       } else {
@@ -92,7 +99,7 @@ describe('Story Player & Global Footer Components', () => {
       '100% client-side processing. Your eBird observation export never leaves your browser.'
     );
     const copyrightIdx = html.indexOf('&copy; 2026 eBird Wrapped');
-    const navIdx = html.indexOf('How it works');
+    const navIdx = html.indexOf('How to Share Your Wrapped');
     const disclaimerIdx = html.indexOf(
       'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.'
     );
@@ -126,7 +133,7 @@ describe('Story Player & Global Footer Components', () => {
     expect(html).toContain('href="#/about"');
     expect(html).toContain('data-info-page="about"');
     expect(html).not.toContain('https://noeliachalfoun.com/');
-    expect(html).toContain('How it works');
+    expect(html).toContain('How to Share Your Wrapped');
     expect(html).toContain('Terms &amp; Conditions');
     expect(html).not.toContain('huashu-bird-sticker');
     expect(html).not.toContain('Huashu (CC BY 4.0)');

@@ -185,8 +185,8 @@ export function sanitizeAnalyticsPayload<K extends AnalyticsEventName>(
 
 /**
  * No-Op Analytics Adapter.
- * Used throughout Milestone 1 (before M5 GA4 script/consent UI integration)
- * and whenever consent is pending/declined or in offline/test environments.
+ * Used when Measurement ID is missing/invalid, whenever consent is pending/declined,
+ * or in offline/test environments.
  */
 export class NoOpAnalyticsAdapter implements IAnalyticsAdapter {
   public readonly name = 'noop' as const;
@@ -203,27 +203,199 @@ export class NoOpAnalyticsAdapter implements IAnalyticsAdapter {
   }
 }
 
-export interface PrivacyAnalyticsOptions {
-  initialConsent?: AnalyticsConsentState;
-  storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
-  adapter?: IAnalyticsAdapter;
+const GA4_PLACEHOLDER_ID = 'G-XXXXXXXXXX';
+const GA4_MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,}$/i;
+const GA4_SCRIPT_BASE_URL = 'https://www.googletagmanager.com/gtag/js';
+
+export function normalizeMeasurementId(rawId?: string | null): string | null {
+  if (typeof rawId !== 'string') {
+    return null;
+  }
+  const trimmed = rawId.trim();
+  if (!trimmed || trimmed.toUpperCase() === GA4_PLACEHOLDER_ID) {
+    return null;
+  }
+  if (!GA4_MEASUREMENT_ID_PATTERN.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
+export function readConfiguredMeasurementId(): string | null {
+  try {
+    const env = (import.meta as unknown as { env?: Record<string, unknown> })?.env;
+    const raw = typeof env?.VITE_GA_MEASUREMENT_ID === 'string'
+      ? env.VITE_GA_MEASUREMENT_ID
+      : undefined;
+    return normalizeMeasurementId(raw);
+  } catch {
+    return null;
+  }
+}
+
+export interface GA4WindowLike {
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
+  [key: string]: unknown;
+}
+
+export interface GA4AnalyticsAdapterOptions {
+  scriptBaseUrl?: string;
+  windowRef?: GA4WindowLike | null;
+  documentRef?: Document | null;
 }
 
 /**
- * Centralized Consent-Aware Analytics Manager (Module 13 — Milestone 1 Interface & Sanitizer Layer).
+ * Privacy-Preserving Google Analytics 4 Adapter.
  *
- * Milestone 1 Boundary:
- * - Provides the typed event contract, consent state persistence interface, strict payload sanitizer,
- *   and `NoOpAnalyticsAdapter` by default.
- * - Actual GA4 `gtag.js` script injection and network event transmission are deferred to Milestone 5
- *   when end-to-end consent UI is implemented.
- * - Zero GA4 requests are ever made in Milestone 1.
+ * - Never injects gtag.js or initializes GA4 until `initialize()` is called after explicit consent.
+ * - Initializes GA4 at most once per page lifecycle.
+ * - Disables Google Signals, ad personalization, and automatic un-sanitized page_view collection.
+ */
+export class GA4AnalyticsAdapter implements IAnalyticsAdapter {
+  public readonly name = 'ga4' as const;
+  private readonly measurementId: string | null;
+  private readonly scriptBaseUrl: string;
+  private readonly windowRef?: GA4WindowLike | null;
+  private readonly documentRef?: Document | null;
+  private initialized = false;
+  private disabled = false;
+
+  constructor(
+    measurementId?: string | null,
+    options?: GA4AnalyticsAdapterOptions
+  ) {
+    this.measurementId = normalizeMeasurementId(measurementId);
+    this.scriptBaseUrl = options?.scriptBaseUrl ?? GA4_SCRIPT_BASE_URL;
+    this.windowRef = options?.windowRef;
+    this.documentRef = options?.documentRef;
+  }
+
+  public isConfigured(): boolean {
+    return this.measurementId !== null;
+  }
+
+  public isInitialized(): boolean {
+    return this.initialized;
+  }
+
+  private resolveWindow(): GA4WindowLike | null {
+    if (this.windowRef !== undefined) {
+      return this.windowRef;
+    }
+    return typeof window !== 'undefined'
+      ? (window as unknown as GA4WindowLike)
+      : null;
+  }
+
+  private resolveDocument(): Document | null {
+    if (this.documentRef !== undefined) {
+      return this.documentRef;
+    }
+    return typeof document !== 'undefined' ? document : null;
+  }
+
+  public initialize(): void {
+    if (!this.measurementId) {
+      return;
+    }
+
+    const win = this.resolveWindow();
+    const doc = this.resolveDocument();
+
+    this.disabled = false;
+    if (win) {
+      win[`ga-disable-${this.measurementId}`] = false;
+    }
+
+    if (this.initialized || !win || !doc) {
+      return;
+    }
+
+    win.dataLayer = Array.isArray(win.dataLayer) ? win.dataLayer : [];
+    if (typeof win.gtag !== 'function') {
+      win.gtag = function gtag() {
+        // eslint-disable-next-line prefer-rest-params
+        win.dataLayer!.push(arguments);
+      };
+    }
+
+    const scriptUrl = `${this.scriptBaseUrl}?id=${encodeURIComponent(this.measurementId)}`;
+    const existingScript = doc.querySelector?.(
+      `script[data-ga4-measurement-id="${this.measurementId}"], script[src="${scriptUrl}"]`
+    );
+
+    if (!existingScript) {
+      const script = doc.createElement('script');
+      script.async = true;
+      script.src = scriptUrl;
+      script.setAttribute('data-ga4-measurement-id', this.measurementId);
+      const targetParent = doc.head ?? doc.body ?? doc.documentElement;
+      targetParent?.appendChild(script);
+    }
+
+    win.gtag('js', new Date());
+    win.gtag('config', this.measurementId, {
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      anonymize_ip: true,
+      page_location: `${CANONICAL_PUBLIC_ORIGIN}${CANONICAL_BASE_PATH}`,
+      page_path: CANONICAL_BASE_PATH,
+      page_title: 'eBird Wrapped'
+    });
+
+    this.initialized = true;
+  }
+
+  public disable(): void {
+    this.disabled = true;
+    const win = this.resolveWindow();
+    if (win && this.measurementId) {
+      win[`ga-disable-${this.measurementId}`] = true;
+    }
+  }
+
+  public trackEvent<K extends AnalyticsEventName>(
+    eventName: K,
+    params: SafeEventParams
+  ): void {
+    if (!this.measurementId || !this.initialized || this.disabled) {
+      return;
+    }
+
+    const win = this.resolveWindow();
+    if (typeof win?.gtag !== 'function') {
+      return;
+    }
+
+    win.gtag('event', eventName, { ...params });
+  }
+}
+
+export interface PrivacyAnalyticsOptions {
+  initialConsent?: AnalyticsConsentState;
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+  adapter?: IAnalyticsAdapter | null;
+  measurementId?: string | null;
+}
+
+export type ConsentChangeListener = (state: AnalyticsConsentState) => void;
+
+/**
+ * Centralized Consent-Aware Analytics Manager (Module 13).
+ *
+ * - Enforces explicit opt-in consent before initializing GA4 or dispatching events.
+ * - Applies `sanitizeAnalyticsPayload()` to strip any prohibited or eBird-identifying data.
+ * - Falls back safely to `NoOpAnalyticsAdapter` when consent is pending/declined or
+ *   when `VITE_GA_MEASUREMENT_ID` is missing.
  */
 export class PrivacyAnalyticsManager implements IAnalyticsService {
   private consentState: AnalyticsConsentState;
   private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null;
   private readonly noOpAdapter = new NoOpAnalyticsAdapter();
   private readonly customAdapter: IAnalyticsAdapter | null;
+  private readonly consentListeners = new Set<ConsentChangeListener>();
 
   constructor(options?: PrivacyAnalyticsOptions) {
     this.storage =
@@ -234,11 +406,32 @@ export class PrivacyAnalyticsManager implements IAnalyticsService {
           : null;
 
     this.consentState = options?.initialConsent ?? this.readStoredConsent();
-    this.customAdapter = options?.adapter ?? null;
 
-    if (this.consentState === 'granted' && this.customAdapter) {
-      this.customAdapter.initialize();
+    if (options && 'adapter' in options) {
+      this.customAdapter = options.adapter ?? null;
+    } else {
+      const configuredId =
+        options && 'measurementId' in options
+          ? normalizeMeasurementId(options.measurementId)
+          : readConfiguredMeasurementId();
+      this.customAdapter = configuredId
+        ? new GA4AnalyticsAdapter(configuredId)
+        : null;
     }
+
+    if (this.consentState === 'granted' && this.isCustomAdapterActive()) {
+      this.customAdapter?.initialize();
+    }
+  }
+
+  private isCustomAdapterActive(): boolean {
+    if (!this.customAdapter) {
+      return false;
+    }
+    if (this.customAdapter instanceof GA4AnalyticsAdapter) {
+      return this.customAdapter.isConfigured();
+    }
+    return true;
   }
 
   private readStoredConsent(): AnalyticsConsentState {
@@ -261,13 +454,26 @@ export class PrivacyAnalyticsManager implements IAnalyticsService {
     }
   }
 
+  private notifyConsentListeners(): void {
+    for (const listener of this.consentListeners) {
+      listener(this.consentState);
+    }
+  }
+
+  public subscribeConsentChange(listener: ConsentChangeListener): () => void {
+    this.consentListeners.add(listener);
+    return () => {
+      this.consentListeners.delete(listener);
+    };
+  }
+
   public getConsentState(): AnalyticsConsentState {
     return this.consentState;
   }
 
   public getActiveAdapterName(): 'ga4' | 'noop' {
-    if (this.consentState === 'granted' && this.customAdapter) {
-      return this.customAdapter.name;
+    if (this.consentState === 'granted' && this.isCustomAdapterActive()) {
+      return this.customAdapter!.name;
     }
     return this.noOpAdapter.name;
   }
@@ -275,14 +481,17 @@ export class PrivacyAnalyticsManager implements IAnalyticsService {
   public grantConsent(): void {
     this.consentState = 'granted';
     this.persistConsent('granted');
-    if (this.customAdapter) {
-      this.customAdapter.initialize();
+    if (this.isCustomAdapterActive()) {
+      this.customAdapter?.initialize();
     }
+    this.notifyConsentListeners();
   }
 
   public declineConsent(): void {
     this.consentState = 'declined';
     this.persistConsent('declined');
+    this.customAdapter?.disable?.();
+    this.notifyConsentListeners();
   }
 
   public trackEvent<K extends AnalyticsEventName>(
@@ -299,12 +508,15 @@ export class PrivacyAnalyticsManager implements IAnalyticsService {
     );
     if (!sanitized) return;
 
-    const adapter = this.customAdapter ?? this.noOpAdapter;
+    const adapter = this.isCustomAdapterActive()
+      ? this.customAdapter!
+      : this.noOpAdapter;
     adapter.trackEvent(eventName, sanitized);
   }
 }
 
 /**
- * Default singleton analytics instance (uses NoOpAnalyticsAdapter in Milestone 1).
+ * Default singleton analytics instance configured from `VITE_GA_MEASUREMENT_ID`
+ * (falling back safely to NoOp when missing, pending, or declined).
  */
 export const analytics = new PrivacyAnalyticsManager();

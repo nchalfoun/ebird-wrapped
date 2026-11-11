@@ -37,7 +37,7 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
         : 'bg-[#F3F2E9] text-[#32453F] border-t border-[#174B3A]/15 px-5 py-6';
 
   const innerLayoutClass = isDialog
-    ? 'space-y-3 text-left text-xs leading-relaxed'
+    ? 'space-y-3 text-center text-xs leading-relaxed'
     : isLanding
       ? 'max-w-xl mx-auto space-y-1 text-center leading-snug'
       : 'max-w-2xl mx-auto space-y-2.5 text-center text-xs leading-relaxed';
@@ -105,6 +105,12 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
               data-info-page="terms"
               class="inline-flex items-center py-0.5 ${linkClass}"
             >${escapeHtml(messages.termsLabel)}</a>
+            <span class="${dividerDotClass}" aria-hidden="true">&middot;</span>
+            <button
+              type="button"
+              data-analytics-preferences="true"
+              class="inline-flex items-center py-0.5 bg-transparent border-0 p-0 cursor-pointer ${linkClass}"
+            >${escapeHtml(messages.analyticsPreferencesLabel)}</button>
           </nav>
         </div>`
     : `
@@ -114,7 +120,7 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
 
         <nav
           aria-label="${escapeHtml(messages.navAriaLabel)}"
-          class="flex flex-wrap items-center ${isDialog ? 'justify-start' : 'justify-center'} gap-x-3 gap-y-1 pt-0.5"
+          class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-0.5"
         >
           <a
             href="#/how-it-works"
@@ -127,6 +133,12 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
             data-info-page="terms"
             class="inline-flex items-center min-h-8 ${linkClass}"
           >${escapeHtml(messages.termsLabel)}</a>
+          <span class="${dividerDotClass}" aria-hidden="true">&middot;</span>
+          <button
+            type="button"
+            data-analytics-preferences="true"
+            class="inline-flex items-center min-h-8 bg-transparent border-0 p-0 cursor-pointer ${linkClass}"
+          >${escapeHtml(messages.analyticsPreferencesLabel)}</button>
         </nav>`;
 
   return `
@@ -135,7 +147,7 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
         ${copyrightNavHtml}
 
         <div class="${isLanding ? 'space-y-1 max-w-lg mx-auto' : 'space-y-2'}">
-          <p class="${mutedTextClass} ${isLanding ? 'text-[0.6875rem] leading-tight' : 'text-[11px] leading-snug'}">
+          <p class="${mutedTextClass} ${isLanding ? 'text-[10px] leading-tight' : 'text-[11px] leading-snug'}">
             ${escapeHtml(messages.disclaimer)}
           </p>
           ${
@@ -154,25 +166,34 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
 
 export function bindGlobalFooterLinks(
   container: ParentNode,
-  onNavigateInfoPage?: (page: InfoPageId) => void
+  onNavigateInfoPage?: (page: InfoPageId) => void,
+  onOpenAnalyticsPreferences?: () => void
 ): void {
-  if (!onNavigateInfoPage) {
-    return;
+  if (onNavigateInfoPage) {
+    container
+      .querySelectorAll<HTMLAnchorElement>('a[data-info-page]')
+      .forEach((link) => {
+        link.addEventListener('click', (ev) => {
+          const page = link.dataset.infoPage as InfoPageId | undefined;
+          if (
+            page === 'about' ||
+            page === 'how-it-works' ||
+            page === 'terms'
+          ) {
+            ev.preventDefault();
+            onNavigateInfoPage(page);
+          }
+        });
+      });
   }
 
-  container
-    .querySelectorAll<HTMLAnchorElement>('a[data-info-page]')
-    .forEach((link) => {
-      link.addEventListener('click', (ev) => {
-        const page = link.dataset.infoPage as InfoPageId | undefined;
-        if (
-          page === 'about' ||
-          page === 'how-it-works' ||
-          page === 'terms'
-        ) {
-          ev.preventDefault();
-          onNavigateInfoPage(page);
-        }
+  if (onOpenAnalyticsPreferences) {
+    container
+      .querySelectorAll<HTMLButtonElement>('button[data-analytics-preferences="true"]')
+      .forEach((btn) => {
+        btn.addEventListener('click', () => {
+          onOpenAnalyticsPreferences();
+        });
       });
-    });
+  }
 }

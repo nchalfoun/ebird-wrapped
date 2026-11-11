@@ -30,6 +30,7 @@ export interface LandingPageOptions {
   onFileSelected: (file: File) => void;
   onResumeSession?: () => void;
   onNavigateInfoPage?: (page: InfoPageId) => void;
+  onOpenAnalyticsPreferences?: () => void;
 }
 
 function getLandingAssetUrl(filename: string): string {
@@ -53,7 +54,8 @@ export function renderLandingPage(
     locale,
     onFileSelected,
     onResumeSession,
-    onNavigateInfoPage
+    onNavigateInfoPage,
+    onOpenAnalyticsPreferences
   } = options;
 
   const messages = getMessages(locale).landing;
@@ -217,7 +219,11 @@ export function renderLandingPage(
     </div>
   `;
 
-  bindGlobalFooterLinks(container, onNavigateInfoPage);
+  bindGlobalFooterLinks(
+    container,
+    onNavigateInfoPage,
+    onOpenAnalyticsPreferences
+  );
 
   if (hasActiveSession && onResumeSession && !isLoading) {
     container

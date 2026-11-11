@@ -1178,6 +1178,10 @@ export function buildWrappedStoryDeck(
         )
       : undefined;
 
+    const visitCount =
+      patch.visitDaysCount > 0 ? patch.visitDaysCount : patch.checklistsCount;
+    const checklistsCount = patch.checklistsCount;
+
     rawCards.push({
       cardId: 'favorite_patch',
       targetYear: safe.targetYear,
@@ -1193,7 +1197,7 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: patchName,
-        unitLabel: `${formatNumber(patch.checklistsCount)} ${patch.checklistsCount === 1 ? 'Visit' : 'Visits'} in ${safe.targetYear}`,
+        unitLabel: `${formatNumber(visitCount)} ${visitCount === 1 ? 'Visit' : 'Visits'} in ${safe.targetYear}`,
         supportingLine: visitRangeLabel
       },
       supportingPills: [],
@@ -1206,14 +1210,14 @@ export function buildWrappedStoryDeck(
         flagEmoji,
         dateRangeOrDateLabel: `Visited ${visitRangeLabel}`,
         primaryBadgeLabel: 'Total Visits',
-        primaryBadgeValue: `${formatNumber(patch.checklistsCount)} ${patch.checklistsCount === 1 ? 'visit' : 'visits'}`,
+        primaryBadgeValue: `${formatNumber(visitCount)} ${visitCount === 1 ? 'visit' : 'visits'}`,
         secondaryBadgeLabel: 'Checklists',
-        secondaryBadgeValue: `${formatNumber(patch.checklistsCount)} ${patch.checklistsCount === 1 ? 'checklist' : 'checklists'}`
+        secondaryBadgeValue: `${formatNumber(checklistsCount)} ${checklistsCount === 1 ? 'checklist' : 'checklists'}`
       },
       spotlightPair: topSp
         ? [
             {
-              badge: 'MOST OBSERVED SPECIES AT THIS PATCH',
+              badge: 'MOST OBSERVED SPECIES',
               title: topSp.commonName,
               subtitle: topSp.speciesBinomial,
               metricValue: '',

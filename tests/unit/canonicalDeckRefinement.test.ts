@@ -171,10 +171,24 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(c13Html).toContain('Recorded');
       expect(c13Html).not.toContain('Recorded Here');
       expect(c13Html).not.toContain('visits');
+      expect(c13Html).toContain('Top Species');
+      expect(c13Html).not.toContain('Top Species at This Hotspot');
     }
 
-    // Card 3: Equal-width centered orange label pills
+    // Card 12: Favorite Patch removes redundant "AT THIS PATCH" suffix
+    const c12Fav = byId.get('favorite_patch');
+    if (c12Fav) {
+      const c12FavHtml = renderStoryCardBody(c12Fav);
+      expect(c12FavHtml).toContain('MOST OBSERVED SPECIES');
+      expect(c12FavHtml).not.toContain('MOST OBSERVED SPECIES AT THIS PATCH');
+    }
+
+    // Card 3: Equal-width centered orange label pills and single-line spotlight headings
     expect(c3Html).toContain('w-[120px] flex flex-col items-center justify-center text-center');
+    if (c3.spotlightPair?.some((n) => n.badge === 'FARTHEST DISTANCE IN ONE OUTING')) {
+      expect(c3Html).toContain('FARTHEST DISTANCE IN ONE OUTING');
+      expect(c3Html).toContain('whitespace-nowrap');
+    }
 
     // Card 8: Uniform-width Species and Checklists pills with increased vertical pill gap
     const c8 = byId.get('family_diversity');

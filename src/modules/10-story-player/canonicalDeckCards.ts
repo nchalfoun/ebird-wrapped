@@ -248,6 +248,7 @@ function renderSpotlightCard(
     compact?: boolean;
     fallbackSticker?: StickerResolution;
     metricPillClass?: string;
+    fullWidthBadge?: boolean;
   }
 ): string {
   const effectiveSticker = node.sticker ?? opts?.fallbackSticker;
@@ -301,6 +302,50 @@ function renderSpotlightCard(
           }
         </div>
         ${stickerHtml}
+      </div>
+    `;
+  }
+
+  if (opts?.fullWidthBadge) {
+    return `
+      <div class="rounded-[16px] ${theme.surfaceTileClass} ${padClass} flex flex-col gap-[3px]">
+        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] whitespace-nowrap ${theme.accentInk}">
+          ${escapeHtml(node.badge)}
+        </p>
+        <div class="flex items-center justify-between gap-[8px]">
+          <div class="min-w-0 flex-1 flex flex-col gap-[2px] text-left">
+            <p
+              class="canonical-line-clamp font-extrabold ${theme.inkPrimary}"
+              style="font-size: ${titlePx}px; line-height: 1.18; -webkit-line-clamp: 2;"
+            >
+              ${escapeHtml(node.title)}
+            </p>
+            ${
+              node.subtitle
+                ? `<p class="canonical-line-clamp text-[10px] italic ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 2;">${escapeHtml(node.subtitle)}</p>`
+                : ''
+            }
+            ${
+              node.locationLine
+                ? `<p class="canonical-line-clamp text-[9.5px] font-semibold ${theme.inkSecondary}" style="line-height: 1.22; -webkit-line-clamp: 2;">${escapeHtml(node.locationLine)}</p>`
+                : ''
+            }
+          </div>
+          ${
+            node.metricValue
+              ? `<div class="shrink-0 ${opts?.metricPillClass ?? 'text-right'} rounded-[12px] ${theme.metricChipClass} px-[10px] py-[5px]">
+                  <p class="text-[12px] leading-[15px] font-black tabular-nums">
+                    ${escapeHtml(node.metricValue)}
+                  </p>
+                  ${
+                    node.metricLabel
+                      ? `<p class="text-[8.5px] leading-[11px] uppercase tracking-[0.05em] font-bold opacity-85">${escapeHtml(node.metricLabel)}</p>`
+                      : ''
+                  }
+                </div>`
+              : ''
+          }
+        </div>
       </div>
     `;
   }
@@ -483,6 +528,7 @@ function renderHoursAndTrails(
     .map((node) =>
       renderSpotlightCard(node, theme, {
         compact: true,
+        fullWidthBadge: true,
         metricPillClass: 'w-[120px] flex flex-col items-center justify-center text-center'
       })
     )
@@ -1110,7 +1156,7 @@ function renderRichestHotspot(
       ? `
       <div class="flex flex-col gap-[5px]">
         <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
-          Top Species at This Hotspot
+          Top Species
         </p>
         <div class="flex flex-col gap-[5px]">
           ${topSpeciesNodes

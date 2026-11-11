@@ -35,8 +35,9 @@ export const enMessages: LocaleMessages = {
     authorUrl: '#/about',
     disclaimer:
       'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.',
-    howItWorksLabel: 'How it works',
+    howItWorksLabel: 'How to Share Your Wrapped',
     termsLabel: 'Terms & Conditions',
+    analyticsPreferencesLabel: 'Privacy & Analytics',
     stickerAttributionTemplate: 'Bird stickers: {link} by Huashu (CC BY 4.0).',
     stickerProjectName: 'huashu-bird-sticker',
     stickerProjectUrl: 'https://github.com/alchaincyf/huashu-bird-sticker'
@@ -73,7 +74,7 @@ export const enMessages: LocaleMessages = {
       ]
     },
     howItWorks: {
-      title: 'How eBird Wrapped Works',
+      title: 'How to Share Your Wrapped',
       intro:
         'eBird Wrapped transforms your personal eBird observation export into an annual story recap right inside your browser.',
       sections: [
@@ -110,6 +111,11 @@ export const enMessages: LocaleMessages = {
             'Your uploaded eBird files remain exclusively on your own device and are never transmitted to any server. Summary statistics depend on the completeness of the exported CSV file you supply and are provided as-is for personal enjoyment.'
         },
         {
+          title: 'Anonymous Usage Analytics',
+          bodyTemplate:
+            'With your explicit consent, eBird Wrapped uses Google Analytics 4 (with Google Signals and ad personalization disabled) solely to count anonymous app events such as page views and story card exports. Your personal eBird data—including filenames, species, dates, locations, coordinates, and counts—is never transmitted.'
+        },
+        {
           title: 'Artwork & Credits',
           bodyTemplate:
             'Species bird stickers belong to the {stickerLink} collection by Huashu and are used in accordance with Creative Commons Attribution 4.0 (CC BY 4.0).'
@@ -123,5 +129,28 @@ export const enMessages: LocaleMessages = {
     triggerLabel: 'About & Credits',
     title: 'About & Credits',
     closeAriaLabel: 'Close About and Credits'
+  },
+  analyticsConsent: {
+    bannerAriaLabel: 'Analytics consent',
+    bannerTitle: 'Help improve eBird Wrapped?',
+    bannerDescription:
+      'Optional anonymous usage analytics (Google Analytics 4) help understand which features are used.',
+    bannerPrivacyNote:
+      'Personal eBird data—files, species, dates, locations, or counts—is never transmitted.',
+    acceptLabel: 'Accept',
+    declineLabel: 'Decline',
+    settingsLinkLabel: 'Learn more',
+    dialogTitle: 'Privacy & Analytics Preferences',
+    dialogCloseAriaLabel: 'Close Privacy and Analytics Preferences',
+    dialogDescription:
+      'Optional anonymous usage analytics help improve eBird Wrapped by counting general interactions (such as page views, upload format, and card shares) with Google Signals and ad personalization disabled.',
+    dialogPrivacyGuarantee:
+      'Your personal eBird data—uploaded files, filenames, bird species, dates, locations, coordinates, checklist IDs, and counts—is never transmitted to Google Analytics.',
+    statusLabelPrefix: 'Current choice',
+    statusPending: 'Not yet decided (analytics disabled)',
+    statusGranted: 'Accepted (anonymous analytics enabled)',
+    statusDeclined: 'Declined (analytics disabled)',
+    infoCardTitle: 'Your Analytics Preference',
+    manageButtonLabel: 'Manage analytics preference'
   }
 };

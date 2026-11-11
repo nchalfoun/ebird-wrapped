@@ -80,21 +80,23 @@ All story cards share the **same primary background color: Forest Green (`#174B3
 
 ---
 
-## 5. Google Analytics 4 Architecture & Phased Rollout
+## 5. Google Analytics 4 Architecture & Consent Flow
 
 ### Environment Configuration
 - Configured via `VITE_GA_MEASUREMENT_ID`:
   - Local `.env` (git-ignored): `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`
   - Template `.env.example` (committed): `VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX`
 - The Measurement ID is never hardcoded in application source files (`src/`).
+- If `VITE_GA_MEASUREMENT_ID` is missing, empty, or left as the placeholder `G-XXXXXXXXXX`, `PrivacyAnalyticsManager` safely falls back to `NoOpAnalyticsAdapter` with zero network requests.
 
-### Phased Rollout (M1 Interface vs. M5 End-to-End Integration)
-- **Milestone 1 Scope**: Defines the privacy-preserving analytics contracts (`AnalyticsEventMap`, `IAnalyticsService`), the zero-PII parameter sanitizer (`sanitizeAnalyticsPayload`), and the `NoOpAnalyticsAdapter`.
-- **Milestone 5 Scope**: Implements actual `gtag.js` script loading, consent banner/state persistence, and end-to-end UI event wiring once the interactive experience is complete.
-- **Strict Consent & Privacy Mandate**:
-  - Zero GA4 network requests or script injections occur before explicit user consent.
-  - When enabled in M5, GA4 disables Google Signals (`allow_google_signals: false`), Ad Personalization (`allow_ad_personalization_signals: false`), User-ID, and automatic un-sanitized URL collection (`send_page_view: false`).
-  - Never transmits uploaded files/filenames, species names, dates/times, locations/coordinates, checklist IDs, or observation counts.
+### Consent & Privacy-First Behavior
+- **Opt-In Before Script Load**: On a first visit (`pending` consent), a non-blocking consent banner appears with explicit **Accept** and **Decline** actions (never preselected) while allowing immediate use of the application.
+- **Persistence & Re-Choice**: Decisions are persisted in `localStorage` under `ebird_wrapped_analytics_consent` (`ANALYTICS_CONSENT_STORAGE_KEY`) and honored on subsequent visits. Users can review or change their choice at any time via the **Privacy & Analytics** button in the global footer or on the **Terms & Conditions** page (`#/terms`).
+- **Zero Requests When Declined or Pending**: `GA4AnalyticsAdapter` dynamically injects `gtag.js` only after explicit consent (`granted`). Declining consent produces zero GA4 script loads or network hits, and revoking consent in-session sets `window['ga-disable-<measurementId>'] = true` and blocks all further event dispatch.
+- **Privacy Configuration & Allowlist**:
+  - Configures GA4 with `send_page_view: false`, `allow_google_signals: false`, `allow_ad_personalization_signals: false`, `anonymize_ip: true`, and canonical static page metadata.
+  - All events (`page_view`, `upload_started`, `upload_completed`, `upload_failed`, `wrapped_generated`, `story_viewed`, `story_completed`, `card_downloaded`, `share_clicked`, `portfolio_clicked`) pass through `sanitizeAnalyticsPayload()` and the strict `AnalyticsEventMap` allowlist.
+  - Never transmits uploaded files or filenames, bird species names, observation dates or times, locations or coordinates, checklist/submission IDs, observation counts, User-IDs, or Google Signals.
 
 ---
 

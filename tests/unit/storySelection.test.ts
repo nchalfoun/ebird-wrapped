@@ -311,4 +311,29 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     expect(card12Html).toContain('Sightings');
     expect(card12Html).toContain('No sightings');
   });
+
+  it('computes Favorite Patch Total Visits from distinct visit days independently from Checklists count', () => {
+    const dataset = processCsvDataset(
+      [
+        'Submission ID,Common Name,Scientific Name,Taxonomic Order,Count,State/Province,County,Location ID,Location,Latitude,Longitude,Date,Time,Protocol,Duration (Min),All Obs Reported,Distance Traveled (km),Area Covered (ha),Number of Observers,Breeding Code,Observation Details,Checklist Comments,ML Catalog Numbers',
+        // 5 checklists across 2 distinct visit dates at Patch Alpha
+        'S3001,Rufous Hornero,Furnarius rufus,1,2,AR-C,,L1,Patch Alpha,-34.57,-58.41,2025-04-10,07:00,Stationary,20,1,,,,,,',
+        'S3002,Rufous Hornero,Furnarius rufus,1,1,AR-C,,L1,Patch Alpha,-34.57,-58.41,2025-04-10,09:00,Stationary,20,1,,,,,,',
+        'S3003,Great Kiskadee,Pitangus sulphuratus,2,3,AR-C,,L1,Patch Alpha,-34.57,-58.41,2025-04-10,11:00,Stationary,20,1,,,,,,',
+        'S3004,Rufous Hornero,Furnarius rufus,1,4,AR-C,,L1,Patch Alpha,-34.57,-58.41,2025-05-02,07:30,Traveling,30,1,1.2,,,,',
+        'S3005,Rufous Hornero,Furnarius rufus,1,2,AR-C,,L1,Patch Alpha,-34.57,-58.41,2025-05-02,16:00,Stationary,15,1,,,,,,'
+      ].join('\n'),
+      'visits-vs-checklists.csv'
+    );
+    const metrics = evaluateWrappedMetrics(dataset, 2025, 2025);
+    const deck = buildWrappedStoryDeck(metrics);
+    const favPatch = deck.cards.find((c) => c.cardId === 'favorite_patch')!;
+
+    expect(favPatch.heroStat.unitLabel).toBe('2 Visits in 2025');
+    expect(favPatch.locationShowcase?.primaryBadgeLabel).toBe('Total Visits');
+    expect(favPatch.locationShowcase?.primaryBadgeValue).toBe('2 visits');
+    expect(favPatch.locationShowcase?.secondaryBadgeLabel).toBe('Checklists');
+    expect(favPatch.locationShowcase?.secondaryBadgeValue).toBe('5 checklists');
+    expect(favPatch.spotlightPair?.[0]?.badge).toBe('MOST OBSERVED SPECIES');
+  });
 });

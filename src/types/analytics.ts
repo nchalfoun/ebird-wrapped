@@ -84,6 +84,7 @@ export type SafeEventParams = Record<string, string | number | boolean>;
 export interface IAnalyticsAdapter {
   readonly name: 'ga4' | 'noop';
   initialize(): void;
+  disable?(): void;
   trackEvent<K extends AnalyticsEventName>(
     eventName: K,
     params: SafeEventParams

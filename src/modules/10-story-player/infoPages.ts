@@ -5,6 +5,8 @@ import {
   type LocaleMessages,
   type SupportedLocale
 } from '../../i18n';
+import type { AnalyticsConsentState } from '../../types/analytics';
+import { getConsentStatusText } from './consentUi';
 import {
   bindGlobalFooterLinks,
   renderGlobalFooter,
@@ -80,9 +82,14 @@ export interface InfoPageOptions {
   readonly hasActiveSession: boolean;
   readonly sessionYear?: number | null;
   readonly locale?: SupportedLocale;
+  readonly analyticsConsentState?: AnalyticsConsentState;
   readonly onGoHome: () => void;
   readonly onResumeSession: () => void;
   readonly onNavigatePage: (page: InfoPageId) => void;
+  readonly onOpenAnalyticsPreferences?: () => void;
+  readonly onGrantAnalyticsConsent?: () => void;
+  readonly onDeclineAnalyticsConsent?: () => void;
+  readonly onPortfolioLinkClick?: () => void;
 }
 
 function renderAboutSectionHtml(
@@ -102,6 +109,7 @@ function renderAboutSectionHtml(
           href="${escapeHtml(link.url)}"
           target="_blank"
           rel="noopener noreferrer"
+          ${link.url.includes('noeliachalfoun.com') ? 'data-portfolio-link="author_site"' : ''}
           class="inline-flex items-center min-h-8 underline font-semibold text-[#174B3A] hover:text-[#438222] transition-colors"
         >${escapeHtml(link.label)}</a>
       `
@@ -121,6 +129,54 @@ function renderAboutSectionHtml(
   `;
 }
 
+function renderTermsAnalyticsPreferenceCard(
+  consentState: AnalyticsConsentState,
+  locale?: SupportedLocale
+): string {
+  const copy = getMessages(locale).analyticsConsent;
+  const statusText = getConsentStatusText(consentState, locale);
+  const isGranted = consentState === 'granted';
+  const isDeclined = consentState === 'declined';
+
+  return `
+    <div id="info-analytics-preference-card" class="rounded-2xl bg-[#FDF5E8] border border-[#174B3A]/15 p-5 space-y-3">
+      <div class="space-y-1">
+        <h2 class="text-base font-extrabold text-[#174B3A]">${escapeHtml(copy.infoCardTitle)}</h2>
+        <p class="text-xs text-[#32453F]">
+          <span class="font-bold text-[#174B3A]">${escapeHtml(copy.statusLabelPrefix)}:</span>
+          <span id="info-analytics-status" class="ml-1 font-semibold text-[#202B27]">${escapeHtml(statusText)}</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          id="info-analytics-decline-btn"
+          aria-pressed="${isDeclined ? 'true' : 'false'}"
+          class="inline-flex items-center justify-center min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
+            isDeclined
+              ? 'border-[#174B3A] bg-[#174B3A]/12 text-[#174B3A]'
+              : 'border-[#174B3A]/35 bg-transparent text-[#174B3A] hover:bg-[#174B3A]/10'
+          }"
+        >
+          ${escapeHtml(copy.declineLabel)}
+        </button>
+        <button
+          type="button"
+          id="info-analytics-accept-btn"
+          aria-pressed="${isGranted ? 'true' : 'false'}"
+          class="inline-flex items-center justify-center min-h-11 rounded-full px-5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+            isGranted
+              ? 'bg-[#154D38] text-[#FDF5E8] ring-2 ring-[#E8B85B]'
+              : 'bg-[#154D38] hover:bg-[#1D6147] text-[#FDF5E8]'
+          }"
+        >
+          ${escapeHtml(copy.acceptLabel)}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 export function renderInfoPage(
   container: HTMLElement,
   options: InfoPageOptions
@@ -130,9 +186,14 @@ export function renderInfoPage(
     hasActiveSession,
     sessionYear,
     locale,
+    analyticsConsentState = 'pending',
     onGoHome,
     onResumeSession,
-    onNavigatePage
+    onNavigatePage,
+    onOpenAnalyticsPreferences,
+    onGrantAnalyticsConsent,
+    onDeclineAnalyticsConsent,
+    onPortfolioLinkClick
   } = options;
 
   const messages = getMessages(locale).infoPages;
@@ -167,12 +228,18 @@ export function renderInfoPage(
       )
       .join('');
 
+    const preferenceCardHtml =
+      page === 'terms'
+        ? renderTermsAnalyticsPreferenceCard(analyticsConsentState, locale)
+        : '';
+
     pageTitle = pageContent.title;
     mainSectionHtml = `
       <p class="text-sm sm:text-base leading-relaxed text-[#32453F]">
         ${escapeHtml(pageContent.intro)}
       </p>
       ${sectionsHtml}
+      ${preferenceCardHtml}
     `;
   }
 
@@ -231,5 +298,31 @@ export function renderInfoPage(
     .querySelector<HTMLButtonElement>('#info-resume-btn')
     ?.addEventListener('click', onResumeSession);
 
-  bindGlobalFooterLinks(container, onNavigatePage);
+  if (onGrantAnalyticsConsent) {
+    container
+      .querySelector<HTMLButtonElement>('#info-analytics-accept-btn')
+      ?.addEventListener('click', onGrantAnalyticsConsent);
+  }
+
+  if (onDeclineAnalyticsConsent) {
+    container
+      .querySelector<HTMLButtonElement>('#info-analytics-decline-btn')
+      ?.addEventListener('click', onDeclineAnalyticsConsent);
+  }
+
+  if (onPortfolioLinkClick) {
+    container
+      .querySelectorAll<HTMLAnchorElement>('a[data-portfolio-link="author_site"]')
+      .forEach((link) => {
+        link.addEventListener('click', () => {
+          onPortfolioLinkClick();
+        });
+      });
+  }
+
+  bindGlobalFooterLinks(
+    container,
+    onNavigatePage,
+    onOpenAnalyticsPreferences
+  );
 }

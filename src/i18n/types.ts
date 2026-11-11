@@ -40,6 +40,7 @@ export interface LocaleMessages {
     readonly disclaimer: string;
     readonly howItWorksLabel: string;
     readonly termsLabel: string;
+    readonly analyticsPreferencesLabel: string;
     readonly stickerAttributionTemplate: string;
     readonly stickerProjectName: string;
     readonly stickerProjectUrl: string;
@@ -72,5 +73,24 @@ export interface LocaleMessages {
     readonly triggerLabel: string;
     readonly title: string;
     readonly closeAriaLabel: string;
+  };
+  readonly analyticsConsent: {
+    readonly bannerAriaLabel: string;
+    readonly bannerTitle: string;
+    readonly bannerDescription: string;
+    readonly bannerPrivacyNote: string;
+    readonly acceptLabel: string;
+    readonly declineLabel: string;
+    readonly settingsLinkLabel: string;
+    readonly dialogTitle: string;
+    readonly dialogCloseAriaLabel: string;
+    readonly dialogDescription: string;
+    readonly dialogPrivacyGuarantee: string;
+    readonly statusLabelPrefix: string;
+    readonly statusPending: string;
+    readonly statusGranted: string;
+    readonly statusDeclined: string;
+    readonly infoCardTitle: string;
+    readonly manageButtonLabel: string;
   };
 }

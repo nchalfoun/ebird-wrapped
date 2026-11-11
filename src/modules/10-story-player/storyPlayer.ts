@@ -1,7 +1,15 @@
 import { APP_CONFIG } from '../../config/constants';
 import { getMessages } from '../../i18n';
-import { validateImportFile } from '../01-file-importer/fileImporter';
-import { extractCsvTextFromZipBuffer } from '../02-zip-csv-parser/zipCsvParser';
+import {
+  detectFileFormat,
+  FileImportError,
+  validateImportFile
+} from '../01-file-importer/fileImporter';
+import {
+  extractCsvTextFromZipBuffer,
+  ZipCsvParseError
+} from '../02-zip-csv-parser/zipCsvParser';
+import { DataValidationError } from '../03-data-validator/dataValidator';
 import { evaluateWrappedMetrics } from '../08-metrics-engine/metricsEngine';
 import { buildWrappedStoryDeck } from '../09-story-selector/storySelector';
 import {
@@ -9,12 +17,14 @@ import {
   shareOrDownloadStoryCard
 } from '../11-story-exporter/storyExporter';
 import { hydrateCanonicalDieCutStickers } from '../12-sticker-resolver/dieCutSticker';
+import { analytics } from '../13-privacy-analytics/privacyAnalytics';
 import { processCsvDataset, type ProcessedDataset } from '../pipeline';
 import {
   computeCanonicalCardScale,
   renderCanonicalTopThreeCard
 } from './canonicalTopThreePrototype';
 import { renderCanonicalStoryCard } from './canonicalDeckCards';
+import { mountConsentUi, type ConsentUiController } from './consentUi';
 import { renderInfoPage, renderNestHomeIcon } from './infoPages';
 import { renderLandingPage } from './landingPage';
 import {
@@ -23,6 +33,13 @@ import {
   type InfoPageId
 } from './siteFooter';
 import type {
+  AnalyticsEventMap,
+  IAnalyticsService,
+  StoryCardType,
+  UploadErrorCategory
+} from '../../types/analytics';
+import type {
+  StoryCardId,
   WrappedStoryCard,
   WrappedStoryDeck
 } from '../../types/story';
@@ -274,6 +291,40 @@ export function renderStoryCardBody(card: WrappedStoryCard): string {
   return renderCanonicalStoryCard(card, theme);
 }
 
+export function getStoryCardAnalyticsType(cardId: StoryCardId): StoryCardType {
+  switch (cardId) {
+    case 'time_well_spent':
+      return 'cover';
+    case 'unbroken_momentum':
+    case 'hours_and_trails':
+    case 'your_year_in_feathers':
+    case 'every_bird_counted':
+      return 'numbers';
+    case 'top_three_frequent':
+    case 'biggest_flock':
+    case 'birding_personality':
+      return 'top_bird';
+    case 'where_you_looked_up':
+    case 'favorite_patch':
+    case 'richest_hotspot':
+      return 'world';
+    case 'most_active_month':
+    case 'peak_species_day':
+    case 'most_productive_day':
+    case 'early_birder':
+    case 'night_owl':
+      return 'rhythm';
+    case 'family_diversity':
+    case 'first_and_final_lifer':
+    case 'peak_discovery_month':
+      return 'discoveries';
+  }
+}
+
+export interface MountWrappedAppOptions {
+  readonly analyticsService?: IAnalyticsService;
+}
+
 /**
  * Module 10 — Spotify Wrapped-Style Story Player & Local File Upload
  *
@@ -281,7 +332,11 @@ export function renderStoryCardBody(card: WrappedStoryCard): string {
  * local .zip/.csv ingestion directly to the 19-card Story Selection Engine and
  * multi-archetype Story Player.
  */
-export function mountWrappedApp(root: HTMLElement): void {
+export function mountWrappedApp(
+  root: HTMLElement,
+  options: MountWrappedAppOptions = {}
+): void {
+  const analyticsService = options.analyticsService ?? analytics;
   const uiMessages = getMessages();
   if (typeof document !== 'undefined') {
     document.title = uiMessages.document.title;
@@ -305,6 +360,89 @@ export function mountWrappedApp(root: HTMLElement): void {
 
   let shareStatusTimer: number | null = null;
   let stageResizeObserver: ResizeObserver | null = null;
+  let deckGenerationId = 0;
+  let lastTrackedPageKey: string | null = null;
+  const viewedStoryKeys = new Set<string>();
+  const completedDeckIds = new Set<number>();
+  let consentUi: ConsentUiController | null = null;
+
+  function getPageViewParams(view: AppView): AnalyticsEventMap['page_view'] {
+    switch (view) {
+      case 'story':
+        return {
+          page_path: '/ebirdwrapped/stories',
+          page_title: `Stories — ${APP_CONFIG.appName}`
+        };
+      case 'about':
+        return {
+          page_path: '/ebirdwrapped',
+          page_title: `${uiMessages.infoPages.about.title} — ${APP_CONFIG.appName}`
+        };
+      case 'how-it-works':
+        return {
+          page_path: '/ebirdwrapped',
+          page_title: `${uiMessages.infoPages.howItWorks.title} — ${APP_CONFIG.appName}`
+        };
+      case 'terms':
+        return {
+          page_path: '/ebirdwrapped',
+          page_title: `${uiMessages.infoPages.terms.title} — ${APP_CONFIG.appName}`
+        };
+      case 'landing':
+      default:
+        return {
+          page_path: '/ebirdwrapped',
+          page_title: uiMessages.document.title
+        };
+    }
+  }
+
+  function trackCurrentPageView(): void {
+    if (analyticsService.getConsentState() !== 'granted') {
+      lastTrackedPageKey = null;
+      return;
+    }
+    const params = getPageViewParams(state.activeView);
+    const pageKey = `${state.activeView}:${params.page_path}:${params.page_title}`;
+    if (pageKey === lastTrackedPageKey) {
+      return;
+    }
+    lastTrackedPageKey = pageKey;
+    analyticsService.trackEvent('page_view', params);
+  }
+
+  function trackCurrentStoryIfNeeded(): void {
+    if (
+      state.activeView !== 'story' ||
+      !state.deck ||
+      analyticsService.getConsentState() !== 'granted'
+    ) {
+      return;
+    }
+    const activeCard = state.deck.cards[state.currentCardIndex];
+    if (!activeCard) {
+      return;
+    }
+
+    const storyKey = `${deckGenerationId}:${state.selectedYear}:${state.currentCardIndex}`;
+    if (!viewedStoryKeys.has(storyKey)) {
+      viewedStoryKeys.add(storyKey);
+      analyticsService.trackEvent('story_viewed', {
+        story_type: getStoryCardAnalyticsType(activeCard.cardId),
+        story_index: state.currentCardIndex
+      });
+    }
+
+    if (
+      state.currentCardIndex === state.deck.cards.length - 1 &&
+      !completedDeckIds.has(deckGenerationId)
+    ) {
+      completedDeckIds.add(deckGenerationId);
+      analyticsService.trackEvent('story_completed', {
+        total_stories: state.deck.cards.length
+      });
+    }
+  }
 
   function updateCanonicalCardScale(): void {
     if (typeof window === 'undefined') {
@@ -339,6 +477,18 @@ export function mountWrappedApp(root: HTMLElement): void {
     }
     if (nextBtn && window.getComputedStyle(nextBtn).display !== 'none') {
       navReserveW += nextBtn.getBoundingClientRect().width + rowGap;
+    }
+
+    const topNav = root.querySelector<HTMLElement>('#story-top-nav');
+    const viewportEl = root.querySelector<HTMLElement>('.story-player-viewport');
+    if (topNav && viewportEl) {
+      const topNavHeight = Math.ceil(topNav.getBoundingClientRect().height);
+      if (topNavHeight > 0) {
+        viewportEl.style.setProperty(
+          '--mobile-story-header-height',
+          `${topNavHeight}px`
+        );
+      }
     }
 
     const availW = Math.max(120, stage.clientWidth - padX - navReserveW - 8);
@@ -382,6 +532,19 @@ export function mountWrappedApp(root: HTMLElement): void {
       }
     }
     render();
+    if (didChangeView) {
+      trackCurrentPageView();
+      trackCurrentStoryIfNeeded();
+    }
+  }
+
+  function handleNavigateInfoPage(page: InfoPageId): void {
+    if (page === 'about') {
+      analyticsService.trackEvent('portfolio_clicked', {
+        destination: 'credits'
+      });
+    }
+    navigateToView(page);
   }
 
   function recomputeDeck(resetCardIndex = false): void {
@@ -406,6 +569,15 @@ export function mountWrappedApp(root: HTMLElement): void {
     state.errorMessage = null;
     render();
 
+    const detectedFormat = detectFileFormat(file.name, file.type);
+    if (detectedFormat === 'zip' || detectedFormat === 'csv') {
+      analyticsService.trackEvent('upload_started', {
+        file_format: detectedFormat
+      });
+    }
+
+    let didTransitionToStory = false;
+
     try {
       const imported = validateImportFile(file);
       let dataset: ProcessedDataset;
@@ -420,13 +592,35 @@ export function mountWrappedApp(root: HTMLElement): void {
         dataset = processCsvDataset(csvText, imported.fileName);
       }
 
+      analyticsService.trackEvent('upload_completed', {
+        file_format: imported.format
+      });
+
       // Selecting a new file replaces any existing session cleanly.
       state.dataset = dataset;
       state.selectedYear = dataset.defaultTargetYear;
       state.currentCardIndex = 0;
+      deckGenerationId += 1;
+      viewedStoryKeys.clear();
       recomputeDeck(true);
       state.activeView = 'story';
+      didTransitionToStory = true;
+
+      analyticsService.trackEvent('wrapped_generated', {
+        is_partial_year:
+          state.deck?.temporalContext === 'current_calendar_year_in_progress',
+        is_demo: false
+      });
     } catch (err) {
+      const errorCategory: UploadErrorCategory =
+        err instanceof FileImportError ||
+        err instanceof ZipCsvParseError ||
+        err instanceof DataValidationError
+          ? err.errorCategory
+          : 'parse_error';
+      analyticsService.trackEvent('upload_failed', {
+        error_category: errorCategory
+      });
       state.errorMessage =
         err instanceof Error
           ? err.message
@@ -434,6 +628,10 @@ export function mountWrappedApp(root: HTMLElement): void {
     } finally {
       state.isLoading = false;
       render();
+      if (didTransitionToStory) {
+        trackCurrentPageView();
+        trackCurrentStoryIfNeeded();
+      }
     }
   }
 
@@ -456,6 +654,7 @@ export function mountWrappedApp(root: HTMLElement): void {
         page: state.activeView,
         hasActiveSession: Boolean(state.deck),
         sessionYear: state.selectedYear,
+        analyticsConsentState: analyticsService.getConsentState(),
         onGoHome: () => navigateToView('landing'),
         onResumeSession: () => {
           if (state.deck) {
@@ -464,7 +663,25 @@ export function mountWrappedApp(root: HTMLElement): void {
             navigateToView('landing');
           }
         },
-        onNavigatePage: (page: InfoPageId) => navigateToView(page)
+        onNavigatePage: handleNavigateInfoPage,
+        onOpenAnalyticsPreferences: () => consentUi?.openPreferences(),
+        onGrantAnalyticsConsent: () => {
+          analyticsService.grantConsent();
+          consentUi?.sync();
+          render();
+          trackCurrentPageView();
+        },
+        onDeclineAnalyticsConsent: () => {
+          analyticsService.declineConsent();
+          consentUi?.sync();
+          lastTrackedPageKey = null;
+          render();
+        },
+        onPortfolioLinkClick: () => {
+          analyticsService.trackEvent('portfolio_clicked', {
+            destination: 'author_site'
+          });
+        }
       });
       return;
     }
@@ -494,7 +711,8 @@ export function mountWrappedApp(root: HTMLElement): void {
             navigateToView('story');
           }
         },
-        onNavigateInfoPage: (page: InfoPageId) => navigateToView(page)
+        onNavigateInfoPage: handleNavigateInfoPage,
+        onOpenAnalyticsPreferences: () => consentUi?.openPreferences()
       });
       return;
     }
@@ -504,6 +722,7 @@ export function mountWrappedApp(root: HTMLElement): void {
 
     const deck = state.deck;
     const activeCard = deck.cards[state.currentCardIndex] ?? deck.cards[0]!;
+    const activeTheme = getCardTheme(activeCard);
     const totalCards = deck.cards.length;
     const isFirstCard = state.currentCardIndex === 0;
     const isLastCard = state.currentCardIndex >= totalCards - 1;
@@ -518,12 +737,12 @@ export function mountWrappedApp(root: HTMLElement): void {
           aria-current="${idx === state.currentCardIndex ? 'step' : 'false'}"
           class="flex-1 min-h-5 py-1.5 flex items-center cursor-pointer"
         >
-          <span class="block w-full h-1.5 rounded-full transition-colors ${
+          <span class="story-progress-segment block w-full h-1.5 rounded-full transition-colors ${
             idx === state.currentCardIndex
-              ? 'bg-[#154D38]'
+              ? 'is-active bg-[#154D38]'
               : idx < state.currentCardIndex
-                ? 'bg-[#438222]'
-                : 'bg-[#174B3A]/20 hover:bg-[#174B3A]/35'
+                ? 'is-completed bg-[#438222]'
+                : 'is-pending bg-[#174B3A]/20 hover:bg-[#174B3A]/35'
           }"></span>
         </button>
       `
@@ -533,9 +752,11 @@ export function mountWrappedApp(root: HTMLElement): void {
     root.innerHTML = `
       <main
         class="story-player-viewport relative flex flex-col bg-[#F3F2E9] text-[#202B27] select-none"
+        data-story-theme="${escapeHtml(activeTheme.tone)}"
+        data-story-light="${activeTheme.isLight ? 'true' : 'false'}"
         aria-label="eBird Wrapped Story Player"
       >
-        <!-- Top global navigation: Full-width progress bar + Home / Story counter / About & Credits -->
+        <!-- Top global navigation: Full-width progress bar + Home / Story controls / About & Credits -->
         <div
           id="story-top-nav"
           class="relative z-20 w-full shrink-0 px-3 sm:px-5 lg:px-6 pt-1.5 sm:pt-2.5 pb-1 space-y-1"
@@ -544,7 +765,7 @@ export function mountWrappedApp(root: HTMLElement): void {
             ${progressSegmentsHtml}
           </nav>
 
-          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2">
             <div class="justify-self-start">
               <button
                 type="button"
@@ -557,12 +778,38 @@ export function mountWrappedApp(root: HTMLElement): void {
               </button>
             </div>
 
-            <p
-              id="story-position-label"
-              class="justify-self-center rounded-full bg-[#FDF5E8]/90 border border-[#174B3A]/15 px-3 py-1 text-xs font-bold tracking-tight text-[#174B3A] tabular-nums shadow-xs whitespace-nowrap"
-            >
-              ${state.currentCardIndex + 1}/${totalCards}
-            </p>
+            <div class="justify-self-center flex items-center gap-1.5">
+              <button
+                type="button"
+                id="mobile-prev-story-btn"
+                ${isFirstCard ? 'disabled' : ''}
+                aria-label="Previous story"
+                class="story-mobile-nav-btn relative sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm active:scale-95 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default"
+              >
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+
+              <p
+                id="story-position-label"
+                class="rounded-full bg-[#FDF5E8]/90 border border-[#174B3A]/15 px-3 py-1 text-xs font-bold tracking-tight text-[#174B3A] tabular-nums shadow-xs whitespace-nowrap"
+              >
+                ${state.currentCardIndex + 1}/${totalCards}
+              </p>
+
+              <button
+                type="button"
+                id="mobile-next-story-btn"
+                ${isLastCard ? 'disabled' : ''}
+                aria-label="Next story"
+                class="story-mobile-nav-btn relative sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm active:scale-95 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default"
+              >
+                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
 
             <div class="justify-self-end">
               <button
@@ -640,7 +887,7 @@ export function mountWrappedApp(root: HTMLElement): void {
             id="share-feedback-toast"
             role="status"
             aria-live="polite"
-            class="pointer-events-none fixed bottom-3 left-1/2 -translate-x-1/2 z-30 rounded-full bg-[#174B3A] text-[#FDF5E8] px-4 py-2 text-xs font-semibold shadow-lg whitespace-nowrap"
+            class="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.5rem)] sm:bottom-3 left-1/2 -translate-x-1/2 z-30 rounded-full bg-[#174B3A] text-[#FDF5E8] px-4 py-2 text-xs font-semibold shadow-lg whitespace-nowrap"
           >
             ${escapeHtml(state.shareStatusMessage)}
           </div>
@@ -654,15 +901,16 @@ export function mountWrappedApp(root: HTMLElement): void {
           closedby="any"
           class="m-auto w-[min(92vw,26rem)] rounded-3xl bg-[#FDF5E8] text-[#202B27] border border-[#174B3A]/20 p-5 shadow-2xl"
         >
-          <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#174B3A]/15">
-            <h2 id="about-credits-title" class="text-base font-extrabold text-[#174B3A]">
+          <div class="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 pb-3 border-b border-[#174B3A]/15">
+            <span aria-hidden="true"></span>
+            <h2 id="about-credits-title" class="text-center text-base font-extrabold text-[#174B3A]">
               ${escapeHtml(uiMessages.aboutDialog.title)}
             </h2>
             <button
               type="button"
               id="close-about-credits-btn"
               aria-label="${escapeHtml(uiMessages.aboutDialog.closeAriaLabel)}"
-              class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-full border border-[#174B3A]/20 text-[#174B3A] hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer"
+              class="justify-self-end inline-flex items-center justify-center min-w-11 min-h-11 rounded-full border border-[#174B3A]/20 text-[#174B3A] hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer"
             >
               <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                 <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round" />
@@ -684,32 +932,47 @@ export function mountWrappedApp(root: HTMLElement): void {
         navigateToView('landing');
       });
 
+    const goToPrevStory = (): void => {
+      if (state.currentCardIndex > 0) {
+        state.currentCardIndex -= 1;
+        render();
+        trackCurrentStoryIfNeeded();
+      }
+    };
+
+    const goToNextStory = (): void => {
+      if (state.deck && state.currentCardIndex < state.deck.cards.length - 1) {
+        state.currentCardIndex += 1;
+        render();
+        trackCurrentStoryIfNeeded();
+      }
+    };
+
     root
       .querySelector<HTMLButtonElement>('#prev-story-btn')
-      ?.addEventListener('click', () => {
-        if (state.currentCardIndex > 0) {
-          state.currentCardIndex -= 1;
-          render();
-        }
-      });
+      ?.addEventListener('click', goToPrevStory);
+
+    root
+      .querySelector<HTMLButtonElement>('#mobile-prev-story-btn')
+      ?.addEventListener('click', goToPrevStory);
 
     root
       .querySelector<HTMLButtonElement>('#next-story-btn')
-      ?.addEventListener('click', () => {
-        if (state.deck && state.currentCardIndex < state.deck.cards.length - 1) {
-          state.currentCardIndex += 1;
-          render();
-        }
-      });
+      ?.addEventListener('click', goToNextStory);
+
+    root
+      .querySelector<HTMLButtonElement>('#mobile-next-story-btn')
+      ?.addEventListener('click', goToNextStory);
 
     root
       .querySelectorAll<HTMLButtonElement>('button[data-card-index]')
       .forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.cardIndex);
-          if (Number.isFinite(idx)) {
+          if (Number.isFinite(idx) && idx !== state.currentCardIndex) {
             state.currentCardIndex = idx;
             render();
+            trackCurrentStoryIfNeeded();
           }
         });
       });
@@ -725,6 +988,18 @@ export function mountWrappedApp(root: HTMLElement): void {
         void shareOrDownloadStoryCard(activeCard, renderStoryCardBody)
           .then((res) => {
             state.isExporting = false;
+            const storyType = getStoryCardAnalyticsType(activeCard.cardId);
+            analyticsService.trackEvent('share_clicked', {
+              story_type: storyType,
+              card_format: '9:16',
+              share_method: res.method
+            });
+            if (res.method === 'download_fallback') {
+              analyticsService.trackEvent('card_downloaded', {
+                story_type: storyType,
+                card_format: '9:16'
+              });
+            }
             setTransientShareStatus(
               res.method === 'web_share'
                 ? 'Story card shared'
@@ -746,6 +1021,9 @@ export function mountWrappedApp(root: HTMLElement): void {
     root
       .querySelector<HTMLButtonElement>('#about-credits-btn')
       ?.addEventListener('click', () => {
+        analyticsService.trackEvent('portfolio_clicked', {
+          destination: 'credits'
+        });
         aboutDialog?.showModal();
       });
 
@@ -774,10 +1052,17 @@ export function mountWrappedApp(root: HTMLElement): void {
           aboutDialog.close();
         }
       });
-      bindGlobalFooterLinks(aboutDialog, (page) => {
-        aboutDialog.close();
-        navigateToView(page);
-      });
+      bindGlobalFooterLinks(
+        aboutDialog,
+        (page) => {
+          aboutDialog.close();
+          handleNavigateInfoPage(page);
+        },
+        () => {
+          aboutDialog.close();
+          consentUi?.openPreferences();
+        }
+      );
     }
 
     // Touch horizontal swipe navigation on Layer 1 without blocking taps/clicks
@@ -816,9 +1101,11 @@ export function mountWrappedApp(root: HTMLElement): void {
             if (dx < 0 && state.deck && state.currentCardIndex < state.deck.cards.length - 1) {
               state.currentCardIndex += 1;
               render();
+              trackCurrentStoryIfNeeded();
             } else if (dx > 0 && state.currentCardIndex > 0) {
               state.currentCardIndex -= 1;
               render();
+              trackCurrentStoryIfNeeded();
             }
           }
         },
@@ -860,19 +1147,53 @@ export function mountWrappedApp(root: HTMLElement): void {
     ) {
       state.currentCardIndex += 1;
       render();
+      trackCurrentStoryIfNeeded();
     } else if (ev.key === 'ArrowLeft' && state.currentCardIndex > 0) {
       state.currentCardIndex -= 1;
       render();
+      trackCurrentStoryIfNeeded();
     }
   });
 
   window.addEventListener('hashchange', () => {
     const nextView = resolveViewFromHash(window.location.hash);
     if (nextView) {
+      const didChange = state.activeView !== nextView;
       state.activeView = nextView;
       render();
+      if (didChange) {
+        trackCurrentPageView();
+        trackCurrentStoryIfNeeded();
+      }
     }
   });
 
+  const consentMountParent =
+    root.parentElement ??
+    (typeof document !== 'undefined' ? document.body : null);
+  if (
+    consentMountParent &&
+    typeof consentMountParent.appendChild === 'function'
+  ) {
+    consentUi = mountConsentUi({
+      mountParent: consentMountParent,
+      analyticsService,
+      onLearnMore: () => navigateToView('terms'),
+      onConsentUpdated: () => {
+        if (analyticsService.getConsentState() === 'granted') {
+          trackCurrentPageView();
+          trackCurrentStoryIfNeeded();
+        } else {
+          lastTrackedPageKey = null;
+        }
+        if (state.activeView === 'terms') {
+          render();
+        }
+      }
+    });
+  }
+
   render();
+  trackCurrentPageView();
+  trackCurrentStoryIfNeeded();
 }
