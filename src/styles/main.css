@@ -1,0 +1,374 @@
+@import "tailwindcss";
+
+:root {
+  --color-forest: #174B3A;
+  --color-forest-deep: #10392B;
+  --color-birding: #397B58;
+  --color-leaf: #438222;
+  --color-canopy: #A9C86A;
+  --color-cream: #FDF5E8;
+  --color-ivory: #F3F2E9;
+  --color-charcoal: #202B27;
+  --color-golden: #E8B85B;
+  --color-sun: #F5B718;
+  --color-ochre: #C86A22;
+  --color-coral: #E85A2A;
+  --color-twilight: #162420;
+}
+
+html,
+body {
+  background-color: var(--color-forest);
+  color: var(--color-ivory);
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+  font-family: Inter, Manrope, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body.landing-mode {
+  background-color: #FDF5E8;
+  color: #202B27;
+}
+
+html:has(body.story-mode),
+body.story-mode {
+  background-color: var(--color-ivory);
+  color: var(--color-charcoal);
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+/* Responsive fluid layout & typography for Landing Page (No-scroll viewport optimization) */
+.landing-shell {
+  min-height: 100dvh;
+}
+
+.landing-sky {
+  margin-bottom: clamp(-1.5rem, -2.4dvh, -0.75rem);
+}
+
+.landing-sky img {
+  aspect-ratio: 1050 / 365;
+}
+
+.landing-ground {
+  margin-top: clamp(-1.85rem, -3.1dvh, -0.85rem);
+}
+
+.landing-ground img {
+  aspect-ratio: 1050 / 498;
+}
+
+.landing-content {
+  padding-block: clamp(0.125rem, 0.7dvh, 0.5rem);
+}
+
+.landing-title {
+  line-height: 1.05;
+}
+
+.landing-title-lead {
+  font-size: clamp(1.22rem, min(0.5rem + 4.4vw, 0.5rem + 2.2dvh), 1.75rem);
+  line-height: 1.15;
+}
+
+.landing-title-emphasis {
+  margin-top: clamp(0.125rem, 0.45dvh, 0.3rem);
+  font-size: clamp(2.25rem, min(0.85rem + 7.2vw, 0.85rem + 3.8dvh), 3.1rem);
+  line-height: 1.02;
+}
+
+.landing-subtitle {
+  margin-top: clamp(0.35rem, 1.05dvh, 0.75rem);
+  font-size: clamp(0.88rem, min(0.45rem + 2vw, 0.45rem + 1.15dvh), 1rem);
+  max-width: clamp(275px, 78vw, 370px);
+  text-wrap: balance;
+}
+
+.landing-cta-group {
+  margin-top: clamp(0.55rem, 1.65dvh, 1.15rem);
+}
+
+.landing-cta-btn {
+  padding: clamp(0.55rem, 1.25dvh, 0.85rem) clamp(1.35rem, 4.5vw, 2rem);
+  font-size: clamp(0.92rem, min(0.45rem + 2.1vw, 0.45rem + 1.2dvh), 1rem);
+  min-height: 2.75rem;
+}
+
+.landing-supporting-block {
+  margin-top: clamp(0.5rem, 1.45dvh, 1rem);
+}
+
+.landing-note {
+  margin-top: 0;
+  font-size: clamp(0.74rem, 2.9vw, 0.85rem);
+}
+
+.landing-privacy {
+  margin-top: 0.15rem;
+  font-size: clamp(0.6875rem, 2.65vw, 0.76rem);
+  text-wrap: balance;
+}
+
+.landing-footer {
+  margin-top: clamp(0.375rem, 1dvh, 0.625rem);
+  padding-top: clamp(0.375rem, 1dvh, 0.625rem);
+}
+
+@media (min-width: 768px) {
+  .landing-sky {
+    margin-bottom: clamp(-3.25rem, -4dvh, -1.25rem);
+  }
+
+  .landing-ground {
+    margin-top: clamp(-4.25rem, -5.2dvh, -1.5rem);
+  }
+
+  .landing-title-lead {
+    font-size: clamp(1.65rem, min(0.75rem + 2vw, 0.75rem + 1.7dvh), 2.1rem);
+    line-height: 1.12;
+  }
+
+  .landing-title-emphasis {
+    margin-top: clamp(0.15rem, 0.45dvh, 0.35rem);
+    font-size: clamp(2.8rem, min(1rem + 4.3vw, 1rem + 3.7dvh), 3.85rem);
+    line-height: 1.02;
+  }
+
+  .landing-subtitle {
+    font-size: clamp(0.94rem, min(0.5rem + 1.3vw, 0.5rem + 1.2dvh), 1.08rem);
+    max-width: clamp(340px, 44vw, 430px);
+  }
+
+  .landing-cta-btn {
+    padding: clamp(0.65rem, 1.4dvh, 0.9rem) clamp(1.65rem, 3vw, 2.2rem);
+    font-size: clamp(0.95rem, min(0.5rem + 1.25vw, 0.5rem + 1.2dvh), 1.06rem);
+  }
+
+  .landing-supporting-block {
+    margin-top: clamp(0.65rem, 1.65dvh, 1.15rem);
+  }
+
+  .landing-note {
+    font-size: clamp(0.76rem, min(0.45rem + 0.9vw, 0.45rem + 0.9dvh), 0.875rem);
+  }
+
+  .landing-privacy {
+    font-size: clamp(0.6875rem, min(0.4rem + 0.8vw, 0.4rem + 0.8dvh), 0.78rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Gently tuck sky/ground pure-ivory margins so birds stay well-framed while keeping all text completely clear of foliage */
+  .landing-sky {
+    margin-bottom: clamp(-4.25rem, -5.2dvh, -1.75rem);
+  }
+
+  .landing-sky img {
+    aspect-ratio: 2200 / 355;
+  }
+
+  .landing-ground {
+    margin-top: clamp(-6rem, -7.8dvh, -2.5rem);
+  }
+
+  .landing-ground img {
+    aspect-ratio: 2640 / 490;
+  }
+
+  .landing-content {
+    padding-block: clamp(0.125rem, 0.6dvh, 0.5rem);
+  }
+
+  .landing-title-lead {
+    font-size: clamp(1.65rem, min(0.6rem + 1.75vw, 0.4rem + 2.8dvh), 2.3rem);
+    line-height: 1.12;
+  }
+
+  .landing-title-emphasis {
+    margin-top: clamp(0.15rem, 0.4dvh, 0.35rem);
+    font-size: clamp(2.65rem, min(0.85rem + 3.2vw, 0.45rem + 5.2dvh), 4.05rem);
+    line-height: 1.02;
+  }
+
+  .landing-subtitle {
+    margin-top: clamp(0.35rem, 1.1dvh, 0.8rem);
+    font-size: clamp(0.9rem, min(0.5rem + 0.75vw, 0.5rem + 1.15dvh), 1.06rem);
+    max-width: clamp(360px, 34vw, 440px);
+  }
+
+  .landing-cta-group {
+    margin-top: clamp(0.55rem, 1.65dvh, 1.2rem);
+  }
+
+  .landing-cta-btn {
+    padding: clamp(0.55rem, 1.25dvh, 0.85rem) clamp(1.5rem, 2.2vw, 2.15rem);
+    font-size: clamp(0.92rem, min(0.5rem + 0.75vw, 0.5rem + 1.15dvh), 1.06rem);
+    min-height: 2.75rem;
+  }
+
+  .landing-supporting-block {
+    margin-top: clamp(0.5rem, 1.4dvh, 1.05rem);
+  }
+
+  .landing-note {
+    font-size: clamp(0.75rem, min(0.45rem + 0.55vw, 0.45rem + 0.85dvh), 0.86rem);
+  }
+
+  .landing-privacy {
+    font-size: clamp(0.6875rem, min(0.42rem + 0.45vw, 0.42rem + 0.75dvh), 0.77rem);
+  }
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-golden);
+  outline-offset: 2px;
+}
+
+.story-month-bar {
+  height: calc(var(--bar-height, 10) * 1%);
+}
+
+.story-month-axis-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  max-height: 4.25rem;
+}
+
+/* Editorial 9:16 Wrapped Story Card Container & Reusable Graphic Textures */
+.story-card-frame {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 24.5rem; /* ~392px ideal 9:16 story share frame */
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+  overflow: clip;
+}
+
+.story-card-hero-num {
+  font-size: clamp(2.5rem, 13cqi, 3.75rem);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+
+.story-card-hero-mega {
+  font-size: clamp(3.1rem, 17cqi, 4.75rem);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+
+.story-card-title-display {
+  font-size: clamp(1.35rem, 6.4cqi, 1.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.story-pattern-dots {
+  background-image: radial-gradient(circle, currentColor 1.25px, transparent 1.35px);
+  background-size: 16px 16px;
+}
+
+.story-pattern-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    currentColor 0 2px,
+    transparent 2px 14px
+  );
+}
+
+/* Full-screen story player responsive slot & native dialog backdrop */
+.story-player-viewport {
+  height: 100dvh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.story-player-card-slot {
+  width: min(calc(100dvw - 6.5rem), 24.5rem, calc((100dvh - 7.5rem) * 9 / 16));
+}
+
+.story-player-card-slot .story-card-frame:not(.canonical-card-canvas) {
+  padding-bottom: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .story-player-card-slot {
+    width: min(calc(100dvw - 10rem), 24.5rem, calc((100dvh - 8.25rem) * 9 / 16));
+  }
+}
+
+/* Prototype Canonical 360×640 (exact 9:16) Card Canvas & Proportional Viewer Scaling */
+.canonical-card-viewport-box {
+  position: relative;
+  flex-shrink: 0;
+  width: calc(360px * var(--canonical-card-scale, 1));
+  height: calc(640px * var(--canonical-card-scale, 1));
+}
+
+.story-card-frame.canonical-card-canvas {
+  container-type: normal;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 640px;
+  max-width: none;
+  margin-inline: 0;
+  aspect-ratio: 9 / 16;
+  overflow: clip;
+  transform: scale(var(--canonical-card-scale, 1));
+  transform-origin: top left;
+  box-sizing: border-box;
+  font-family: Inter, Manrope, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.canonical-line-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+.canonical-share-btn {
+  bottom: max(5px, calc(53px * var(--canonical-card-scale, 1) - 22px));
+}
+
+/* Compact top nav & stage clearance on short mobile landscape viewports (e.g. iPhone 15 Pro landscape 852×393) */
+@media (orientation: landscape) and (max-height: 500px) {
+  #story-top-nav {
+    padding-top: 0.25rem;
+    padding-bottom: 0;
+  }
+
+  #story-layer-content {
+    padding-top: 0;
+    padding-bottom: 1.5rem;
+  }
+
+  #story-layer-content:has(.canonical-card-viewport-box) {
+    padding-top: 0.125rem;
+    padding-bottom: 0.375rem;
+  }
+}
+
+dialog#about-credits-dialog::backdrop {
+  background: rgba(16, 57, 43, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.story-sticker-float {
+  filter: drop-shadow(0 12px 18px rgba(16, 40, 31, 0.34));
+  aspect-ratio: 1 / 1;
+}
+
+.story-sticker-float[data-die-cut-baked="true"] {
+  filter: none;
+}

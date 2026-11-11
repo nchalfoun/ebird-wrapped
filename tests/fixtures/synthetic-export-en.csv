@@ -1,0 +1,11 @@
+Submission ID,Common Name,Scientific Name,Taxonomic Order,Count,State/Province,County,Location ID,Location,Latitude,Longitude,Date,Time,Protocol,Duration (Min),All Obs Reported,Distance Traveled (km),Area Covered (ha),Number of Observers,Breeding Code,Observation Details,Checklist Comments,ML Catalog Numbers
+S1001,Rufous Hornero,Furnarius rufus,14210,4,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2024-10-12,07:30 AM,eBird - Traveling Count,120,1,3.2,,2,,,Morning walk,612345678
+S1001,Rufous-collared Sparrow,Zonotrichia capensis,31200,8,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2024-10-12,07:30 AM,eBird - Traveling Count,120,1,3.2,,2,,,Morning walk,
+S1001,Rufous-collared Sparrow (australis),Zonotrichia capensis australis,31201,2,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2024-10-12,07:30 AM,eBird - Traveling Count,120,1,3.2,,2,,,Morning walk,
+S1001,gull sp.,Larus sp.,8500,X,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2024-10-12,07:30 AM,eBird - Traveling Count,120,1,3.2,,2,,,Morning walk,
+S1002,Great Kiskadee,Pitangus sulphuratus,16400,X,AR-C,Comuna 14,L9002,Bosques de Palermo,-34.5711,-58.4173,2025-03-15,,eBird - Incidental,,0,,0,1,,,Quick sighting,
+S1003,Rufous Hornero,Furnarius rufus,14210,3,AR-B,Tigre,L9003,Delta del Paraná,-34.426, -58.579,2025-04-20,08:15 AM,eBird - Stationary Count,45,1,,,1,,,,
+S1003,Alder/Willow Flycatcher (Traill's Flycatcher),Empidonax alnorum/traillii,16100,1,AR-B,Tigre,L9003,Delta del Paraná,-34.426, -58.579,2025-04-20,08:15 AM,eBird - Stationary Count,45,1,,,1,,,,
+S1003,Mallard x American Black Duck (hybrid),Anas platyrhynchos x rubripes,420,1,AR-B,Tigre,L9003,Delta del Paraná,-34.426, -58.579,2025-04-20,08:15 AM,eBird - Stationary Count,45,1,,,1,,,,
+S1003,Rock Pigeon (Feral Pigeon),Columba livia (Domestic type),2100,15,AR-B,Tigre,L9003,Delta del Paraná,-34.426, -58.579,2025-04-20,08:15 AM,eBird - Stationary Count,45,1,,,1,,,,
+S1004,Plush-crested Jay,Cyanocorax chrysops,20500,5,AR-N,Iguazú,L9004,Parque Nacional Iguazú,-25.6953,-54.4367,2025-04-21,06:45 AM,eBird - Traveling Count,180,1,4.5,,3,FL,Family group,,698765432 698765433

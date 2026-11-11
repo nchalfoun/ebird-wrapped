@@ -1,0 +1,1617 @@
+import { APP_CONFIG } from '../../config/constants';
+import type {
+  BirdingPersonalityId,
+  StickerResolution,
+  StorySpotlightNode,
+  WrappedStoryCard
+} from '../../types/story';
+import {
+  CANONICAL_STORY_FOOTER,
+  type CanonicalCardTheme
+} from './canonicalTopThreePrototype';
+import { renderWorldMapSvg } from './worldMapSvg';
+
+export interface CanonicalDeckTheme extends CanonicalCardTheme {
+  readonly metricChipClass: string;
+  readonly useStripes?: boolean;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderCanonicalBackdrop(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const c1 = theme.graphicPrimaryHex;
+  const c2 = theme.graphicSecondaryHex;
+  const patternClass = theme.useStripes
+    ? 'story-pattern-stripes'
+    : 'story-pattern-dots';
+
+  let motifLayerSvg = '';
+  switch (card.motifId) {
+    case 'feather_wing':
+      motifLayerSvg = `
+        <svg viewBox="0 0 360 640" class="w-full h-full" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+          <path d="M-30 560C90 430 220 320 400 280" stroke="${c2}" stroke-opacity="0.22" stroke-width="3" stroke-linecap="round"/>
+          <path d="M10 600C130 470 250 385 400 355" stroke="${c1}" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="6 8" stroke-linecap="round"/>
+          <path d="M170 430C215 360 295 315 380 302C340 375 268 430 170 430Z" fill="${c2}" fill-opacity="0.1"/>
+        </svg>
+      `;
+      break;
+    case 'topographic_lines':
+      motifLayerSvg = `
+        <svg viewBox="0 0 360 640" class="w-full h-full" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+          <path d="M-20 480C60 440 120 500 205 450C285 405 320 445 390 410" stroke="${c1}" stroke-opacity="0.18" stroke-width="2"/>
+          <path d="M-20 520C70 480 135 540 220 490C300 445 330 485 390 450" stroke="${c2}" stroke-opacity="0.2" stroke-width="1.8"/>
+          <path d="M-20 560C80 520 145 575 235 530C310 492 338 525 390 495" stroke="${c1}" stroke-opacity="0.16" stroke-width="1.5"/>
+          <path d="M240 110C295 85 340 120 385 95" stroke="${c2}" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="5 6"/>
+        </svg>
+      `;
+      break;
+    case 'celestial_cycles':
+      motifLayerSvg = `
+        <svg viewBox="0 0 360 640" class="w-full h-full" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+          <circle cx="290" cy="140" r="88" stroke="${c2}" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="5 7"/>
+          <circle cx="290" cy="140" r="126" stroke="${c1}" stroke-opacity="0.16" stroke-width="1.5"/>
+          <path d="M-20 540C95 450 265 450 380 540" stroke="${c2}" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="4 6"/>
+        </svg>
+      `;
+      break;
+    case 'footprints_sprouts':
+      motifLayerSvg = `
+        <svg viewBox="0 0 360 640" class="w-full h-full" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+          <path d="M36 560C115 470 190 410 330 330" stroke="${c1}" stroke-opacity="0.18" stroke-width="2.2" stroke-dasharray="3 9" stroke-linecap="round"/>
+          <circle cx="96" cy="500" r="5" fill="${c2}" fill-opacity="0.28"/>
+          <circle cx="176" cy="434" r="5" fill="${c2}" fill-opacity="0.28"/>
+          <circle cx="256" cy="376" r="5" fill="${c2}" fill-opacity="0.28"/>
+          <path d="M298 610V515M298 560C272 552 260 532 272 515C288 518 298 538 298 560ZM298 542C324 534 336 514 324 497C308 500 298 520 298 542Z" fill="${c1}" fill-opacity="0.12"/>
+        </svg>
+      `;
+      break;
+    case 'leaves_branch':
+      motifLayerSvg = `
+        <svg viewBox="0 0 360 640" class="w-full h-full" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+          <path d="M-15 580C90 500 215 460 375 390" stroke="${c1}" stroke-opacity="0.18" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M120 515C110 472 142 442 182 452C170 492 146 510 120 515Z" fill="${c1}" fill-opacity="0.14"/>
+          <path d="M235 462C225 418 258 390 296 400C284 438 260 456 235 462Z" fill="${c2}" fill-opacity="0.16"/>
+        </svg>
+      `;
+      break;
+    case 'botanical_seeds':
+    default:
+      motifLayerSvg = `
+        <svg viewBox="0 0 360 640" class="w-full h-full" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+          <circle cx="310" cy="520" r="95" stroke="${c1}" stroke-opacity="0.14" stroke-width="2"/>
+          <circle cx="310" cy="520" r="62" stroke="${c2}" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="4 6"/>
+          <path d="M18 590C95 515 170 478 260 462" stroke="${c1}" stroke-opacity="0.2" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="264" cy="462" r="7" fill="${c2}" fill-opacity="0.24"/>
+        </svg>
+      `;
+      break;
+  }
+
+  return `
+    <div class="pointer-events-none absolute inset-0 overflow-clip" aria-hidden="true">
+      <div class="absolute -top-[48px] -right-[48px] w-[240px] h-[240px] rounded-full ${theme.orbBgClass}"></div>
+      <div class="absolute -bottom-[64px] -left-[48px] w-[208px] h-[208px] rounded-full ${theme.orbBgClass} opacity-75"></div>
+      <div class="absolute top-0 right-0 w-[176px] h-[176px] ${patternClass} ${theme.dotColorClass} opacity-75"></div>
+      <div class="absolute inset-0">${motifLayerSvg}</div>
+    </div>
+  `;
+}
+
+function renderCanonicalHeader(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  return `
+    <header class="relative z-10 flex items-center justify-between gap-[8px] pb-[6px] border-b ${theme.dividerClass}">
+      <span class="text-[12px] leading-[16px] font-extrabold tracking-[-0.01em] ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
+      <span
+        class="story-year-pill shrink-0 rounded-full ${theme.yearPillClass} px-[12px] py-[2px] text-[12px] leading-[16px] font-black tracking-[-0.01em] shadow-xs"
+        aria-label="Selected birding year ${card.targetYear}"
+      >
+        ${card.targetYear}
+      </span>
+    </header>
+  `;
+}
+
+function renderCanonicalFooter(theme: CanonicalDeckTheme): string {
+  return `
+    <footer class="relative z-10 mt-[6px] pt-[6px] border-t ${theme.dividerClass} flex flex-col gap-[2px] text-center">
+      <p class="text-[8.5px] leading-[11px] font-medium ${theme.inkMuted}">
+        ${escapeHtml(CANONICAL_STORY_FOOTER.disclaimer)}
+      </p>
+      <p class="text-[9.5px] leading-[12px] font-bold tracking-[0.01em] ${theme.inkSecondary}">
+        ${escapeHtml(CANONICAL_STORY_FOOTER.url)}
+      </p>
+    </footer>
+  `;
+}
+
+function renderMicroCaveatLine(
+  note: string | null | undefined,
+  theme: CanonicalDeckTheme
+): string {
+  if (!note) {
+    return '';
+  }
+  return `
+    <p class="relative z-10 pt-[4px] text-center text-[8.5px] leading-[11px] font-medium ${theme.inkMuted}">
+      ${escapeHtml(note)}
+    </p>
+  `;
+}
+
+function renderCanonicalShell(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme,
+  bodyHtml: string,
+  microCaveat?: string | null
+): string {
+  return `
+    <article
+      class="canonical-card-canvas story-card-frame relative flex flex-col justify-between rounded-[24px] ${theme.cardBgClass} border ${theme.cardBorderClass} pt-[80px] pb-[106px] px-[22px] shadow-2xl"
+      data-story-card-id="${escapeHtml(card.cardId)}"
+      data-story-archetype="${escapeHtml(card.layoutArchetype)}"
+      data-story-theme="${escapeHtml(theme.tone)}"
+      data-story-year="${card.targetYear}"
+      data-canonical-canvas="360x640"
+      aria-labelledby="story-card-title"
+    >
+      ${renderCanonicalBackdrop(card, theme)}
+      ${renderCanonicalHeader(card, theme)}
+
+      <div class="relative z-10 flex-1 flex flex-col justify-center min-h-0">
+        ${bodyHtml}
+      </div>
+
+      ${renderMicroCaveatLine(microCaveat, theme)}
+      ${renderCanonicalFooter(theme)}
+    </article>
+  `;
+}
+
+function renderCanonicalSticker(
+  sticker: StickerResolution | undefined,
+  sizeClass = 'w-[88px] h-[88px]',
+  justifyClass = 'justify-end -mr-[6px]'
+): string {
+  if (!sticker) {
+    return '';
+  }
+  if (sticker.imageUrl) {
+    const rawAsset = (sticker.assetPath || '')
+      .replace(/^public\//, '')
+      .replace(/^\/+/, '');
+    const cdnUrl = rawAsset
+      ? `https://raw.githubusercontent.com/alchaincyf/huashu-bird-sticker/main/${rawAsset}`
+      : '';
+    return `
+      <div class="${sizeClass} ${justifyClass} shrink-0 flex items-center pointer-events-none select-none">
+        <img
+          src="${escapeHtml(sticker.imageUrl)}"
+          data-raw-src="${escapeHtml(sticker.imageUrl)}"
+          ${cdnUrl ? `data-cdn-src="${escapeHtml(cdnUrl)}"` : ''}
+          data-die-cut="true"
+          crossorigin="anonymous"
+          alt="${escapeHtml(sticker.commonName)} (${escapeHtml(sticker.resolvedScientificName)})"
+          class="w-full h-full object-contain story-sticker-float"
+          loading="eager"
+          onerror="if (this.dataset.cdnSrc && !this.dataset.failedOnce) { this.dataset.failedOnce = 'true'; this.src = this.dataset.cdnSrc; } else { this.onerror = null; this.style.display = 'none'; }"
+        />
+      </div>
+    `;
+  }
+  if (sticker.svgMarkup) {
+    return `
+      <div class="${sizeClass} ${justifyClass} shrink-0 flex items-center story-sticker-float">
+        ${sticker.svgMarkup}
+      </div>
+    `;
+  }
+  return '';
+}
+
+function renderTitle(
+  title: string,
+  theme: CanonicalDeckTheme,
+  fontPx = 21,
+  alignClass = 'text-left'
+): string {
+  const adjustedPx = title.length > 34 ? Math.max(18, fontPx - 2) : fontPx;
+  return `
+    <h2
+      id="story-card-title"
+      class="canonical-line-clamp font-black tracking-[-0.025em] ${alignClass} ${theme.inkPrimary}"
+      style="font-size: ${adjustedPx}px; line-height: 1.12; -webkit-line-clamp: 3;"
+    >
+      ${escapeHtml(title)}
+    </h2>
+  `;
+}
+
+function renderSpotlightCard(
+  node: StorySpotlightNode,
+  theme: CanonicalDeckTheme,
+  opts?: {
+    stickerSizeClass?: string;
+    compact?: boolean;
+    fallbackSticker?: StickerResolution;
+    metricPillClass?: string;
+  }
+): string {
+  const effectiveSticker = node.sticker ?? opts?.fallbackSticker;
+  const stickerHtml = effectiveSticker
+    ? renderCanonicalSticker(
+        effectiveSticker,
+        opts?.stickerSizeClass ?? 'w-[84px] h-[84px]'
+      )
+    : '';
+  const padClass = opts?.compact
+    ? 'px-[12px] py-[8px]'
+    : 'px-[12px] py-[10px]';
+  const titlePx = node.title.length > 26 ? 13 : 14;
+
+  if (stickerHtml) {
+    return `
+      <div class="flex items-center justify-between gap-[6px]">
+        <div class="flex-1 min-w-0 rounded-[16px] ${theme.surfaceTileClass} ${padClass} text-left flex flex-col gap-[3px]">
+          <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+            ${escapeHtml(node.badge)}
+          </p>
+          <p
+            class="canonical-line-clamp font-extrabold ${theme.inkPrimary}"
+            style="font-size: ${titlePx}px; line-height: 1.18; -webkit-line-clamp: 2;"
+          >
+            ${escapeHtml(node.title)}
+          </p>
+          ${
+            node.subtitle
+              ? `<p class="canonical-line-clamp text-[10px] italic ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 2;">${escapeHtml(node.subtitle)}</p>`
+              : ''
+          }
+          ${
+            node.locationLine
+              ? `<p class="canonical-line-clamp text-[9.5px] font-semibold ${theme.inkSecondary}" style="line-height: 1.22; -webkit-line-clamp: 2;">${escapeHtml(node.locationLine)}</p>`
+              : ''
+          }
+          ${
+            node.metricValue
+              ? `<div class="pt-[2px]">
+                  <span class="inline-flex items-baseline gap-[5px] rounded-full ${theme.metricChipClass} px-[9px] py-[2px]">
+                    <span class="text-[11px] leading-[14px] font-black tabular-nums">${escapeHtml(node.metricValue)}</span>
+                    ${
+                      node.metricLabel
+                        ? `<span class="text-[8.5px] leading-[11px] uppercase tracking-[0.05em] font-bold opacity-85">${escapeHtml(node.metricLabel)}</span>`
+                        : ''
+                    }
+                  </span>
+                </div>`
+              : ''
+          }
+        </div>
+        ${stickerHtml}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="rounded-[16px] ${theme.surfaceTileClass} ${padClass} flex items-center justify-between gap-[8px]">
+      <div class="min-w-0 flex-1 flex flex-col gap-[2px] text-left">
+        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(node.badge)}
+        </p>
+        <p
+          class="canonical-line-clamp font-extrabold ${theme.inkPrimary}"
+          style="font-size: ${titlePx}px; line-height: 1.18; -webkit-line-clamp: 2;"
+        >
+          ${escapeHtml(node.title)}
+        </p>
+        ${
+          node.subtitle
+            ? `<p class="canonical-line-clamp text-[10px] italic ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 2;">${escapeHtml(node.subtitle)}</p>`
+            : ''
+        }
+        ${
+          node.locationLine
+            ? `<p class="canonical-line-clamp text-[9.5px] font-semibold ${theme.inkSecondary}" style="line-height: 1.22; -webkit-line-clamp: 2;">${escapeHtml(node.locationLine)}</p>`
+            : ''
+        }
+      </div>
+      ${
+        node.metricValue
+          ? `<div class="shrink-0 ${opts?.metricPillClass ?? 'text-right'} rounded-[12px] ${theme.metricChipClass} px-[10px] py-[5px]">
+              <p class="text-[12px] leading-[15px] font-black tabular-nums">
+                ${escapeHtml(node.metricValue)}
+              </p>
+              ${
+                node.metricLabel
+                  ? `<p class="text-[8.5px] leading-[11px] uppercase tracking-[0.05em] font-bold opacity-85">${escapeHtml(node.metricLabel)}</p>`
+                  : ''
+              }
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+// =============================================================================
+// Card 1 — Time Well Spent Outside (time_well_spent)
+// =============================================================================
+function renderTimeWellSpent(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const [leftPart, rightPart] = card.heroStat.value.split(' / ');
+  const activeSpanMatch = card.narrative.match(/active from ([^.]+)\./i);
+  const activeSpanLabel = activeSpanMatch?.[1]?.trim() ?? '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[16px] py-[4px] text-left">
+      <div class="flex flex-col gap-[6px]">
+        ${renderTitle(card.title, theme, 22)}
+        ${
+          activeSpanLabel
+            ? `<p class="inline-block self-start rounded-full ${theme.pillChipClass} px-[10px] py-[3px] text-[10.5px] leading-[13px] font-bold">Active ${escapeHtml(activeSpanLabel)}</p>`
+            : ''
+        }
+      </div>
+
+      <div class="flex flex-col gap-[4px]">
+        <div class="flex items-baseline gap-[6px]">
+          <span class="font-black text-[#F5B718] tabular-nums tracking-[-0.04em]" style="font-size: 52px; line-height: 0.94;">
+            ${escapeHtml(leftPart ?? card.heroStat.value)}
+          </span>
+          ${
+            rightPart
+              ? `<span class="text-[22px] leading-[24px] font-extrabold text-[#A9C86A]/90 tabular-nums">/ ${escapeHtml(rightPart)}</span>`
+              : ''
+          }
+        </div>
+        <p class="text-[11px] leading-[15px] font-extrabold uppercase tracking-[0.08em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-[6px] pt-[4px]">
+        ${card.supportingPills
+          .map(
+            (pill) => `
+          <div class="rounded-[12px] ${theme.surfaceTileClass} px-[9px] py-[8px] flex flex-col justify-between gap-[3px]">
+            <p class="text-[8.5px] leading-[11px] font-bold uppercase tracking-[0.05em] ${theme.accentInk}">
+              ${escapeHtml(pill.label)}
+            </p>
+            <p class="text-[15px] leading-[18px] font-black ${theme.inkPrimary} tabular-nums">
+              ${escapeHtml(pill.value)}
+            </p>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body, card.contextNote);
+}
+
+// =============================================================================
+// Card 2 — Unbroken Momentum (unbroken_momentum)
+// =============================================================================
+function renderUnbrokenMomentum(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const body = `
+    <div class="my-auto flex flex-col gap-[18px] py-[8px] text-left">
+      ${renderTitle(card.title, theme, 22)}
+
+      <div class="rounded-[20px] ${theme.surfaceTileClass} px-[16px] py-[20px] flex flex-col gap-[8px]">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: 52px; line-height: 0.96;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        <p class="text-[11px] leading-[15px] font-extrabold uppercase tracking-[0.08em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+        ${
+          card.heroStat.supportingLine
+            ? `<div class="pt-[4px]">
+                <span class="inline-block rounded-full ${theme.metricChipClass} px-[12px] py-[4px] text-[11.5px] leading-[14px] font-black">
+                  ${escapeHtml(card.heroStat.supportingLine)}
+                </span>
+              </div>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 3 — Hours & Trails (hours_and_trails)
+// =============================================================================
+function renderHoursAndTrails(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const heroSection = card.secondaryHeroStat
+    ? `
+      <div class="grid grid-cols-2 gap-[8px]">
+        <div class="rounded-[16px] bg-[#174B3A] text-[#FDF5E8] px-[12px] py-[11px] text-left shadow-sm">
+          <p class="text-[24px] leading-[26px] font-black tracking-[-0.025em] text-[#F5B718] tabular-nums">
+            ${escapeHtml(card.heroStat.value)}
+          </p>
+          <p class="mt-[5px] text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.06em] text-[#FDF5E8]/90">
+            ${escapeHtml(card.heroStat.unitLabel)}
+          </p>
+        </div>
+        <div class="rounded-[16px] bg-[#FDF5E8] text-[#174B3A] px-[12px] py-[11px] text-left shadow-sm">
+          <p class="text-[24px] leading-[26px] font-black tracking-[-0.025em] text-[#174B3A] tabular-nums">
+            ${escapeHtml(card.secondaryHeroStat.value)}
+          </p>
+          <p class="mt-[5px] text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.06em] text-[#438222]">
+            ${escapeHtml(card.secondaryHeroStat.unitLabel)}
+          </p>
+        </div>
+      </div>
+    `
+    : `
+      <div class="rounded-[16px] ${theme.surfaceTileClass} px-[14px] py-[12px] flex items-baseline justify-between gap-[10px]">
+        <p class="text-[10.5px] leading-[14px] font-bold uppercase tracking-[0.06em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+        <p class="text-[34px] leading-[36px] font-black ${theme.heroInk} tabular-nums shrink-0">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+      </div>
+    `;
+
+  const spotlightsHtml = (card.spotlightPair ?? [])
+    .map((node) =>
+      renderSpotlightCard(node, theme, {
+        compact: true,
+        metricPillClass: 'w-[120px] flex flex-col items-center justify-center text-center'
+      })
+    )
+    .join('');
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[12px] py-[2px] text-left">
+      ${renderTitle(card.title, theme, 21)}
+      ${heroSection}
+      ${
+        spotlightsHtml
+          ? `<div class="flex flex-col gap-[8px]">${spotlightsHtml}</div>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body, card.contextNote);
+}
+
+// =============================================================================
+// Card 4 — Your Year in Feathers (your_year_in_feathers)
+// =============================================================================
+function renderYourYearInFeathers(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const body = `
+    <div class="my-auto flex flex-col gap-[18px] py-[4px] text-left">
+      ${renderTitle(card.title, theme, 22)}
+
+      <div class="flex flex-col gap-[6px]">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.045em]" style="font-size: 62px; line-height: 0.9;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        <p class="text-[11px] leading-[15px] font-extrabold uppercase tracking-[0.08em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+        ${
+          card.heroStat.supportingLine
+            ? `<div class="pt-[2px]">
+                <span class="inline-block rounded-full ${theme.pillChipClass} px-[11px] py-[3px] text-[10.5px] leading-[14px] font-bold">
+                  ${escapeHtml(card.heroStat.supportingLine)}
+                </span>
+              </div>`
+            : ''
+        }
+      </div>
+
+      ${
+        card.supportingPills.length > 0
+          ? `<div class="grid grid-cols-2 gap-[8px]">
+              ${card.supportingPills
+                .map(
+                  (pill) => `
+                <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[10px]">
+                  <p class="text-[9px] leading-[12px] font-bold uppercase tracking-[0.06em] ${theme.accentInk}">
+                    ${escapeHtml(pill.label)}
+                  </p>
+                  <p class="text-[17px] leading-[21px] font-black ${theme.inkPrimary} mt-[4px] tabular-nums">
+                    ${escapeHtml(pill.value)}
+                  </p>
+                </div>
+              `
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 5 — Every Bird Counted (every_bird_counted)
+// =============================================================================
+function renderEveryBirdCounted(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const topSpeciesNode = card.spotlightPair?.[0];
+  const heroDigitsLen = card.heroStat.value.length;
+  const heroPx = heroDigitsLen > 7 ? 46 : 54;
+
+  const speciesSection = topSpeciesNode
+    ? renderSpotlightCard(topSpeciesNode, theme, {
+        stickerSizeClass: 'w-[128px] h-[128px]',
+        fallbackSticker: card.sticker
+      })
+    : card.sticker
+      ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, 'w-[132px] h-[132px]')}</div>`
+      : '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[16px] py-[4px] text-left">
+      ${renderTitle(card.title, theme, 21)}
+
+      <div class="flex flex-col gap-[4px]">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${heroPx}px; line-height: 0.92;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        <p class="text-[11px] leading-[15px] font-extrabold uppercase tracking-[0.08em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+      </div>
+
+      ${speciesSection}
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 7 — Biggest Flock (biggest_flock)
+// =============================================================================
+function parseFlockSpeciesLabel(unitLabel: string): {
+  commonLine: string;
+  scientificLine: string;
+} {
+  const segments = unitLabel
+    .split(' · ')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const commons: string[] = [];
+  const scientifics: string[] = [];
+
+  for (const seg of segments) {
+    const match = seg.match(/^(.+?)\s*\(([^)]+)\)$/);
+    if (match) {
+      commons.push(match[1]!.trim());
+      scientifics.push(match[2]!.trim());
+    } else {
+      commons.push(seg);
+    }
+  }
+
+  return {
+    commonLine: commons.join(' · ') || unitLabel,
+    scientificLine: scientifics.join(' · ')
+  };
+}
+
+function renderBiggestFlock(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const { commonLine, scientificLine } = parseFlockSpeciesLabel(
+    card.heroStat.unitLabel
+  );
+  const countLen = card.heroStat.value.length;
+  const countPx = countLen > 5 ? 46 : 56;
+  const commonPx = commonLine.length > 26 ? 13 : 15;
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[14px] py-[4px] text-left">
+      <div class="flex flex-col gap-[3px]">
+        <p class="text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.09em] ${theme.accentInk}">
+          Single-checklist record
+        </p>
+        ${renderTitle(card.title, theme, 22)}
+      </div>
+
+      <div class="flex items-center justify-between gap-[8px]">
+        <div class="min-w-0 flex-1 flex flex-col gap-[4px]">
+          <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${countPx}px; line-height: 0.9;">
+            ${escapeHtml(card.heroStat.value)}
+          </p>
+          <p
+            class="canonical-line-clamp font-extrabold ${theme.inkPrimary} pt-[3px]"
+            style="font-size: ${commonPx}px; line-height: 1.18; -webkit-line-clamp: 3;"
+          >
+            ${escapeHtml(commonLine)}
+          </p>
+          ${
+            scientificLine
+              ? `<p class="canonical-line-clamp text-[10.5px] italic ${theme.inkMuted}" style="line-height: 1.22; -webkit-line-clamp: 2;">
+                  ${escapeHtml(scientificLine)}
+                </p>`
+              : ''
+          }
+        </div>
+        ${renderCanonicalSticker(card.sticker, 'w-[138px] h-[138px]')}
+      </div>
+
+      ${
+        card.heroStat.supportingLine
+          ? `<div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[9px]">
+              <p class="canonical-line-clamp text-[11px] font-bold ${theme.inkSecondary}" style="line-height: 1.3; -webkit-line-clamp: 3;">
+                ${escapeHtml(card.heroStat.supportingLine)}
+              </p>
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 8 — Family Diversity (family_diversity)
+// =============================================================================
+function renderFamilyDiversity(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const familyNumberOnly = card.heroStat.value.replace(
+    /\s+famil(y|ies)$/i,
+    ''
+  );
+  const entries = card.rankedList ?? [];
+
+  const podiumHtml = entries
+    .map(
+      (entry, idx) => `
+      <li class="flex items-center justify-between gap-[8px] rounded-[14px] ${
+        idx === 0 && !theme.isLight
+          ? 'bg-[#102E24]/92 border border-[#F5B718]/50'
+          : theme.surfaceTileClass
+      } px-[11px] py-[11px]">
+        <div class="min-w-0 flex items-start gap-[8px] text-left">
+          <span class="font-black text-[13.5px] leading-[16px] ${
+            idx === 0 ? 'text-[#E85A2A]' : theme.heroInk
+          } shrink-0 tabular-nums pt-[1px]">#${entry.rank}</span>
+          <div class="min-w-0 flex flex-col gap-[2px]">
+            <p class="canonical-line-clamp text-[12.5px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.18; -webkit-line-clamp: 2;">
+              ${escapeHtml(entry.primaryLabel)}
+            </p>
+            ${
+              entry.secondaryLabel
+                ? `<p class="canonical-line-clamp text-[10px] font-medium ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 2;">
+                    ${escapeHtml(entry.secondaryLabel)}
+                  </p>`
+                : ''
+            }
+          </div>
+        </div>
+        <div class="shrink-0 flex flex-col items-end gap-[6px]">
+          <span class="w-[92px] inline-flex items-center justify-center text-center rounded-full ${theme.metricChipClass} px-[6px] py-[2px] text-[9.5px] leading-[12px] font-extrabold tabular-nums whitespace-nowrap">
+            ${escapeHtml(entry.metricBadge)}
+          </span>
+          ${
+            entry.subMetricBadge
+              ? `<span class="w-[92px] inline-flex items-center justify-center text-center rounded-full ${theme.pillChipClass} px-[6px] py-[2px] text-[9px] leading-[11px] font-bold tabular-nums whitespace-nowrap">${escapeHtml(entry.subMetricBadge)}</span>`
+              : ''
+          }
+        </div>
+      </li>
+    `
+    )
+    .join('');
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[16px] py-[4px] text-left">
+      ${renderTitle(card.title, theme, 21)}
+
+      <div class="flex items-baseline gap-[10px]">
+        <span class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: 48px; line-height: 0.92;">
+          ${escapeHtml(familyNumberOnly)}
+        </span>
+        <span class="text-[11px] leading-[14px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </span>
+      </div>
+
+      ${
+        podiumHtml
+          ? `<ol class="flex flex-col gap-[9px]" aria-label="Top bird families observed">${podiumHtml}</ol>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 9 — First & Final Lifer (first_and_final_lifer)
+// =============================================================================
+function renderFirstAndFinalLifer(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const nodesHtml = (card.spotlightPair ?? [])
+    .map((node) =>
+      renderSpotlightCard(node, theme, {
+        stickerSizeClass: 'w-[76px] h-[76px]',
+        compact: true
+      })
+    )
+    .join('');
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[8px] py-[2px] text-left">
+      <div class="flex flex-col gap-[2px]">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: 38px; line-height: 0.92;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        <p class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+        <div class="pt-[2px]">
+          ${renderTitle(card.title, theme, 20)}
+        </div>
+      </div>
+
+      ${
+        card.narrative
+          ? `<p class="canonical-line-clamp text-[10px] leading-[13px] ${theme.inkSecondary}" style="-webkit-line-clamp: 2;">
+              ${escapeHtml(card.narrative)}
+            </p>`
+          : ''
+      }
+
+      ${
+        nodesHtml
+          ? `<div class="flex flex-col gap-[8px]">${nodesHtml}</div>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Cards 10 & 14 — Peak Discovery Month & Most Active Month (bar_chart)
+// =============================================================================
+function renderMonthlyBarChartCard(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const valLen = card.heroStat.value.length;
+  const heroPx = valLen > 16 ? 24 : valLen > 10 ? 31 : 40;
+  const chart = card.monthlyChart;
+  const isDiscovery = card.cardId === 'peak_discovery_month';
+  const boxSurfaceClass = isDiscovery
+    ? 'bg-[#102E24]/92 border border-[#174B3A]/30'
+    : 'bg-[#0F3124]/92 border border-[#FDF5E8]/20';
+  const chartHeading = isDiscovery
+    ? 'Lifers by Month'
+    : 'Checklists by Month';
+
+  const chartHtml = chart
+    ? `
+      <div class="rounded-[16px] ${boxSurfaceClass} px-[10px] pt-[10px] pb-[11px] shadow-inner text-[#FDF5E8]">
+        <p class="text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.08em] text-[#A9C86A] mb-[8px] text-left">
+          ${escapeHtml(chartHeading)}
+        </p>
+        <div class="grid grid-cols-12 gap-[3px] items-end h-[116px]" role="img" aria-label="${escapeHtml(chart.chartTitle)}">
+          ${chart.bars
+            .map(
+              (m) => `
+            <div class="flex flex-col items-center justify-end h-full min-w-0">
+              <span class="text-[8px] leading-[10px] font-extrabold mb-[2px] tabular-nums ${
+                m.isPeak
+                  ? 'text-[#F5B718]'
+                  : m.primaryValue > 0
+                    ? 'text-[#FDF5E8]/85'
+                    : 'text-transparent'
+              }">${m.primaryValue > 0 ? escapeHtml(String(m.primaryValue)) : '0'}</span>
+              <div
+                class="w-full rounded-t-[3px] story-month-bar ${
+                  m.isPeak
+                    ? theme.isLight
+                      ? 'bg-[#E85A2A] shadow-[0_0_8px_rgba(232,90,42,0.5)]'
+                      : 'bg-[#F5B718] shadow-[0_0_8px_rgba(245,183,24,0.45)]'
+                    : m.primaryValue > 0
+                      ? 'bg-[#A9C86A]/85'
+                      : 'bg-[#FDF5E8]/14'
+                }"
+                style="--bar-height: ${m.heightPct};"
+                title="${escapeHtml(m.tooltipText)}"
+              ></div>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+        <div class="grid grid-cols-12 gap-[3px] mt-[5px] pt-[5px] border-t border-[#A9C86A]/20">
+          ${chart.bars
+            .map(
+              (m) => `
+            <div class="flex justify-center">
+              <span class="story-month-axis-label text-[8px] leading-[10px] ${
+                m.isPeak
+                  ? 'text-[#F5B718] font-extrabold'
+                  : 'text-[#FDF5E8]/80 font-medium'
+              }">${escapeHtml(m.monthFullName)}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+    : '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[12px] py-[2px] text-left">
+      <div class="flex flex-col gap-[4px]">
+        ${renderTitle(card.title, theme, 20)}
+        <p class="font-black ${theme.heroInk} tracking-[-0.03em] pt-[2px]" style="font-size: ${heroPx}px; line-height: 1.02;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        <p class="text-[10.5px] leading-[13px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+        ${
+          card.heroStat.supportingLine
+            ? `<p class="text-[10.5px] leading-[13px] font-semibold ${theme.inkSecondary}">${escapeHtml(card.heroStat.supportingLine)}</p>`
+            : ''
+        }
+      </div>
+
+      ${chartHtml}
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 11 — Where You Looked Up (where_you_looked_up)
+// =============================================================================
+function renderWhereYouLookedUp(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const mapSvg = renderWorldMapSvg(
+    card.visitedCountryCodes ?? [],
+    card.topCountryCodes ?? []
+  );
+  const countries = card.rankedList ?? [];
+
+  const podiumHtml = countries
+    .map(
+      (entry, idx) => `
+      <li class="flex items-center justify-between gap-[6px] rounded-[12px] ${
+        idx === 0
+          ? 'bg-[#102E24]/95 border border-[#F5B718]/55'
+          : theme.surfaceTileClass
+      } px-[10px] py-[6px]">
+        <div class="min-w-0 flex items-center gap-[6px] text-left">
+          <span class="font-black text-[12px] leading-[14px] ${
+            idx === 0 ? 'text-[#E85A2A]' : theme.heroInk
+          } shrink-0 tabular-nums">#${entry.rank}</span>
+          ${
+            entry.flagEmoji
+              ? `<span class="text-[14px] leading-none shrink-0" aria-hidden="true">${escapeHtml(entry.flagEmoji)}</span>`
+              : ''
+          }
+          <div class="min-w-0">
+            <p class="canonical-line-clamp text-[11.5px] leading-[13px] font-extrabold ${theme.inkPrimary}" style="-webkit-line-clamp: 1;">
+              ${escapeHtml(entry.primaryLabel)}
+            </p>
+            ${
+              entry.secondaryLabel
+                ? `<p class="text-[9px] leading-[11px] font-semibold ${theme.inkMuted} tabular-nums">${escapeHtml(entry.secondaryLabel)}</p>`
+                : ''
+            }
+          </div>
+        </div>
+        <div class="shrink-0 flex items-center gap-[4px]">
+          <span class="w-[68px] inline-flex items-center justify-center text-center rounded-full ${theme.metricChipClass} px-[4px] py-[2px] text-[9px] leading-[11px] font-extrabold tabular-nums whitespace-nowrap">
+            ${escapeHtml(entry.metricBadge)}
+          </span>
+          ${
+            entry.subMetricBadge
+              ? `<span class="w-[68px] inline-flex items-center justify-center text-center rounded-full ${theme.pillChipClass} px-[4px] py-[2px] text-[9px] leading-[11px] font-bold tabular-nums whitespace-nowrap">${escapeHtml(entry.subMetricBadge)}</span>`
+              : ''
+          }
+        </div>
+      </li>
+    `
+    )
+    .join('');
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[8px] py-[2px] text-left">
+      <div class="flex flex-col gap-[2px]">
+        ${renderTitle(card.title, theme, 20)}
+        <p class="text-[11px] leading-[14px] font-extrabold ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.value)} ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+      </div>
+
+      <div class="w-full overflow-hidden rounded-[14px]">
+        ${mapSvg}
+      </div>
+
+      <div class="flex items-center justify-end gap-[10px] text-[8.5px] leading-[11px] font-bold uppercase tracking-[0.05em] ${theme.inkMuted}">
+        <span class="inline-flex items-center gap-[4px] whitespace-nowrap">
+          <span class="inline-block w-[9px] h-[9px] rounded-[2px] bg-[#2A473C] border border-[#397B58]/60" aria-hidden="true"></span>
+          No sightings
+        </span>
+        <span class="inline-flex items-center gap-[4px] whitespace-nowrap">
+          <span class="inline-block w-[9px] h-[9px] rounded-[2px] bg-[#E8B85B]/45 border border-[#E8B85B]/80" aria-hidden="true"></span>
+          Sightings
+        </span>
+        <span class="inline-flex items-center gap-[4px] whitespace-nowrap">
+          <span class="inline-block w-[9px] h-[9px] rounded-[2px] bg-[#E8B85B] border border-[#FDF5E8]" aria-hidden="true"></span>
+          Top 3 by species
+        </span>
+      </div>
+
+      ${
+        podiumHtml
+          ? `<ol class="flex flex-col gap-[5px]" aria-label="Top countries by species observed">${podiumHtml}</ol>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 12 — Favorite Patch (favorite_patch)
+// =============================================================================
+function renderFavoritePatch(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const loc = card.locationShowcase;
+  const geoLine = loc
+    ? [loc.countyName, loc.regionDisplay, loc.countryName]
+        .filter(Boolean)
+        .join(' · ') || 'Birding Location'
+    : '';
+  const topSpeciesNode = card.spotlightPair?.[0];
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[12px] py-[2px] text-left">
+      ${renderTitle(card.title, theme, 21)}
+
+      ${
+        loc
+          ? `<div class="rounded-[18px] ${theme.surfaceTileClass} p-[12px] flex flex-col gap-[8px]">
+              <div class="flex flex-col gap-[3px]">
+                <div class="flex items-center gap-[6px]">
+                  ${
+                    loc.flagEmoji
+                      ? `<span class="text-[16px] leading-none shrink-0" aria-hidden="true">${escapeHtml(loc.flagEmoji)}</span>`
+                      : ''
+                  }
+                  <span class="canonical-line-clamp text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}" style="-webkit-line-clamp: 2;">
+                    ${escapeHtml(geoLine)}
+                  </span>
+                </div>
+                <h3 class="canonical-line-clamp text-[18px] font-black tracking-[-0.02em] ${theme.inkPrimary}" style="line-height: 1.15; -webkit-line-clamp: 3;">
+                  ${escapeHtml(loc.hotspotName)}
+                </h3>
+                ${
+                  loc.dateRangeOrDateLabel
+                    ? `<p class="text-[10px] leading-[13px] font-semibold ${theme.inkMuted}">${escapeHtml(loc.dateRangeOrDateLabel)}</p>`
+                    : ''
+                }
+              </div>
+
+              <div class="grid ${loc.secondaryBadgeValue ? 'grid-cols-2' : 'grid-cols-1'} gap-[7px]">
+                <div class="rounded-[12px] ${theme.metricChipClass} px-[10px] py-[6px]">
+                  <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.06em] opacity-85">
+                    ${escapeHtml(loc.primaryBadgeLabel)}
+                  </p>
+                  <p class="text-[14px] leading-[17px] font-black tabular-nums">
+                    ${escapeHtml(loc.primaryBadgeValue)}
+                  </p>
+                </div>
+                ${
+                  loc.secondaryBadgeValue
+                    ? `<div class="rounded-[12px] ${theme.pillChipClass} px-[10px] py-[6px]">
+                        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.06em] opacity-80">
+                          ${escapeHtml(loc.secondaryBadgeLabel ?? '')}
+                        </p>
+                        <p class="text-[14px] leading-[17px] font-black tabular-nums">
+                          ${escapeHtml(loc.secondaryBadgeValue)}
+                        </p>
+                      </div>`
+                    : ''
+                }
+              </div>
+            </div>`
+          : ''
+      }
+
+      ${
+        topSpeciesNode
+          ? renderSpotlightCard(topSpeciesNode, theme, {
+              stickerSizeClass: 'w-[84px] h-[84px]',
+              compact: true,
+              fallbackSticker: card.sticker
+            })
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 13 — Richest Birding Hotspot (richest_hotspot)
+// Differentiated from Card 12 by leading visually with biodiversity richness.
+// =============================================================================
+function renderRichestHotspot(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const loc = card.locationShowcase;
+  const geoLine = loc
+    ? [loc.countyName, loc.regionDisplay, loc.countryName]
+        .filter(Boolean)
+        .join(' · ') || 'Birding Location'
+    : '';
+  const speciesCountMatch = loc?.primaryBadgeValue.match(/^(\d[\d,]*)\s*(.*)$/);
+  const speciesNum = speciesCountMatch?.[1] ?? loc?.primaryBadgeValue ?? '';
+  const topSpeciesNodes = (card.spotlightPair ?? []).slice(0, 3);
+
+  const topSpeciesHtml =
+    topSpeciesNodes.length > 0
+      ? `
+      <div class="flex flex-col gap-[5px]">
+        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          Top Species at This Hotspot
+        </p>
+        <div class="flex flex-col gap-[5px]">
+          ${topSpeciesNodes
+            .map(
+              (node) => `
+            <div class="rounded-[14px] ${theme.surfaceTileClass} px-[11px] py-[5px] flex items-center justify-between gap-[8px]">
+              <div class="min-w-0 flex-1 flex flex-col gap-[1px] text-left">
+                <p class="canonical-line-clamp text-[12.5px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.18; -webkit-line-clamp: 1;">
+                  ${escapeHtml(node.title)}
+                </p>
+                ${
+                  node.subtitle
+                    ? `<p class="canonical-line-clamp text-[10px] italic ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 1;">
+                        ${escapeHtml(node.subtitle)}
+                      </p>`
+                    : ''
+                }
+              </div>
+              ${renderCanonicalSticker(node.sticker, 'w-[50px] h-[50px]', 'justify-end')}
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+      : '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[9px] py-[2px] text-left">
+      ${renderTitle(card.title, theme, 20)}
+
+      ${
+        loc
+          ? `<div class="flex items-baseline gap-[8px]">
+              <span class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em] shrink-0" style="font-size: 42px; line-height: 0.9;">
+                ${escapeHtml(speciesNum)}
+              </span>
+              <span class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.05em] whitespace-nowrap ${theme.accentInk}">
+                Distinct Species Recorded
+              </span>
+            </div>
+
+            <div class="rounded-[15px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex flex-col gap-[2px]">
+              <div class="flex items-center gap-[5px]">
+                ${
+                  loc.flagEmoji
+                    ? `<span class="text-[14px] leading-none shrink-0" aria-hidden="true">${escapeHtml(loc.flagEmoji)}</span>`
+                    : ''
+                }
+                <span class="canonical-line-clamp text-[9px] leading-[11px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}" style="-webkit-line-clamp: 1;">
+                  ${escapeHtml(geoLine)}
+                </span>
+              </div>
+              <h3 class="canonical-line-clamp text-[15.5px] font-black tracking-[-0.02em] ${theme.inkPrimary}" style="line-height: 1.15; -webkit-line-clamp: 2;">
+                ${escapeHtml(loc.hotspotName)}
+              </h3>
+              ${
+                loc.dateRangeOrDateLabel
+                  ? `<p class="text-[9.5px] leading-[12px] font-semibold ${theme.inkMuted}">${escapeHtml(loc.dateRangeOrDateLabel)}</p>`
+                  : ''
+              }
+            </div>`
+          : ''
+      }
+
+      ${topSpeciesHtml}
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 15 — Peak Species Day (peak_species_day)
+// =============================================================================
+function renderPeakSpeciesDay(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const topSpeciesNode = card.spotlightPair?.[0];
+  const liferSummaryNode = card.spotlightPair?.[1];
+  const heroLen = card.heroStat.value.length;
+  const heroPx = heroLen > 11 ? 42 : 48;
+
+  // Extract New Lifers & Checklists cleanly into a compact 2-pill row
+  let liferValue = '';
+  let liferLabel = 'New Lifers';
+  let checklistsValue = '';
+  let checklistsLabel = 'Checklists';
+
+  if (liferSummaryNode) {
+    const liferMatch = liferSummaryNode.title.match(/^([\d,]+)\s+(.+)$/);
+    if (liferMatch) {
+      liferValue = liferMatch[1]!;
+      liferLabel = liferMatch[2]!;
+    } else {
+      liferValue = liferSummaryNode.title;
+    }
+    checklistsValue = liferSummaryNode.metricValue;
+    checklistsLabel = liferSummaryNode.metricLabel || 'Checklists';
+  }
+
+  const secondaryPillsHtml = liferSummaryNode
+    ? `
+      <div class="grid grid-cols-2 gap-[8px]">
+        <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex items-center justify-between gap-[6px]">
+          <span class="text-[9px] leading-[12px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
+            ${escapeHtml(liferLabel)}
+          </span>
+          <span class="text-[16px] leading-[18px] font-black ${theme.inkPrimary} tabular-nums">
+            ${escapeHtml(liferValue)}
+          </span>
+        </div>
+        <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex items-center justify-between gap-[6px]">
+          <span class="text-[9px] leading-[12px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
+            ${escapeHtml(checklistsLabel)}
+          </span>
+          <span class="text-[16px] leading-[18px] font-black ${theme.inkPrimary} tabular-nums">
+            ${escapeHtml(checklistsValue)}
+          </span>
+        </div>
+      </div>
+    `
+    : card.heroStat.supportingLine
+      ? `<p class="text-[11px] leading-[14px] font-bold ${theme.accentInk}">${escapeHtml(card.heroStat.supportingLine)}</p>`
+      : '';
+
+  const loc = card.locationShowcase;
+  const locGeoLine = loc
+    ? [loc.countyName, loc.regionDisplay, loc.countryName]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+  const locFlagPrefix =
+    loc?.flagEmoji && loc.flagEmoji !== '🌐' ? `${loc.flagEmoji} ` : '';
+  const locationContextHtml = loc
+    ? `
+      <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex flex-col gap-[2px] text-left">
+        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          Peak Day Location
+        </p>
+        <p class="canonical-line-clamp text-[12px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.2; -webkit-line-clamp: 2;">
+          ${escapeHtml(locFlagPrefix)}${escapeHtml(loc.hotspotName)}
+        </p>
+        ${
+          locGeoLine
+            ? `<p class="canonical-line-clamp text-[9.5px] font-medium ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 2;">
+                ${escapeHtml(locGeoLine)}
+              </p>`
+            : ''
+        }
+      </div>
+    `
+    : '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[10px] py-[2px] text-left">
+      ${renderTitle(card.title, theme, 21)}
+
+      <div class="flex flex-col gap-[4px]">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${heroPx}px; line-height: 0.92;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        <p class="text-[11px] leading-[14px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+      </div>
+
+      ${
+        topSpeciesNode
+          ? renderSpotlightCard(topSpeciesNode, theme, {
+              stickerSizeClass: 'w-[88px] h-[88px]',
+              compact: true,
+              fallbackSticker: card.sticker
+            })
+          : card.sticker
+            ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, 'w-[96px] h-[96px]')}</div>`
+            : ''
+      }
+
+      ${secondaryPillsHtml}
+      ${locationContextHtml}
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 16 — Most Productive Day (most_productive_day)
+// =============================================================================
+function renderMostProductiveDay(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const loc = card.locationShowcase;
+  const geoLine = loc
+    ? [loc.countyName, loc.regionDisplay, loc.countryName]
+        .filter(Boolean)
+        .join(' · ') || 'Birding Location'
+    : '';
+  const heroLen = card.heroStat.value.length;
+  const heroPx = heroLen > 10 ? 44 : 52;
+
+  const diversityParts = (loc?.secondaryBadgeValue ?? '')
+    .split(' · ')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const pillsHtml =
+    diversityParts.length >= 2
+      ? `
+      <div class="grid grid-cols-2 gap-[8px]">
+        ${diversityParts
+          .slice(0, 2)
+          .map((part) => {
+            const m = part.match(/^([\d,]+)\s+(.+)$/);
+            const num = m?.[1] ?? part;
+            const lbl = m?.[2] ?? '';
+            return `
+            <div class="rounded-[12px] ${theme.pillChipClass} px-[10px] py-[7px]">
+              <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.06em] opacity-80">
+                ${escapeHtml(lbl)}
+              </p>
+              <p class="text-[15px] leading-[18px] font-black tabular-nums mt-[2px]">
+                ${escapeHtml(num)}
+              </p>
+            </div>
+          `;
+          })
+          .join('')}
+      </div>
+    `
+      : loc?.secondaryBadgeValue
+        ? `<div class="rounded-[12px] ${theme.pillChipClass} px-[10px] py-[7px]">
+            <p class="text-[13px] leading-[16px] font-black tabular-nums">${escapeHtml(loc.secondaryBadgeValue)}</p>
+          </div>`
+        : '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[14px] py-[4px] text-left">
+      ${renderTitle(card.title, theme, 21)}
+
+      <div class="flex flex-col gap-[4px]">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${heroPx}px; line-height: 0.92;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+        ${
+          card.heroStat.unitLabel
+            ? `<p class="text-[11px] leading-[14px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+                ${escapeHtml(card.heroStat.unitLabel)}
+              </p>`
+            : ''
+        }
+      </div>
+
+      ${
+        loc
+          ? `<div class="rounded-[16px] ${theme.surfaceTileClass} p-[12px] flex flex-col gap-[8px]">
+              <div class="flex flex-col gap-[3px]">
+                <div class="flex items-center gap-[6px]">
+                  ${
+                    loc.flagEmoji
+                      ? `<span class="text-[15px] leading-none shrink-0" aria-hidden="true">${escapeHtml(loc.flagEmoji)}</span>`
+                      : ''
+                  }
+                  <span class="canonical-line-clamp text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}" style="-webkit-line-clamp: 2;">
+                    ${escapeHtml(geoLine)}
+                  </span>
+                </div>
+                <h3 class="canonical-line-clamp text-[17px] font-black tracking-[-0.02em] ${theme.inkPrimary}" style="line-height: 1.15; -webkit-line-clamp: 3;">
+                  ${escapeHtml(loc.hotspotName)}
+                </h3>
+              </div>
+              ${pillsHtml}
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Cards 17 & 18 — Early Birder & Night Owl (diurnal_extreme)
+// =============================================================================
+function renderDiurnalExtreme(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const isDawn = card.diurnalTheme === 'dawn';
+  const skyIconSvg = isDawn
+    ? `<svg viewBox="0 0 36 36" class="w-[30px] h-[30px] text-[#E85A2A] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+         <circle cx="18" cy="20" r="6" fill="#F5B718" fill-opacity="0.45"/>
+         <path d="M18 7v3M8 20H5M31 20h-3M10.5 12.5l2.2 2.2M25.5 12.5l-2.2 2.2M4 26h28" stroke-linecap="round"/>
+       </svg>`
+    : `<svg viewBox="0 0 36 36" class="w-[30px] h-[30px] text-[#F5B718] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+         <path d="M23.5 23.5A9 9 0 0 1 14 10.5a9 9 0 1 0 11.5 11.5z" fill="currentColor" fill-opacity="0.3"/>
+         <circle cx="26" cy="10" r="1.2" fill="#E85A2A"/>
+         <circle cx="29" cy="15" r="1" fill="currentColor"/>
+       </svg>`;
+
+  const speciesNode = card.spotlightPair?.find((n) => Boolean(n.sticker));
+  const locationNode = card.spotlightPair?.find((n) => !n.sticker);
+  const diurnalFlagEmoji = card.locationShowcase?.flagEmoji;
+  const diurnalFlagPrefix =
+    diurnalFlagEmoji && diurnalFlagEmoji !== '🌐'
+      ? `${diurnalFlagEmoji} `
+      : '';
+
+  const locationStripHtml = locationNode
+    ? `
+      <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex flex-col gap-[2px] text-left">
+        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(locationNode.badge)}
+        </p>
+        <p class="canonical-line-clamp text-[12px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.2; -webkit-line-clamp: 2;">
+          ${escapeHtml(diurnalFlagPrefix)}${escapeHtml(locationNode.title)}
+        </p>
+        ${
+          locationNode.subtitle
+            ? `<p class="canonical-line-clamp text-[9.5px] ${theme.inkMuted}" style="line-height: 1.2; -webkit-line-clamp: 2;">
+                ${escapeHtml(locationNode.subtitle)}
+              </p>`
+            : ''
+        }
+      </div>
+    `
+    : '';
+
+  const body = `
+    <div class="my-auto flex flex-col gap-[12px] py-[2px] text-left">
+      <div class="flex items-center gap-[8px]">
+        ${skyIconSvg}
+        ${renderTitle(card.title, theme, 21)}
+      </div>
+
+      <div class="rounded-[16px] ${theme.surfaceTileClass} px-[14px] py-[11px] flex items-center justify-between gap-[8px]">
+        <div class="min-w-0 flex-1">
+          <p class="text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
+            ${escapeHtml(card.heroStat.unitLabel)}
+          </p>
+          ${
+            card.heroStat.supportingLine
+              ? `<p class="text-[11px] leading-[14px] font-semibold ${theme.inkSecondary} mt-[2px]">${escapeHtml(card.heroStat.supportingLine)}</p>`
+              : ''
+          }
+        </div>
+        <p class="font-black ${theme.heroInk} shrink-0 font-mono tabular-nums tracking-[-0.04em]" style="font-size: 38px; line-height: 0.95;">
+          ${escapeHtml(card.heroStat.value)}
+        </p>
+      </div>
+
+      ${
+        speciesNode
+          ? renderSpotlightCard(speciesNode, theme, {
+              stickerSizeClass: 'w-[104px] h-[104px]',
+              compact: true,
+              fallbackSticker: card.sticker
+            })
+          : card.sticker
+            ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, 'w-[108px] h-[108px]')}</div>`
+            : ''
+      }
+
+      ${locationStripHtml}
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+// =============================================================================
+// Card 19 — Birding Personality Finale (birding_personality)
+// =============================================================================
+function renderPersonaCrestSvg(
+  personalityId: BirdingPersonalityId | undefined
+): string {
+  switch (personalityId) {
+    case 'horizon_seeker':
+      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <circle cx="24" cy="24" r="18" stroke-opacity="0.55"/>
+        <polygon points="24,11 29,24 24,37 19,24" fill="currentColor" fill-opacity="0.28"/>
+        <circle cx="24" cy="24" r="2.5" fill="currentColor"/>
+      </svg>`;
+    case 'life_list_pioneer':
+      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M24 8l4.5 10.5L39 20l-8 7.2L33 38l-9-5.2L15 38l2-10.8L9 20l10.5-1.5z" fill="currentColor" fill-opacity="0.28"/>
+      </svg>`;
+    case 'local_guardian':
+      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M24 9c7 5 12 11 12 19a12 12 0 1 1-24 0c0-8 5-14 12-19z" fill="currentColor" fill-opacity="0.25"/>
+        <path d="M24 18v18M24 26l5-4M24 30l-5-4" stroke-linecap="round"/>
+      </svg>`;
+    case 'relentless_streaker':
+      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M26 8L13 26h10l-3 14 15-18H25z" fill="currentColor" fill-opacity="0.28" stroke-linejoin="round"/>
+      </svg>`;
+    case 'dawn_dusk_sentinel':
+      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M10 32h28M16 32a8 8 0 1 1 16 0" fill="currentColor" fill-opacity="0.28"/>
+        <path d="M24 14v4M13 19l3 3M35 19l-3 3" stroke-linecap="round"/>
+      </svg>`;
+    case 'mindful_naturalist':
+    default:
+      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M14 34c8-2 16-10 20-22-12 4-20 12-20 22z" fill="currentColor" fill-opacity="0.28"/>
+        <path d="M14 34c5-5 11-11 18-16" stroke-linecap="round"/>
+      </svg>`;
+  }
+}
+
+function renderBirdingPersonality(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const body = `
+    <div class="my-auto flex flex-col items-center gap-[14px] py-[4px] text-center">
+      <div class="relative mx-auto w-[96px] h-[96px] flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border border-dashed border-[#F5B718]/45"></div>
+        <div class="absolute inset-[7px] rounded-full border border-[#A9C86A]/35"></div>
+        <div class="w-[68px] h-[68px] rounded-full bg-[#102E24]/92 border-2 border-[#F5B718] flex items-center justify-center shadow-[0_0_20px_rgba(245,183,24,0.28)]">
+          ${renderPersonaCrestSvg(card.personalityId)}
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-[7px]">
+        <p class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.09em] ${theme.accentInk}">
+          ${escapeHtml(card.heroStat.supportingLine)}
+        </p>
+        <h2
+          id="story-card-title"
+          class="canonical-line-clamp font-black tracking-[-0.03em] ${theme.heroInk}"
+          style="font-size: 28px; line-height: 1.05; -webkit-line-clamp: 2;"
+        >
+          ${escapeHtml(card.title)}
+        </h2>
+        <p class="inline-block rounded-full ${theme.pillChipClass} px-[13px] py-[5px] text-[10.5px] leading-[14px] font-bold">
+          ${escapeHtml(card.heroStat.unitLabel)}
+        </p>
+      </div>
+
+      ${
+        card.narrative
+          ? `<p class="canonical-line-clamp text-[11.5px] leading-[16.5px] ${theme.inkSecondary} max-w-[34ch] mx-auto" style="-webkit-line-clamp: 4;">
+              ${escapeHtml(card.narrative)}
+            </p>`
+          : ''
+      }
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body);
+}
+
+/**
+ * Dispatcher for all 18 remaining canonical 360×640 story cards
+ * (Card 6 `top_three_frequent` continues to use `renderCanonicalTopThreeCard`).
+ */
+export function renderCanonicalStoryCard(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  switch (card.cardId) {
+    case 'time_well_spent':
+      return renderTimeWellSpent(card, theme);
+    case 'unbroken_momentum':
+      return renderUnbrokenMomentum(card, theme);
+    case 'hours_and_trails':
+      return renderHoursAndTrails(card, theme);
+    case 'your_year_in_feathers':
+      return renderYourYearInFeathers(card, theme);
+    case 'every_bird_counted':
+      return renderEveryBirdCounted(card, theme);
+    case 'biggest_flock':
+      return renderBiggestFlock(card, theme);
+    case 'family_diversity':
+      return renderFamilyDiversity(card, theme);
+    case 'first_and_final_lifer':
+      return renderFirstAndFinalLifer(card, theme);
+    case 'peak_discovery_month':
+    case 'most_active_month':
+      return renderMonthlyBarChartCard(card, theme);
+    case 'where_you_looked_up':
+      return renderWhereYouLookedUp(card, theme);
+    case 'favorite_patch':
+      return renderFavoritePatch(card, theme);
+    case 'richest_hotspot':
+      return renderRichestHotspot(card, theme);
+    case 'peak_species_day':
+      return renderPeakSpeciesDay(card, theme);
+    case 'most_productive_day':
+      return renderMostProductiveDay(card, theme);
+    case 'early_birder':
+    case 'night_owl':
+      return renderDiurnalExtreme(card, theme);
+    case 'birding_personality':
+      return renderBirdingPersonality(card, theme);
+    default:
+      return renderUnbrokenMomentum(card, theme);
+  }
+}

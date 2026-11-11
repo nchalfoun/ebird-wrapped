@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Private personal eBird exports and regression fixtures (NEVER commit)
+.PrivateFixtures/
+tests/fixtures/.PrivateFixtures/
+**/personal-ebird-export.zip
+*.zip
+MyEBirdData*.csv
+
+# OS & Editor files
+.DS_Store
+.vscode/
+.idea/
+*.log
+coverage/
