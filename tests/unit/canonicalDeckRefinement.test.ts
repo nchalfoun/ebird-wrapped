@@ -53,9 +53,10 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(html).not.toContain('story-card-hero-num');
       expect(html).not.toContain('story-card-hero-mega');
 
-      // Simplified header: app name + year, no brand feather SVG
+      // Simplified centered header: eBird Wrapped + subdued year together, no brand feather SVG
       const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
       expect(headerMatch).toBeTruthy();
+      expect(headerMatch?.[0]).toContain('justify-center');
       expect(headerMatch?.[0]).toContain('eBird Wrapped');
       expect(headerMatch?.[0]).toContain(String(card.targetYear));
       expect(headerMatch?.[0]).not.toContain('<svg');

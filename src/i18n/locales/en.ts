@@ -35,7 +35,7 @@ export const enMessages: LocaleMessages = {
     authorUrl: '#/about',
     disclaimer:
       'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.',
-    howItWorksLabel: 'How to Share Your Wrapped',
+    howItWorksLabel: 'How It Works',
     termsLabel: 'Terms & Conditions',
     analyticsPreferencesLabel: 'Privacy & Analytics',
     stickerAttributionTemplate: 'Bird stickers: {link} by Huashu (CC BY 4.0).',
@@ -74,7 +74,7 @@ export const enMessages: LocaleMessages = {
       ]
     },
     howItWorks: {
-      title: 'How to Share Your Wrapped',
+      title: 'How It Works',
       intro:
         'eBird Wrapped transforms your personal eBird observation export into an annual story recap right inside your browser.',
       sections: [
@@ -89,7 +89,7 @@ export const enMessages: LocaleMessages = {
             'The player inspects your observations for the target year—highlighting active birding days, streaks, distance and hours on trails, species milestones, taxonomic families, lifers, regional diversity, hotspots, and seasonal activity charts.'
         },
         {
-          title: '3. Clean Card Sharing',
+          title: '3. How to Share Your Wrapped',
           bodyTemplate:
             'Use the Share control on any story card to export a standalone 9:16 image ready for sharing, without browser navigation chrome or overlays.'
         }

@@ -186,6 +186,24 @@ function renderCanonicalSticker(
   return '';
 }
 
+export function renderCanonicalCardHeader(
+  card: WrappedStoryCard,
+  theme: CanonicalCardTheme
+): string {
+  return `
+    <header class="relative z-10 flex flex-wrap items-baseline justify-center gap-x-[6px] gap-y-[2px] pb-[6px] border-b ${theme.dividerClass} text-center">
+      <span class="text-[13px] leading-[17px] font-extrabold tracking-[-0.015em] whitespace-nowrap ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
+      <span class="text-[11px] leading-[17px] font-semibold ${theme.inkMuted}" aria-hidden="true">&middot;</span>
+      <span
+        class="story-year-pill shrink-0 text-[11px] leading-[17px] font-bold tracking-[0.03em] tabular-nums ${theme.inkMuted} whitespace-nowrap"
+        aria-label="Selected birding year ${card.targetYear}"
+      >
+        ${card.targetYear}
+      </span>
+    </header>
+  `;
+}
+
 /**
  * Renders Card 6 (`top_three_frequent`) inside an immutable 360×640 px canonical canvas
  * with Instagram Stories safe-zone padding (80px top / 106px bottom / 22px sides).
@@ -212,15 +230,7 @@ export function renderCanonicalTopThreeCard(
     >
       ${renderCanonicalBackdropArtwork(theme)}
 
-      <header class="relative z-10 flex items-center justify-between gap-[8px] pb-[6px] border-b ${theme.dividerClass}">
-        <span class="text-[12px] leading-[16px] font-extrabold tracking-[-0.01em] ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
-        <span
-          class="story-year-pill shrink-0 rounded-full ${theme.yearPillClass} px-[12px] py-[2px] text-[12px] leading-[16px] font-black tracking-[-0.01em] shadow-xs"
-          aria-label="Selected birding year ${card.targetYear}"
-        >
-          ${card.targetYear}
-        </span>
-      </header>
+      ${renderCanonicalCardHeader(card, theme)}
 
       <div class="relative z-10 flex-1 flex flex-col justify-center min-h-0">
         <div class="my-auto flex flex-col gap-[18px] pt-[6px] pb-[2px]">

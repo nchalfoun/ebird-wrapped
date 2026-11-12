@@ -8,7 +8,11 @@ import {
   type InfoPageId
 } from '../../src/modules/10-story-player/siteFooter';
 import {
+  classifyStoryGesture,
+  computeNextStoryIndex,
+  isInteractiveStoryTarget,
   renderStoryCardBody,
+  resolveStoryTapZone,
   resolveViewFromHash
 } from '../../src/modules/10-story-player/storyPlayer';
 import { evaluateWrappedMetrics } from '../../src/modules/08-metrics-engine/metricsEngine';
@@ -39,7 +43,7 @@ describe('Story Player & Global Footer Components', () => {
       expect(html).toContain(
         'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.'
       );
-      expect(html).toContain('How to Share Your Wrapped');
+      expect(html).toContain('How It Works');
       expect(html).toContain('Terms &amp; Conditions');
       if (tone === 'dialog') {
         expect(html).toContain('text-center');
@@ -99,7 +103,7 @@ describe('Story Player & Global Footer Components', () => {
       '100% client-side processing. Your eBird observation export never leaves your browser.'
     );
     const copyrightIdx = html.indexOf('&copy; 2026 eBird Wrapped');
-    const navIdx = html.indexOf('How to Share Your Wrapped');
+    const navIdx = html.indexOf('How It Works');
     const disclaimerIdx = html.indexOf(
       'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.'
     );
@@ -133,7 +137,7 @@ describe('Story Player & Global Footer Components', () => {
     expect(html).toContain('href="#/about"');
     expect(html).toContain('data-info-page="about"');
     expect(html).not.toContain('https://noeliachalfoun.com/');
-    expect(html).toContain('How to Share Your Wrapped');
+    expect(html).toContain('How It Works');
     expect(html).toContain('Terms &amp; Conditions');
     expect(html).not.toContain('huashu-bird-sticker');
     expect(html).not.toContain('Huashu (CC BY 4.0)');
@@ -155,6 +159,24 @@ describe('Story Player & Global Footer Components', () => {
       expect(container.innerHTML.match(/data-global-footer="true"/g)).toHaveLength(1);
       expect(container.innerHTML).toContain('Huashu (CC BY 4.0)');
     }
+  });
+
+  it('renders the How It Works page with "How It Works" as main heading and "3. How to Share Your Wrapped" as step 3 heading', () => {
+    const container = createHtmlCaptureContainer();
+    renderInfoPage(container, {
+      page: 'how-it-works',
+      hasActiveSession: false,
+      onGoHome: () => {},
+      onResumeSession: () => {},
+      onNavigatePage: () => {}
+    });
+
+    const html = container.innerHTML;
+    expect(html).toMatch(/<h1[^>]*>\s*How It Works\s*<\/h1>/);
+    expect(html).toContain('1. 100% Local Processing');
+    expect(html).toContain('2. Your Year in Birding');
+    expect(html).toMatch(/<h2[^>]*>\s*3\. How to Share Your Wrapped\s*<\/h2>/);
+    expect(html).not.toContain('Clean Card Sharing');
   });
 
   it('renders the About eBird Wrapped page with approved copy, More about me links, and hash routing', () => {
@@ -242,5 +264,56 @@ describe('Story Player & Global Footer Components', () => {
       expect(html).not.toContain('about-credits-btn');
       expect(html).not.toContain('Story progress');
     }
+
+    const finaleCard = deck.cards[deck.cards.length - 1]!;
+    const finaleLiveHtml = renderStoryCardBody(finaleCard, {
+      showAboutCreditsTrigger: true,
+      aboutCreditsLabel: 'About & Credits'
+    });
+    expect(finaleLiveHtml).toContain('id="story-about-credits-btn"');
+    expect(finaleLiveHtml).toContain('data-no-story-tap="true"');
+    expect(finaleLiveHtml).toContain('About &amp; Credits');
+  });
+
+  it('resolves Instagram Stories 35% / 30% / 35% tap zones, swipe vs tap conflict guards, interactive target exclusions, and first/last boundaries', () => {
+    const rect = { left: 100, width: 400 };
+    // Left 35% (< 100 + 140 = 240)
+    expect(resolveStoryTapZone(120, rect)).toBe('prev');
+    expect(resolveStoryTapZone(239, rect)).toBe('prev');
+    // Left outside card on desktop
+    expect(resolveStoryTapZone(40, rect)).toBe('prev');
+    // Center 30% (240..360)
+    expect(resolveStoryTapZone(240, rect)).toBe('none');
+    expect(resolveStoryTapZone(300, rect)).toBe('none');
+    expect(resolveStoryTapZone(360, rect)).toBe('none');
+    // Right 35% (> 360)
+    expect(resolveStoryTapZone(361, rect)).toBe('next');
+    expect(resolveStoryTapZone(490, rect)).toBe('next');
+    // Right outside card on desktop
+    expect(resolveStoryTapZone(560, rect)).toBe('next');
+    expect(resolveStoryTapZone(100, { left: 0, width: 0 })).toBe('none');
+
+    // Horizontal swipe vs vertical scroll vs tap classification
+    expect(classifyStoryGesture(-80, 10)).toBe('swipe_next');
+    expect(classifyStoryGesture(80, -12)).toBe('swipe_prev');
+    expect(classifyStoryGesture(6, -70)).toBe('scroll_or_drag');
+    expect(classifyStoryGesture(24, 20)).toBe('scroll_or_drag');
+    expect(classifyStoryGesture(2, 3, 22)).toBe('scroll_or_drag');
+    expect(classifyStoryGesture(3, -4, 5)).toBe('tap');
+
+    // Interactive target protection (Share button, About & Credits control, nav links)
+    expect(
+      isInteractiveStoryTarget({ closest: (sel: string) => (sel.includes('button') ? {} : null) })
+    ).toBe(true);
+    expect(
+      isInteractiveStoryTarget({ closest: () => null })
+    ).toBe(false);
+    expect(isInteractiveStoryTarget(null)).toBe(false);
+
+    // First and last story boundaries must not wrap or restart
+    expect(computeNextStoryIndex(0, 19, 'prev')).toBe(0);
+    expect(computeNextStoryIndex(0, 19, 'next')).toBe(1);
+    expect(computeNextStoryIndex(18, 19, 'next')).toBe(18);
+    expect(computeNextStoryIndex(18, 19, 'prev')).toBe(17);
   });
 });

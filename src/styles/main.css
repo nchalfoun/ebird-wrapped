@@ -341,13 +341,38 @@ select:focus-visible {
   bottom: max(5px, calc(53px * var(--canonical-card-scale, 1) - 22px));
 }
 
-.story-mobile-nav-btn::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
+.story-interactive-stage {
+  touch-action: pan-y;
 }
 
-/* Mobile-only (<640px) Spotify Wrapped Stories full-viewport immersive experience */
+#story-layer-content:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Segmented Instagram Stories progress bar across tablet/desktop light ivory stage */
+.story-progress-segment {
+  height: 3px;
+}
+
+.story-progress-segment.is-completed {
+  background-color: #397B58;
+}
+
+.story-progress-segment.is-active {
+  background-color: #10392B;
+  height: 4.5px;
+  box-shadow: 0 0 0 1.5px #F5B718;
+}
+
+.story-progress-segment.is-pending {
+  background-color: rgba(23, 75, 58, 0.24);
+}
+
+button[data-card-index]:hover .story-progress-segment.is-pending {
+  background-color: rgba(23, 75, 58, 0.42);
+}
+
+/* Mobile-only (<640px) Instagram Stories full-viewport immersive experience */
 @media (max-width: 639px) {
   .story-player-viewport {
     height: 100dvh;
@@ -365,7 +390,7 @@ select:focus-visible {
     padding-top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
     padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
     padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
-    padding-bottom: 0.625rem;
+    padding-bottom: 0.5rem;
   }
 
   .story-player-viewport[data-story-light="false"] #story-top-nav {
@@ -389,34 +414,34 @@ select:focus-visible {
   /* High-contrast, distinguishable progress segments across all dark and light card themes */
   .story-player-viewport[data-story-light="false"] .story-progress-segment.is-completed {
     background-color: rgba(253, 245, 232, 0.92);
-    height: 0.25rem;
+    height: 3px;
   }
 
   .story-player-viewport[data-story-light="false"] .story-progress-segment.is-active {
     background-color: #F5B718;
-    height: 0.375rem;
-    box-shadow: 0 0 6px rgba(245, 183, 24, 0.45);
+    height: 4.5px;
+    box-shadow: 0 0 8px rgba(245, 183, 24, 0.55);
   }
 
   .story-player-viewport[data-story-light="false"] .story-progress-segment.is-pending {
     background-color: rgba(253, 245, 232, 0.38);
-    height: 0.25rem;
+    height: 3px;
   }
 
   .story-player-viewport[data-story-light="true"] .story-progress-segment.is-completed {
-    background-color: #438222;
-    height: 0.25rem;
+    background-color: #397B58;
+    height: 3px;
   }
 
   .story-player-viewport[data-story-light="true"] .story-progress-segment.is-active {
-    background-color: #154D38;
-    height: 0.375rem;
-    box-shadow: 0 0 0 1px rgba(253, 245, 232, 0.65);
+    background-color: #10392B;
+    height: 4.5px;
+    box-shadow: 0 0 0 1.5px #F5B718;
   }
 
   .story-player-viewport[data-story-light="true"] .story-progress-segment.is-pending {
     background-color: rgba(23, 75, 58, 0.32);
-    height: 0.25rem;
+    height: 3px;
   }
 
   .story-player-viewport #story-layer-content {
@@ -447,8 +472,8 @@ select:focus-visible {
     box-shadow: none;
     transform: none;
     padding-top: calc(
-      var(--mobile-story-header-height, calc(env(safe-area-inset-top, 0px) + 5.75rem)) +
-        0.375rem
+      var(--mobile-story-header-height, calc(env(safe-area-inset-top, 0px) + 5.25rem)) +
+        0.25rem
     );
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5rem);
     padding-left: max(22px, calc(env(safe-area-inset-left, 0px) + 16px));

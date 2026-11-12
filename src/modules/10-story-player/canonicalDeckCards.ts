@@ -1,4 +1,3 @@
-import { APP_CONFIG } from '../../config/constants';
 import type {
   BirdingPersonalityId,
   StickerResolution,
@@ -7,9 +6,15 @@ import type {
 } from '../../types/story';
 import {
   CANONICAL_STORY_FOOTER,
+  renderCanonicalCardHeader,
   type CanonicalCardTheme
 } from './canonicalTopThreePrototype';
 import { renderWorldMapSvg } from './worldMapSvg';
+
+export interface RenderStoryCardOptions {
+  readonly showAboutCreditsTrigger?: boolean;
+  readonly aboutCreditsLabel?: string;
+}
 
 export interface CanonicalDeckTheme extends CanonicalCardTheme {
   readonly metricChipClass: string;
@@ -112,17 +117,7 @@ function renderCanonicalHeader(
   card: WrappedStoryCard,
   theme: CanonicalDeckTheme
 ): string {
-  return `
-    <header class="relative z-10 flex items-center justify-between gap-[8px] pb-[6px] border-b ${theme.dividerClass}">
-      <span class="text-[12px] leading-[16px] font-extrabold tracking-[-0.01em] ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
-      <span
-        class="story-year-pill shrink-0 rounded-full ${theme.yearPillClass} px-[12px] py-[2px] text-[12px] leading-[16px] font-black tracking-[-0.01em] shadow-xs"
-        aria-label="Selected birding year ${card.targetYear}"
-      >
-        ${card.targetYear}
-      </span>
-    </header>
-  `;
+  return renderCanonicalCardHeader(card, theme);
 }
 
 function renderCanonicalFooter(theme: CanonicalDeckTheme): string {
@@ -1573,10 +1568,28 @@ function renderPersonaCrestSvg(
 
 function renderBirdingPersonality(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const showAboutCreditsTrigger = Boolean(options?.showAboutCreditsTrigger);
+  const aboutCreditsLabel = options?.aboutCreditsLabel || 'About & Credits';
+  const aboutLinkHtml = showAboutCreditsTrigger
+    ? `
+      <div class="pt-[2px]">
+        <button
+          type="button"
+          id="story-about-credits-btn"
+          data-no-story-tap="true"
+          class="inline-flex items-center justify-center min-h-[28px] px-[10px] py-[2px] text-[11px] leading-[14px] font-semibold underline underline-offset-[3px] decoration-current/60 ${theme.inkMuted} hover:text-[#FDF5E8] transition-colors cursor-pointer bg-transparent border-0"
+        >
+          ${escapeHtml(aboutCreditsLabel)}
+        </button>
+      </div>
+    `
+    : '';
+
   const body = `
-    <div class="my-auto flex flex-col items-center gap-[14px] py-[4px] text-center">
+    <div class="my-auto flex flex-col items-center gap-[13px] py-[4px] text-center">
       <div class="relative mx-auto w-[96px] h-[96px] flex items-center justify-center">
         <div class="absolute inset-0 rounded-full border border-dashed border-[#F5B718]/45"></div>
         <div class="absolute inset-[7px] rounded-full border border-[#A9C86A]/35"></div>
@@ -1608,6 +1621,7 @@ function renderBirdingPersonality(
             </p>`
           : ''
       }
+      ${aboutLinkHtml}
     </div>
   `;
 
@@ -1620,7 +1634,8 @@ function renderBirdingPersonality(
  */
 export function renderCanonicalStoryCard(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   switch (card.cardId) {
     case 'time_well_spent':
@@ -1656,7 +1671,7 @@ export function renderCanonicalStoryCard(
     case 'night_owl':
       return renderDiurnalExtreme(card, theme);
     case 'birding_personality':
-      return renderBirdingPersonality(card, theme);
+      return renderBirdingPersonality(card, theme, options);
     default:
       return renderUnbrokenMomentum(card, theme);
   }

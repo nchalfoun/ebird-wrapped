@@ -23,7 +23,10 @@ import {
   computeCanonicalCardScale,
   renderCanonicalTopThreeCard
 } from './canonicalTopThreePrototype';
-import { renderCanonicalStoryCard } from './canonicalDeckCards';
+import {
+  renderCanonicalStoryCard,
+  type RenderStoryCardOptions
+} from './canonicalDeckCards';
 import { mountConsentUi, type ConsentUiController } from './consentUi';
 import { renderInfoPage, renderNestHomeIcon } from './infoPages';
 import { renderLandingPage } from './landingPage';
@@ -283,12 +286,103 @@ function getCardTheme(card: WrappedStoryCard): CardThemeTokens {
   }
 }
 
-export function renderStoryCardBody(card: WrappedStoryCard): string {
+export type StoryTapZone = 'prev' | 'none' | 'next';
+
+export interface StoryZoneRect {
+  readonly left: number;
+  readonly width: number;
+}
+
+export type StoryGestureAction =
+  | 'swipe_next'
+  | 'swipe_prev'
+  | 'scroll_or_drag'
+  | 'tap';
+
+const HORIZONTAL_SWIPE_MIN_PX = 48;
+const GESTURE_MOVE_TAP_CANCEL_PX = 16;
+
+export function resolveStoryTapZone(
+  clientX: number,
+  storyRect: StoryZoneRect
+): StoryTapZone {
+  if (
+    !Number.isFinite(clientX) ||
+    !storyRect ||
+    !Number.isFinite(storyRect.left) ||
+    !Number.isFinite(storyRect.width) ||
+    storyRect.width <= 0
+  ) {
+    return 'none';
+  }
+  const relX = clientX - storyRect.left;
+  if (relX < storyRect.width * 0.35) {
+    return 'prev';
+  }
+  if (relX > storyRect.width * 0.65) {
+    return 'next';
+  }
+  return 'none';
+}
+
+export function classifyStoryGesture(
+  dx: number,
+  dy: number,
+  maxMove = Math.hypot(dx, dy)
+): StoryGestureAction {
+  const absDx = Math.abs(dx);
+  const absDy = Math.abs(dy);
+  if (absDx >= HORIZONTAL_SWIPE_MIN_PX && absDx > absDy * 1.5) {
+    return dx < 0 ? 'swipe_next' : 'swipe_prev';
+  }
+  if (
+    maxMove >= GESTURE_MOVE_TAP_CANCEL_PX ||
+    Math.hypot(dx, dy) >= GESTURE_MOVE_TAP_CANCEL_PX
+  ) {
+    return 'scroll_or_drag';
+  }
+  return 'tap';
+}
+
+export function isInteractiveStoryTarget(target: unknown): boolean {
+  if (!target || typeof target !== 'object') {
+    return false;
+  }
+  const candidate = target as { closest?: (selector: string) => unknown };
+  if (typeof candidate.closest !== 'function') {
+    return false;
+  }
+  return Boolean(
+    candidate.closest(
+      'button, a, input, select, textarea, dialog, #story-top-nav, [role="button"], [data-no-story-tap="true"]'
+    )
+  );
+}
+
+export function computeNextStoryIndex(
+  currentIndex: number,
+  totalCards: number,
+  direction: 'prev' | 'next'
+): number {
+  if (totalCards <= 0) {
+    return 0;
+  }
+  const clampedCurrent = Math.max(0, Math.min(totalCards - 1, currentIndex));
+  if (direction === 'prev') {
+    return clampedCurrent > 0 ? clampedCurrent - 1 : 0;
+  }
+  return clampedCurrent < totalCards - 1 ? clampedCurrent + 1 : clampedCurrent;
+}
+
+export function renderStoryCardBody(
+  card: WrappedStoryCard,
+  options?: RenderStoryCardOptions
+): string {
   const theme = getCardTheme(card);
   if (card.cardId === 'top_three_frequent') {
     return renderCanonicalTopThreeCard(card, theme);
   }
-  return renderCanonicalStoryCard(card, theme);
+  return renderCanonicalStoryCard(card, theme, options);
 }
 
 export function getStoryCardAnalyticsType(cardId: StoryCardId): StoryCardType {
@@ -461,24 +555,6 @@ export function mountWrappedApp(
       (parseFloat(stageStyle.paddingTop) || 0) +
       (parseFloat(stageStyle.paddingBottom) || 0);
 
-    const prevBtn = root.querySelector<HTMLElement>('#prev-story-btn');
-    const nextBtn = root.querySelector<HTMLElement>('#next-story-btn');
-    const row = box.closest<HTMLElement>('.story-stage-row');
-    const rowGap = row
-      ? parseFloat(
-          window.getComputedStyle(row).columnGap ||
-            window.getComputedStyle(row).gap
-        ) || 0
-      : 0;
-
-    let navReserveW = 0;
-    if (prevBtn && window.getComputedStyle(prevBtn).display !== 'none') {
-      navReserveW += prevBtn.getBoundingClientRect().width + rowGap;
-    }
-    if (nextBtn && window.getComputedStyle(nextBtn).display !== 'none') {
-      navReserveW += nextBtn.getBoundingClientRect().width + rowGap;
-    }
-
     const topNav = root.querySelector<HTMLElement>('#story-top-nav');
     const viewportEl = root.querySelector<HTMLElement>('.story-player-viewport');
     if (topNav && viewportEl) {
@@ -491,7 +567,7 @@ export function mountWrappedApp(
       }
     }
 
-    const availW = Math.max(120, stage.clientWidth - padX - navReserveW - 8);
+    const availW = Math.max(120, stage.clientWidth - padX - 8);
     const availH = Math.max(160, stage.clientHeight - padY - 8);
     const scale = computeCanonicalCardScale(availW, availH);
     box.style.setProperty('--canonical-card-scale', String(scale));
@@ -724,29 +800,42 @@ export function mountWrappedApp(
     const activeCard = deck.cards[state.currentCardIndex] ?? deck.cards[0]!;
     const activeTheme = getCardTheme(activeCard);
     const totalCards = deck.cards.length;
-    const isFirstCard = state.currentCardIndex === 0;
     const isLastCard = state.currentCardIndex >= totalCards - 1;
 
+    const activeEl =
+      typeof document !== 'undefined'
+        ? (document.activeElement as HTMLElement | null)
+        : null;
+    const focusedProgressIdx = activeEl?.dataset?.cardIndex;
+    const focusedId = activeEl?.id ?? null;
+
     const progressSegmentsHtml = deck.cards
-      .map(
-        (c, idx) => `
+      .map((c, idx) => {
+        const segmentState =
+          idx === state.currentCardIndex
+            ? 'active'
+            : idx < state.currentCardIndex
+              ? 'completed'
+              : 'pending';
+        const stateClass =
+          segmentState === 'active'
+            ? 'is-active'
+            : segmentState === 'completed'
+              ? 'is-completed'
+              : 'is-pending';
+        return `
         <button
           type="button"
           data-card-index="${idx}"
+          data-progress-state="${segmentState}"
           aria-label="Go to story ${idx + 1} of ${totalCards}: ${escapeHtml(c.title)}"
           aria-current="${idx === state.currentCardIndex ? 'step' : 'false'}"
-          class="flex-1 min-h-5 py-1.5 flex items-center cursor-pointer"
+          class="flex-1 min-h-6 py-2 flex items-center cursor-pointer"
         >
-          <span class="story-progress-segment block w-full h-1.5 rounded-full transition-colors ${
-            idx === state.currentCardIndex
-              ? 'is-active bg-[#154D38]'
-              : idx < state.currentCardIndex
-                ? 'is-completed bg-[#438222]'
-                : 'is-pending bg-[#174B3A]/20 hover:bg-[#174B3A]/35'
-          }"></span>
+          <span class="story-progress-segment block w-full rounded-full transition-all ${stateClass}"></span>
         </button>
-      `
-      )
+      `;
+      })
       .join('');
 
     root.innerHTML = `
@@ -756,103 +845,56 @@ export function mountWrappedApp(
         data-story-light="${activeTheme.isLight ? 'true' : 'false'}"
         aria-label="eBird Wrapped Story Player"
       >
-        <!-- Top global navigation: Full-width progress bar + Home / Story controls / About & Credits -->
+        <p id="story-position-status" class="sr-only" aria-live="polite">
+          Story ${state.currentCardIndex + 1} of ${totalCards}: ${escapeHtml(activeCard.title)}
+        </p>
+
+        <!-- Top global navigation: Segmented 19-story progress bar + Return to Home -->
         <div
           id="story-top-nav"
-          class="relative z-20 w-full shrink-0 px-3 sm:px-5 lg:px-6 pt-1.5 sm:pt-2.5 pb-1 space-y-1"
+          class="relative z-20 w-full shrink-0 px-3 sm:px-5 lg:px-6 pt-1.5 sm:pt-2.5 pb-1 space-y-0.5"
         >
-          <nav aria-label="Story progress" class="flex items-center gap-1 sm:gap-1.5">
+          <nav aria-label="Story progress" class="flex items-center gap-[3px] sm:gap-1">
             ${progressSegmentsHtml}
           </nav>
 
-          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2">
-            <div class="justify-self-start">
-              <button
-                type="button"
-                id="home-btn"
-                aria-label="Return to Home"
-                title="Return to Home"
-                class="inline-flex items-center justify-center min-w-11 min-h-11 w-11 h-11 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer"
-              >
-                ${renderNestHomeIcon('w-6 h-6')}
-              </button>
-            </div>
-
-            <div class="justify-self-center flex items-center gap-1.5">
-              <button
-                type="button"
-                id="mobile-prev-story-btn"
-                ${isFirstCard ? 'disabled' : ''}
-                aria-label="Previous story"
-                class="story-mobile-nav-btn relative sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm active:scale-95 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default"
-              >
-                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                  <polyline points="15 18 9 12 15 6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-
-              <p
-                id="story-position-label"
-                class="rounded-full bg-[#FDF5E8]/90 border border-[#174B3A]/15 px-3 py-1 text-xs font-bold tracking-tight text-[#174B3A] tabular-nums shadow-xs whitespace-nowrap"
-              >
-                ${state.currentCardIndex + 1}/${totalCards}
-              </p>
-
-              <button
-                type="button"
-                id="mobile-next-story-btn"
-                ${isLastCard ? 'disabled' : ''}
-                aria-label="Next story"
-                class="story-mobile-nav-btn relative sm:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm active:scale-95 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default"
-              >
-                <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                  <polyline points="9 18 15 12 9 6" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </div>
-
-            <div class="justify-self-end">
-              <button
-                type="button"
-                id="about-credits-btn"
-                class="inline-flex items-center justify-center min-h-11 rounded-full bg-[#FDF5E8]/85 border border-[#174B3A]/15 px-2.5 sm:px-3.5 py-1.5 text-[11px] font-semibold text-[#32453F] hover:text-[#174B3A] hover:border-[#174B3A]/35 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                ${escapeHtml(uiMessages.aboutDialog.triggerLabel)}
-              </button>
-            </div>
+          <div class="flex items-center justify-between">
+            <button
+              type="button"
+              id="home-btn"
+              aria-label="Return to Home"
+              title="Return to Home"
+              class="inline-flex items-center justify-center min-w-11 min-h-11 w-11 h-11 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer"
+            >
+              ${renderNestHomeIcon('w-6 h-6')}
+            </button>
           </div>
         </div>
 
-        <!-- Story card stage: Lateral Previous / Next controls + Card with floating Share control -->
+        <!-- Story card stage: Instagram-style tap/swipe interaction surface + Card with floating Share control -->
         <div
           id="story-layer-content"
-          class="relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-3 sm:px-5 md:px-6 pt-1 pb-2"
+          tabindex="-1"
+          aria-label="Story navigation area. Tap left side for previous story, right side for next story, or use Left and Right arrow keys."
+          class="story-interactive-stage relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-3 sm:px-5 md:px-6 pt-1 pb-2"
         >
-          <div class="story-stage-row flex items-center justify-center gap-1 sm:gap-4 md:gap-6 lg:gap-8 max-w-full">
-            <button
-              type="button"
-              id="prev-story-btn"
-              ${isFirstCard ? 'disabled' : ''}
-              aria-label="Previous story"
-              class="shrink-0 hidden sm:inline-flex items-center justify-center min-w-11 min-h-11 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/25 text-[#174B3A] shadow-sm hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-[#FDF5E8]/92 disabled:hover:text-[#174B3A]"
-            >
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-
+          <div class="story-stage-row flex items-center justify-center max-w-full">
             <div class="story-player-card-stage relative shrink-0">
               <section
                 aria-live="polite"
                 aria-label="Current story card"
                 class="canonical-card-viewport-box"
               >
-                ${renderStoryCardBody(activeCard)}
+                ${renderStoryCardBody(activeCard, {
+                  showAboutCreditsTrigger: isLastCard,
+                  aboutCreditsLabel: uiMessages.aboutDialog.triggerLabel
+                })}
               </section>
 
               <button
                 type="button"
                 id="share-story-btn"
+                data-no-story-tap="true"
                 ${state.isExporting ? 'disabled aria-busy="true"' : ''}
                 aria-label="Share current story card"
                 class="absolute canonical-share-btn px-5 font-extrabold shadow-xl ring-2 ring-[#FDF5E8]/90 left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center gap-1.5 min-w-11 min-h-11 rounded-full bg-[#154D38] hover:bg-[#1D6147] text-[#F3F2E9] text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap"
@@ -865,18 +907,6 @@ export function mountWrappedApp(
                 <span>${state.isExporting ? 'Saving…' : 'Share'}</span>
               </button>
             </div>
-
-            <button
-              type="button"
-              id="next-story-btn"
-              ${isLastCard ? 'disabled' : ''}
-              aria-label="Next story"
-              class="shrink-0 hidden sm:inline-flex items-center justify-center min-w-11 min-h-11 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/25 text-[#174B3A] shadow-sm hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-[#FDF5E8]/92 disabled:hover:text-[#174B3A]"
-            >
-              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
           </div>
         </div>
 
@@ -899,7 +929,7 @@ export function mountWrappedApp(
           id="about-credits-dialog"
           aria-labelledby="about-credits-title"
           closedby="any"
-          class="m-auto w-[min(92vw,26rem)] rounded-3xl bg-[#FDF5E8] text-[#202B27] border border-[#174B3A]/20 p-5 shadow-2xl"
+          class="m-auto w-[min(92vw,26rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl bg-[#FDF5E8] text-[#202B27] border border-[#174B3A]/20 p-5 shadow-2xl"
         >
           <div class="grid grid-cols-[2.75rem_1fr_2.75rem] items-center gap-2 pb-3 border-b border-[#174B3A]/15">
             <span aria-hidden="true"></span>
@@ -932,37 +962,63 @@ export function mountWrappedApp(
         navigateToView('landing');
       });
 
-    const goToPrevStory = (): void => {
-      if (state.currentCardIndex > 0) {
-        state.currentCardIndex -= 1;
-        render();
-        trackCurrentStoryIfNeeded();
+    const navigateToStoryIndex = (
+      nextIndex: number,
+      focusHint?: 'progress' | 'stage'
+    ): void => {
+      if (!state.deck) {
+        return;
       }
+      const bounded = Math.max(0, Math.min(state.deck.cards.length - 1, nextIndex));
+      if (bounded === state.currentCardIndex) {
+        return;
+      }
+      state.currentCardIndex = bounded;
+      render();
+      if (focusHint === 'progress') {
+        root
+          .querySelector<HTMLButtonElement>(
+            `button[data-card-index="${state.currentCardIndex}"]`
+          )
+          ?.focus({ preventScroll: true });
+      } else if (focusHint === 'stage') {
+        root
+          .querySelector<HTMLElement>('#story-layer-content')
+          ?.focus({ preventScroll: true });
+      }
+      trackCurrentStoryIfNeeded();
     };
 
-    const goToNextStory = (): void => {
-      if (state.deck && state.currentCardIndex < state.deck.cards.length - 1) {
-        state.currentCardIndex += 1;
-        render();
-        trackCurrentStoryIfNeeded();
+    const navigateStoryByDirection = (
+      direction: 'prev' | 'next',
+      focusHint?: 'progress' | 'stage'
+    ): void => {
+      if (!state.deck) {
+        return;
       }
+      const nextIndex = computeNextStoryIndex(
+        state.currentCardIndex,
+        state.deck.cards.length,
+        direction
+      );
+      navigateToStoryIndex(nextIndex, focusHint);
     };
 
-    root
-      .querySelector<HTMLButtonElement>('#prev-story-btn')
-      ?.addEventListener('click', goToPrevStory);
-
-    root
-      .querySelector<HTMLButtonElement>('#mobile-prev-story-btn')
-      ?.addEventListener('click', goToPrevStory);
-
-    root
-      .querySelector<HTMLButtonElement>('#next-story-btn')
-      ?.addEventListener('click', goToNextStory);
-
-    root
-      .querySelector<HTMLButtonElement>('#mobile-next-story-btn')
-      ?.addEventListener('click', goToNextStory);
+    if (focusedProgressIdx !== undefined) {
+      root
+        .querySelector<HTMLButtonElement>(
+          `button[data-card-index="${state.currentCardIndex}"]`
+        )
+        ?.focus({ preventScroll: true });
+    } else if (focusedId === 'share-story-btn') {
+      root
+        .querySelector<HTMLButtonElement>('#share-story-btn')
+        ?.focus({ preventScroll: true });
+    } else if (focusedId === 'home-btn') {
+      root
+        .querySelector<HTMLButtonElement>('#home-btn')
+        ?.focus({ preventScroll: true });
+    }
 
     root
       .querySelectorAll<HTMLButtonElement>('button[data-card-index]')
@@ -970,9 +1026,7 @@ export function mountWrappedApp(
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.cardIndex);
           if (Number.isFinite(idx) && idx !== state.currentCardIndex) {
-            state.currentCardIndex = idx;
-            render();
-            trackCurrentStoryIfNeeded();
+            navigateToStoryIndex(idx, 'progress');
           }
         });
       });
@@ -1019,8 +1073,9 @@ export function mountWrappedApp(
 
     const aboutDialog = root.querySelector<HTMLDialogElement>('#about-credits-dialog');
     root
-      .querySelector<HTMLButtonElement>('#about-credits-btn')
-      ?.addEventListener('click', () => {
+      .querySelector<HTMLButtonElement>('#story-about-credits-btn')
+      ?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
         analyticsService.trackEvent('portfolio_clicked', {
           destination: 'credits'
         });
@@ -1065,19 +1120,58 @@ export function mountWrappedApp(
       );
     }
 
-    // Touch horizontal swipe navigation on Layer 1 without blocking taps/clicks
+    // Instagram Stories interaction model: unified touch swipe, pointer drag guard, and 35%/30%/35% tap zones
     const storyLayer = root.querySelector<HTMLElement>('#story-layer-content');
     if (storyLayer) {
-      let startX: number | null = null;
-      let startY: number | null = null;
+      let touchStart: { x: number; y: number; maxMove: number } | null = null;
+      let pointerStart: {
+        id: number;
+        type: string;
+        x: number;
+        y: number;
+        maxMove: number;
+      } | null = null;
+      let lastSwipeNavAt = 0;
+      let suppressClickUntil = 0;
+
+      const handleSwipeAction = (action: 'swipe_next' | 'swipe_prev'): void => {
+        const now = Date.now();
+        suppressClickUntil = now + 500;
+        if (now - lastSwipeNavAt < 80) {
+          return;
+        }
+        lastSwipeNavAt = now;
+        navigateStoryByDirection(action === 'swipe_next' ? 'next' : 'prev');
+      };
 
       storyLayer.addEventListener(
         'touchstart',
         (ev) => {
+          if (ev.touches.length !== 1) {
+            touchStart = null;
+            return;
+          }
           const touch = ev.touches[0];
-          if (touch && ev.touches.length === 1) {
-            startX = touch.clientX;
-            startY = touch.clientY;
+          if (touch) {
+            touchStart = { x: touch.clientX, y: touch.clientY, maxMove: 0 };
+          }
+        },
+        { passive: true }
+      );
+
+      storyLayer.addEventListener(
+        'touchmove',
+        (ev) => {
+          const touch = ev.touches[0];
+          if (!touchStart || !touch) {
+            return;
+          }
+          const dist = Math.hypot(
+            touch.clientX - touchStart.x,
+            touch.clientY - touchStart.y
+          );
+          if (dist > touchStart.maxMove) {
+            touchStart.maxMove = dist;
           }
         },
         { passive: true }
@@ -1087,30 +1181,102 @@ export function mountWrappedApp(
         'touchend',
         (ev) => {
           const touch = ev.changedTouches[0];
-          if (startX === null || startY === null || !touch) {
-            startX = null;
-            startY = null;
+          if (!touchStart || !touch) {
+            touchStart = null;
             return;
           }
-          const dx = touch.clientX - startX;
-          const dy = touch.clientY - startY;
-          startX = null;
-          startY = null;
+          const dx = touch.clientX - touchStart.x;
+          const dy = touch.clientY - touchStart.y;
+          const maxMove = touchStart.maxMove;
+          touchStart = null;
 
-          if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-            if (dx < 0 && state.deck && state.currentCardIndex < state.deck.cards.length - 1) {
-              state.currentCardIndex += 1;
-              render();
-              trackCurrentStoryIfNeeded();
-            } else if (dx > 0 && state.currentCardIndex > 0) {
-              state.currentCardIndex -= 1;
-              render();
-              trackCurrentStoryIfNeeded();
-            }
+          const gesture = classifyStoryGesture(dx, dy, maxMove);
+          if (gesture === 'swipe_next' || gesture === 'swipe_prev') {
+            handleSwipeAction(gesture);
+          } else if (gesture === 'scroll_or_drag') {
+            suppressClickUntil = Date.now() + 500;
           }
         },
         { passive: true }
       );
+
+      storyLayer.addEventListener('touchcancel', () => {
+        touchStart = null;
+      });
+
+      storyLayer.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'mouse' && ev.button !== 0) {
+          return;
+        }
+        pointerStart = {
+          id: ev.pointerId,
+          type: ev.pointerType,
+          x: ev.clientX,
+          y: ev.clientY,
+          maxMove: 0
+        };
+      });
+
+      storyLayer.addEventListener('pointermove', (ev) => {
+        if (!pointerStart || ev.pointerId !== pointerStart.id) {
+          return;
+        }
+        const dist = Math.hypot(
+          ev.clientX - pointerStart.x,
+          ev.clientY - pointerStart.y
+        );
+        if (dist > pointerStart.maxMove) {
+          pointerStart.maxMove = dist;
+        }
+      });
+
+      storyLayer.addEventListener('pointercancel', () => {
+        pointerStart = null;
+      });
+
+      storyLayer.addEventListener('pointerup', (ev) => {
+        if (!pointerStart || ev.pointerId !== pointerStart.id) {
+          return;
+        }
+        const dx = ev.clientX - pointerStart.x;
+        const dy = ev.clientY - pointerStart.y;
+        const maxMove = pointerStart.maxMove;
+        const pointerType = pointerStart.type;
+        pointerStart = null;
+
+        const gesture = classifyStoryGesture(dx, dy, maxMove);
+        if (gesture === 'scroll_or_drag') {
+          suppressClickUntil = Date.now() + 500;
+          return;
+        }
+        if (gesture === 'swipe_next' || gesture === 'swipe_prev') {
+          if (pointerType === 'touch' || pointerType === 'pen') {
+            handleSwipeAction(gesture);
+          } else {
+            suppressClickUntil = Date.now() + 500;
+          }
+        }
+      });
+
+      storyLayer.addEventListener('click', (ev) => {
+        if (Date.now() < suppressClickUntil) {
+          return;
+        }
+        if (aboutDialog?.open || isInteractiveStoryTarget(ev.target)) {
+          return;
+        }
+        const cardStage = storyLayer.querySelector<HTMLElement>(
+          '.story-player-card-stage'
+        );
+        const cardRect = cardStage?.getBoundingClientRect();
+        const stageRect = storyLayer.getBoundingClientRect();
+        const zoneRect: StoryZoneRect =
+          cardRect && cardRect.width > 0 ? cardRect : stageRect;
+        const zone = resolveStoryTapZone(ev.clientX, zoneRect);
+        if (zone === 'prev' || zone === 'next') {
+          navigateStoryByDirection(zone);
+        }
+      });
 
       updateCanonicalCardScale();
       void hydrateCanonicalDieCutStickers(root);
@@ -1138,21 +1304,52 @@ export function mountWrappedApp(
 
   window.addEventListener('keydown', (ev) => {
     const aboutDialog = root.querySelector<HTMLDialogElement>('#about-credits-dialog');
-    if (state.activeView !== 'story' || !state.deck || aboutDialog?.open) {
+    const anyOpenDialog =
+      typeof document !== 'undefined' &&
+      Boolean(document.querySelector('dialog[open]'));
+    if (
+      state.activeView !== 'story' ||
+      !state.deck ||
+      aboutDialog?.open ||
+      anyOpenDialog
+    ) {
       return;
     }
+    const targetTag = (ev.target as HTMLElement | null)?.tagName;
     if (
-      ev.key === 'ArrowRight' &&
-      state.currentCardIndex < state.deck.cards.length - 1
+      targetTag === 'INPUT' ||
+      targetTag === 'TEXTAREA' ||
+      targetTag === 'SELECT'
     ) {
-      state.currentCardIndex += 1;
-      render();
-      trackCurrentStoryIfNeeded();
-    } else if (ev.key === 'ArrowLeft' && state.currentCardIndex > 0) {
-      state.currentCardIndex -= 1;
-      render();
-      trackCurrentStoryIfNeeded();
+      return;
     }
+
+    if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') {
+      return;
+    }
+    ev.preventDefault();
+    const direction = ev.key === 'ArrowRight' ? 'next' : 'prev';
+    const nextIndex = computeNextStoryIndex(
+      state.currentCardIndex,
+      state.deck.cards.length,
+      direction
+    );
+    if (nextIndex === state.currentCardIndex) {
+      return;
+    }
+    const wasOnProgress = Boolean(
+      (typeof document !== 'undefined'
+        ? (document.activeElement as HTMLElement | null)
+        : null)?.dataset?.cardIndex !== undefined
+    );
+    state.currentCardIndex = nextIndex;
+    render();
+    if (!wasOnProgress) {
+      root
+        .querySelector<HTMLElement>('#story-layer-content')
+        ?.focus({ preventScroll: true });
+    }
+    trackCurrentStoryIfNeeded();
   });
 
   window.addEventListener('hashchange', () => {
