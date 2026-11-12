@@ -374,6 +374,17 @@ export function computeNextStoryIndex(
   return clampedCurrent < totalCards - 1 ? clampedCurrent + 1 : clampedCurrent;
 }
 
+export function formatStoryPositionCounter(
+  currentIndex: number,
+  totalCards: number
+): string {
+  if (totalCards <= 0) {
+    return '0 / 0';
+  }
+  const safeIndex = Math.max(0, Math.min(totalCards - 1, currentIndex));
+  return `${safeIndex + 1} / ${totalCards}`;
+}
+
 export function renderStoryCardBody(
   card: WrappedStoryCard,
   options?: RenderStoryCardOptions
@@ -857,6 +868,12 @@ export function mountWrappedApp(
           <nav aria-label="Story progress" class="flex items-center gap-[3px] sm:gap-1">
             ${progressSegmentsHtml}
           </nav>
+
+          <p
+            id="story-position-counter"
+            aria-hidden="true"
+            class="story-position-counter pointer-events-none select-none pb-1 text-right text-[11px] font-semibold leading-none tracking-[0.02em] tabular-nums"
+          >${formatStoryPositionCounter(state.currentCardIndex, totalCards)}</p>
 
           <div class="flex items-center justify-between">
             <button

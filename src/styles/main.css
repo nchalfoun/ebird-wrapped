@@ -372,6 +372,10 @@ button[data-card-index]:hover .story-progress-segment.is-pending {
   background-color: rgba(23, 75, 58, 0.42);
 }
 
+.story-position-counter {
+  color: rgba(23, 75, 58, 0.78);
+}
+
 /* Mobile-only (<640px) Instagram Stories full-viewport immersive experience */
 @media (max-width: 639px) {
   .story-player-viewport {
@@ -442,6 +446,14 @@ button[data-card-index]:hover .story-progress-segment.is-pending {
   .story-player-viewport[data-story-light="true"] .story-progress-segment.is-pending {
     background-color: rgba(23, 75, 58, 0.32);
     height: 3px;
+  }
+
+  .story-player-viewport[data-story-light="false"] .story-position-counter {
+    color: rgba(253, 245, 232, 0.86);
+  }
+
+  .story-player-viewport[data-story-light="true"] .story-position-counter {
+    color: rgba(23, 75, 58, 0.8);
   }
 
   .story-player-viewport #story-layer-content {

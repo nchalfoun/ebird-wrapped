@@ -10,6 +10,7 @@ import {
 import {
   classifyStoryGesture,
   computeNextStoryIndex,
+  formatStoryPositionCounter,
   isInteractiveStoryTarget,
   renderStoryCardBody,
   resolveStoryTapZone,
@@ -315,5 +316,13 @@ describe('Story Player & Global Footer Components', () => {
     expect(computeNextStoryIndex(0, 19, 'next')).toBe(1);
     expect(computeNextStoryIndex(18, 19, 'next')).toBe(18);
     expect(computeNextStoryIndex(18, 19, 'prev')).toBe(17);
+
+    // Simple text story position counter formatting
+    expect(formatStoryPositionCounter(0, 19)).toBe('1 / 19');
+    expect(formatStoryPositionCounter(1, 19)).toBe('2 / 19');
+    expect(formatStoryPositionCounter(18, 19)).toBe('19 / 19');
+    expect(formatStoryPositionCounter(-2, 19)).toBe('1 / 19');
+    expect(formatStoryPositionCounter(40, 19)).toBe('19 / 19');
+    expect(formatStoryPositionCounter(0, 0)).toBe('0 / 0');
   });
 });
