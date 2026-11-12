@@ -53,12 +53,15 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(html).not.toContain('story-card-hero-num');
       expect(html).not.toContain('story-card-hero-mega');
 
-      // Simplified centered header: eBird Wrapped + subdued year together, no brand feather SVG
+      // Simplified centered header: eBird Wrapped + subdued year together with perched bird, no brand feather SVG
       const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
       expect(headerMatch).toBeTruthy();
       expect(headerMatch?.[0]).toContain('justify-center');
       expect(headerMatch?.[0]).toContain('eBird Wrapped');
       expect(headerMatch?.[0]).toContain(String(card.targetYear));
+      expect(headerMatch?.[0]).toContain('text-[17px]');
+      expect(headerMatch?.[0]).toContain('text-[15px]');
+      expect(headerMatch?.[0]).toContain('data-header-bird="true"');
       expect(headerMatch?.[0]).not.toContain('<svg');
 
       // Standardized 2-line footer without species-specific or Huashu attribution
@@ -69,8 +72,10 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(footerMatch?.[0]).not.toContain('Huashu');
       expect(footerMatch?.[0]).not.toContain('CC BY 4.0');
 
-      // Every bird illustration image uses canonical die-cut hydration attributes
-      const imgTags = html.match(/<img\b[^>]*>/g) ?? [];
+      // Every species sticker image uses canonical die-cut hydration attributes (excluding decorative header bird)
+      const imgTags = (html.match(/<img\b[^>]*>/g) ?? []).filter(
+        (img) => !img.includes('data-header-bird="true"')
+      );
       for (const img of imgTags) {
         expect(img).toContain('data-die-cut="true"');
         expect(img).toContain('data-raw-src=');

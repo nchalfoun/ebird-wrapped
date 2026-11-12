@@ -186,19 +186,65 @@ function renderCanonicalSticker(
   return '';
 }
 
+function getHeaderBirdAssetUrl(filename: string): string {
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : './';
+  const cleanBase = base.endsWith('/') ? base : `${base}/`;
+  return `${cleanBase}assets/header-birds/${filename}`;
+}
+
+function renderYearWithPerchedBird(year: number): string {
+  const yearStr = String(year);
+  const digits = Array.from(yearStr);
+  const lastIndex = digits.length - 1;
+  const birdUrl = getHeaderBirdAssetUrl('bird-perch-6.png');
+
+  const digitSpans = digits
+    .map((digit, index) => {
+      if (index !== lastIndex) {
+        return `<span class="inline-block">${escapeHtml(digit)}</span>`;
+      }
+      return `
+        <span class="relative inline-block">
+          <span>${escapeHtml(digit)}</span>
+          <img
+            src="${escapeHtml(birdUrl)}"
+            data-header-bird="true"
+            crossorigin="anonymous"
+            alt=""
+            aria-hidden="true"
+            draggable="false"
+            loading="eager"
+            decoding="sync"
+            class="pointer-events-none select-none absolute left-1/2 max-w-none"
+            style="bottom: 0.84em; width: 2.05em; height: 2.08em; transform: translateX(-38%);"
+          />
+        </span>
+      `.trim();
+    })
+    .join('');
+
+  return `
+    <span class="sr-only">${escapeHtml(yearStr)}</span>
+    <span aria-hidden="true" class="inline-flex items-baseline">${digitSpans}</span>
+  `.trim();
+}
+
 export function renderCanonicalCardHeader(
   card: WrappedStoryCard,
   theme: CanonicalCardTheme
 ): string {
   return `
-    <header class="relative z-10 flex flex-wrap items-baseline justify-center gap-x-[6px] gap-y-[2px] pb-[6px] border-b ${theme.dividerClass} text-center">
-      <span class="text-[13px] leading-[17px] font-extrabold tracking-[-0.015em] whitespace-nowrap ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
-      <span class="text-[11px] leading-[17px] font-semibold ${theme.inkMuted}" aria-hidden="true">&middot;</span>
+    <header class="relative z-10 flex flex-wrap items-baseline justify-center gap-x-[7px] gap-y-[2px] pb-[6px] border-b ${theme.dividerClass} text-center">
+      <span class="text-[17px] leading-[18px] font-extrabold tracking-[-0.02em] whitespace-nowrap ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
+      <span class="text-[13px] leading-[18px] font-semibold ${theme.inkMuted}" aria-hidden="true">&middot;</span>
       <span
-        class="story-year-pill shrink-0 text-[11px] leading-[17px] font-bold tracking-[0.03em] tabular-nums ${theme.inkMuted} whitespace-nowrap"
+        class="story-year-pill shrink-0 text-[15px] leading-[18px] font-bold tracking-[0.03em] tabular-nums ${theme.inkMuted} whitespace-nowrap"
         aria-label="Selected birding year ${card.targetYear}"
       >
-        ${card.targetYear}
+        ${renderYearWithPerchedBird(card.targetYear)}
       </span>
     </header>
   `;
