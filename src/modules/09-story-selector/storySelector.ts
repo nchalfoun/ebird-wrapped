@@ -14,8 +14,12 @@ import type {
 } from '../../types/metrics';
 import type {
   BirdingPersonalityId,
+  EcologicalStandoutItem,
+  EcologicalStandoutSpecies,
   MonthlyBarItem,
   NaturalMotifId,
+  StickerResolution,
+  StoryCardId,
   StoryListEntry,
   StorySpotlightNode,
   WrappedStoryCard,
@@ -373,10 +377,37 @@ function resolveBirdingPersona(
   return best.resolution;
 }
 
+export const CANONICAL_STORY_ORDER: readonly StoryCardId[] = [
+  'your_year_in_feathers',
+  'time_well_spent',
+  'every_bird_counted',
+  'unbroken_momentum',
+  'top_three_frequent',
+  'hours_and_trails',
+  'biggest_flock',
+  'family_diversity',
+  'ecological_insights',
+  'peak_discovery_month',
+  'first_and_final_lifer',
+  'where_you_looked_up',
+  'favorite_patch',
+  'most_active_month',
+  'richest_hotspot',
+  'most_productive_day',
+  'peak_species_day',
+  'early_birder',
+  'night_owl',
+  'birding_personality'
+];
+
+const CANONICAL_STORY_ORDER_INDEX = new Map<StoryCardId, number>(
+  CANONICAL_STORY_ORDER.map((id, index) => [id, index])
+);
+
 /**
- * Module 09 — Story Selection Engine (19-Card Consolidated Edition)
+ * Module 09 — Story Selection Engine (20-Card Consolidated Edition)
  *
- * Implements the consolidated 19-card story deck in exact canonical order,
+ * Implements the consolidated 20-card story deck in exact canonical order,
  * adhering to all general design & content rules:
  * - Prominent `targetYear` on every card (Rule 1.1)
  * - Full English month names everywhere (Rule 1.2)
@@ -644,6 +675,33 @@ export function buildWrappedStoryDeck(
     div.totalCountableSpecies > 0 &&
     chk
   ) {
+    const firstObs = div.firstObservation ?? null;
+    const lastObs = div.lastObservation ?? null;
+    const mostSeen = topInd?.mostSeenBird ?? null;
+    const totalIndividuals = topInd?.totalQuantifiedIndividualsInYear ?? 0;
+
+    const firstSticker = firstObs
+      ? resolveBirdSticker(
+          firstObs.speciesBinomial,
+          firstObs.commonName,
+          firstObs.family
+        )
+      : undefined;
+    const centerSticker = mostSeen
+      ? resolveBirdSticker(
+          mostSeen.speciesBinomial,
+          mostSeen.commonName,
+          mostSeen.family
+        )
+      : undefined;
+    const lastSticker = lastObs
+      ? resolveBirdSticker(
+          lastObs.speciesBinomial,
+          lastObs.commonName,
+          lastObs.family
+        )
+      : undefined;
+
     rawCards.push({
       cardId: 'your_year_in_feathers',
       targetYear: safe.targetYear,
@@ -659,17 +717,51 @@ export function buildWrappedStoryDeck(
       isTiedLeader: false,
       heroStat: {
         value: formatNumber(div.totalCountableSpecies),
-        unitLabel: 'Distinct Species Recorded',
-        supportingLine: `Logged across ${formatNumber(chk.totalChecklists)} ${chk.totalChecklists === 1 ? 'checklist' : 'checklists'}`
+        unitLabel: 'Distinct Species',
+        supportingLine: ''
       },
       supportingPills: [
         {
-          label: 'Bird Families',
-          value: formatNumber(div.uniqueFamiliesCount)
+          label: 'Active Days',
+          value: formatNumber(act?.activeDaysCount ?? 0)
         },
         {
           label: 'Species / Active Day',
-          value: div.speciesPerActiveDayAvg.toFixed(1)
+          value: div.speciesPerActiveDayAvg.toFixed(2)
+        },
+        {
+          label: 'Lifers',
+          value: formatNumber(disc?.newSpeciesCount ?? 0)
+        }
+      ],
+      spotlightPair: [
+        {
+          badge: 'The Beginning',
+          title: firstObs?.commonName ?? 'First Species',
+          subtitle: firstObs?.speciesBinomial,
+          metricValue: firstObs
+            ? formatMonthDay(firstObs.month, firstObs.dayOfMonth)
+            : 'During the year',
+          metricLabel: 'First Observation',
+          sticker: firstSticker
+        },
+        {
+          badge: 'Most Seen',
+          title: mostSeen?.commonName ?? 'Most Seen Species',
+          subtitle: mostSeen?.speciesBinomial,
+          metricValue: formatNumber(totalIndividuals),
+          metricLabel: 'Individuals Recorded',
+          sticker: centerSticker
+        },
+        {
+          badge: 'The Final Chapter',
+          title: lastObs?.commonName ?? 'Last Species',
+          subtitle: lastObs?.speciesBinomial,
+          metricValue: lastObs
+            ? formatMonthDay(lastObs.month, lastObs.dayOfMonth)
+            : 'During the year',
+          metricLabel: 'Final Observation',
+          sticker: lastSticker
         }
       ],
       contextNote: null
@@ -910,6 +1002,140 @@ export function buildWrappedStoryDeck(
       supportingPills: [],
       rankedList: famPodium,
       contextNote: null
+    });
+  }
+
+  // ===========================================================================
+  // 9b. The Standouts (ecological_insights) — Specimen & Sticker Showcase
+  // ===========================================================================
+  const eco = safe.ecologicalInsights.value;
+  if (
+    isCalculableStatus(safe.ecologicalInsights.status) &&
+    eco &&
+    eco.activeCategoriesCount > 0
+  ) {
+    const resolveStandoutStickerStrict = (species: {
+      speciesBinomial: string;
+      resolvedScientificName: string;
+      ebirdId: string;
+      commonName: string;
+    }): StickerResolution | undefined => {
+      const byResolved = resolveBirdSticker(
+        species.resolvedScientificName,
+        '',
+        null,
+        species.ebirdId
+      );
+      if (byResolved.matchLevel === 'species') {
+        return { ...byResolved, commonName: species.commonName };
+      }
+      const byOriginal = resolveBirdSticker(
+        species.speciesBinomial,
+        '',
+        null,
+        species.ebirdId
+      );
+      return byOriginal.matchLevel === 'species'
+        ? { ...byOriginal, commonName: species.commonName }
+        : undefined;
+    };
+
+    const toStandoutSpecies = (species: {
+      speciesBinomial: string;
+      resolvedScientificName: string;
+      ebirdId: string;
+      commonName: string;
+      isInferred: boolean;
+    }): EcologicalStandoutSpecies => ({
+      commonName: species.commonName,
+      resolvedScientificName: species.resolvedScientificName,
+      isInferred: species.isInferred,
+      sticker: resolveStandoutStickerStrict(species)
+    });
+
+    const formatMassGramsAttr = (massG: number): string =>
+      `${Number(massG.toFixed(1))} g`;
+    const formatMassKgAttr = (massG: number): string =>
+      `${Number((massG / 1000).toFixed(1))} kg`;
+
+    const ecologicalStandouts: EcologicalStandoutItem[] = [];
+
+    if (eco.tinyWonder) {
+      ecologicalStandouts.push({
+        categoryId: 'tiny_wonder',
+        categoryLabel: 'Tiny Wonder',
+        attributeLabel: formatMassGramsAttr(eco.tinyWonder.massG),
+        isTied: eco.tinyWonder.species.length > 1,
+        hasInferredData: eco.tinyWonder.hasInferredData,
+        species: eco.tinyWonder.species.map(toStandoutSpecies)
+      });
+    }
+
+    if (eco.giant) {
+      ecologicalStandouts.push({
+        categoryId: 'giant',
+        categoryLabel: 'Giant',
+        attributeLabel: formatMassKgAttr(eco.giant.massG),
+        isTied: eco.giant.species.length > 1,
+        hasInferredData: eco.giant.hasInferredData,
+        species: eco.giant.species.map(toStandoutSpecies)
+      });
+    }
+
+    if (eco.traveler) {
+      ecologicalStandouts.push({
+        categoryId: 'traveler',
+        categoryLabel: 'Traveler',
+        attributeLabel:
+          eco.traveler.featuredSpecies.migrationStatus === 'migratory'
+            ? 'Migratory'
+            : 'Partially Migratory',
+        isTied: false,
+        hasInferredData: eco.traveler.hasInferredFeatured,
+        species: [toStandoutSpecies(eco.traveler.featuredSpecies)]
+      });
+    }
+
+    if (eco.conservationWatch) {
+      ecologicalStandouts.push({
+        categoryId: 'conservation_watch',
+        categoryLabel: 'Conservation Watch',
+        attributeLabel: eco.conservationWatch.statusLabel,
+        isTied: false,
+        hasInferredData: false,
+        species: [toStandoutSpecies(eco.conservationWatch.featuredSpecies)]
+      });
+    }
+
+    const contextNote = eco.hasAnyInferredHighlight
+      ? '*Inferred trait (Huashu).'
+      : null;
+
+    rawCards.push({
+      cardId: 'ecological_insights',
+      targetYear: safe.targetYear,
+      group: 'bonus',
+      layoutArchetype: 'ecological_insights',
+      eyebrow: 'ECOLOGICAL HIGHLIGHTS',
+      title: 'The Standouts',
+      narrative: '',
+      backgroundHex: '#174B3A',
+      motifId: 'feather_wing',
+      motifSvgMarkup: getNaturalMotifSvg('feather_wing'),
+      status: safe.ecologicalInsights.status,
+      isTiedLeader: ecologicalStandouts.some((item) => item.isTied),
+      heroStat: {
+        value: `${ecologicalStandouts.length}`,
+        unitLabel:
+          ecologicalStandouts.length === 1
+            ? 'Standout Species'
+            : 'Standout Categories',
+        supportingLine: ''
+      },
+      supportingPills: [],
+      ecologicalInsights: eco,
+      ecologicalStandouts,
+      contextNote
     });
   }
 
@@ -1772,6 +1998,12 @@ export function buildWrappedStoryDeck(
       contextNote: null
     });
   }
+
+  rawCards.sort(
+    (a, b) =>
+      (CANONICAL_STORY_ORDER_INDEX.get(a.cardId) ?? Number.MAX_SAFE_INTEGER) -
+      (CANONICAL_STORY_ORDER_INDEX.get(b.cardId) ?? Number.MAX_SAFE_INTEGER)
+  );
 
   const totalSteps = rawCards.length;
   const cards: WrappedStoryCard[] = rawCards.map((c, idx) => ({

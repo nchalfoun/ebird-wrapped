@@ -1,5 +1,6 @@
 import type {
   DiurnalBlockSummary,
+  EcologicalInsightsValue,
   MetricStatus,
   ShareSafeAnnualWrappedMetrics,
   YearTemporalContext
@@ -7,25 +8,26 @@ import type {
 import type { TaxonResolutionConfidence } from './data-spec';
 
 /**
- * 19-Card Consolidated Story Catalog identifiers in canonical presentation order.
+ * 20-Card Consolidated Story Catalog identifiers in canonical presentation order.
  */
 export type StoryCardId =
-  | 'time_well_spent'
-  | 'unbroken_momentum'
-  | 'hours_and_trails'
   | 'your_year_in_feathers'
+  | 'time_well_spent'
   | 'every_bird_counted'
+  | 'unbroken_momentum'
   | 'top_three_frequent'
+  | 'hours_and_trails'
   | 'biggest_flock'
   | 'family_diversity'
-  | 'first_and_final_lifer'
+  | 'ecological_insights'
   | 'peak_discovery_month'
+  | 'first_and_final_lifer'
   | 'where_you_looked_up'
   | 'favorite_patch'
-  | 'richest_hotspot'
   | 'most_active_month'
-  | 'peak_species_day'
+  | 'richest_hotspot'
   | 'most_productive_day'
+  | 'peak_species_day'
   | 'early_birder'
   | 'night_owl'
   | 'birding_personality';
@@ -45,6 +47,7 @@ export type StoryLayoutArchetype =
   | 'hero_stat'
   | 'illustrated_spotlight'
   | 'top_three_species_ranking'
+  | 'ecological_insights'
   | 'location_protagonist'
   | 'lifer_bookends'
   | 'world_map_footprint'
@@ -166,6 +169,29 @@ export type BirdingPersonalityId =
   | 'dawn_dusk_sentinel'
   | 'mindful_naturalist';
 
+export type EcologicalStandoutCategoryId =
+  | 'tiny_wonder'
+  | 'giant'
+  | 'traveler'
+  | 'predator'
+  | 'conservation_watch';
+
+export interface EcologicalStandoutSpecies {
+  readonly commonName: string;
+  readonly resolvedScientificName: string;
+  readonly isInferred: boolean;
+  readonly sticker?: StickerResolution;
+}
+
+export interface EcologicalStandoutItem {
+  readonly categoryId: EcologicalStandoutCategoryId;
+  readonly categoryLabel: string;
+  readonly attributeLabel: string;
+  readonly isTied: boolean;
+  readonly hasInferredData: boolean;
+  readonly species: readonly EcologicalStandoutSpecies[];
+}
+
 export interface WrappedStoryCard {
   readonly cardId: StoryCardId;
   readonly targetYear: number;
@@ -201,6 +227,8 @@ export interface WrappedStoryCard {
   readonly topCountryCodes?: readonly string[];
   readonly diurnalTheme?: 'dawn' | 'night';
   readonly personalityId?: BirdingPersonalityId;
+  readonly ecologicalInsights?: EcologicalInsightsValue;
+  readonly ecologicalStandouts?: readonly EcologicalStandoutItem[];
   /** Optional concise single-line context or attribution note when genuinely needed */
   readonly contextNote: string | null;
 }

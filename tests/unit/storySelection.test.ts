@@ -1,10 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import {
+  setHuashuTraitsCatalog,
+  type HuashuTraitsPayload
+} from '../../src/modules/07-taxonomy-resolver/huashuTraits';
 import { evaluateWrappedMetrics } from '../../src/modules/08-metrics-engine/metricsEngine';
 import { getNaturalMotifSvg } from '../../src/modules/09-story-selector/naturalMotifs';
 import {
   buildWrappedStoryDeck,
+  CANONICAL_STORY_ORDER,
   MONTH_FULL_NAMES
 } from '../../src/modules/09-story-selector/storySelector';
 import { renderStoryCardBody } from '../../src/modules/10-story-player/storyPlayer';
@@ -91,6 +96,11 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
   });
 
   it('builds the consolidated 19-card story deck with prominent targetYear, full English month names, preserved real locality names by default, and Huashu species stickers', () => {
+    const traitsPayload = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'public/data/huashu-traits.json'), 'utf-8')
+    ) as HuashuTraitsPayload;
+    setHuashuTraitsCatalog(traitsPayload);
+
     const dataset = processCsvDataset(
       syntheticEnCsvText,
       'synthetic-export-en.csv'
@@ -113,6 +123,8 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     expect(cardIds).toContain('biggest_flock');
     expect(cardIds).not.toContain('where_biggest_flock');
     expect(cardIds).toContain('family_diversity');
+    // Synthetic 2025 fixture only has medium-weight sedentary LC insectivores/omnivores (<1kg, >10g) -> omitted cleanly
+    expect(cardIds).not.toContain('ecological_insights');
     expect(cardIds).toContain('first_and_final_lifer');
     expect(cardIds).toContain('peak_discovery_month');
     expect(cardIds).toContain('where_you_looked_up');
@@ -154,14 +166,26 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     expect(hoursAndTrails.spotlightPair?.length).toBeGreaterThanOrEqual(1);
     expect(JSON.stringify(hoursAndTrails)).not.toMatch(/timed lists|distance lists/i);
 
-    // Card 4: Your Year in Feathers removes Complete Checklists and adds Species / Active Day
+    // Card 1: Your Year in Feathers renders 5-row 7-milestone journey with real dates & 3 species stickers
     const yearInFeathers = deck.cards.find(
       (c) => c.cardId === 'your_year_in_feathers'
     )!;
+    expect(yearInFeathers.heroStat.unitLabel).toBe('Distinct Species');
+    expect(yearInFeathers.heroStat.supportingLine).toBe('');
     expect(
       yearInFeathers.supportingPills.map((p) => p.label)
-    ).toEqual(['Bird Families', 'Species / Active Day']);
-    expect(yearInFeathers.supportingPills[1]?.value).toMatch(/^\d+\.\d$/);
+    ).toEqual(['Active Days', 'Species / Active Day', 'Lifers']);
+    expect(yearInFeathers.supportingPills[1]?.value).toMatch(/^\d+\.\d{2}$/);
+    expect(yearInFeathers.spotlightPair?.map((s) => s.badge)).toEqual([
+      'The Beginning',
+      'Most Seen',
+      'The Final Chapter'
+    ]);
+    expect(yearInFeathers.spotlightPair?.[0]?.title).toBe('Great Kiskadee');
+    expect(yearInFeathers.spotlightPair?.[0]?.metricValue).toBe('March 15');
+    expect(yearInFeathers.spotlightPair?.[1]?.title).toBe('Plush-crested Jay');
+    expect(yearInFeathers.spotlightPair?.[2]?.title).toBe('Plush-crested Jay');
+    expect(yearInFeathers.spotlightPair?.[2]?.metricValue).toBe('April 21');
 
     // Card 5: Every Bird Counted has zero X-record disclaimers & features Most Seen Species sticker
     const everyBirdCounted = deck.cards.find(
@@ -335,5 +359,54 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     expect(favPatch.locationShowcase?.secondaryBadgeLabel).toBe('Checklists');
     expect(favPatch.locationShowcase?.secondaryBadgeValue).toBe('5 checklists');
     expect(favPatch.spotlightPair?.[0]?.badge).toBe('MOST OBSERVED SPECIES');
+  });
+
+  it('orders the 20-card story deck according to the canonical sticker-alternating narrative progression without omissions or duplicates', () => {
+    expect(CANONICAL_STORY_ORDER).toEqual([
+      'your_year_in_feathers',
+      'time_well_spent',
+      'every_bird_counted',
+      'unbroken_momentum',
+      'top_three_frequent',
+      'hours_and_trails',
+      'biggest_flock',
+      'family_diversity',
+      'ecological_insights',
+      'peak_discovery_month',
+      'first_and_final_lifer',
+      'where_you_looked_up',
+      'favorite_patch',
+      'most_active_month',
+      'richest_hotspot',
+      'most_productive_day',
+      'peak_species_day',
+      'early_birder',
+      'night_owl',
+      'birding_personality'
+    ]);
+    expect(new Set(CANONICAL_STORY_ORDER).size).toBe(20);
+
+    const dataset = processCsvDataset(
+      syntheticEnCsvText,
+      'synthetic-export-en.csv'
+    );
+    const metrics2025 = evaluateWrappedMetrics(dataset, 2025, 2025);
+    const deck = buildWrappedStoryDeck(metrics2025);
+
+    const deckOrderIndices = deck.cards.map((c) =>
+      CANONICAL_STORY_ORDER.indexOf(c.cardId)
+    );
+    expect(deckOrderIndices.every((idx) => idx >= 0)).toBe(true);
+    for (let i = 1; i < deckOrderIndices.length; i += 1) {
+      expect(deckOrderIndices[i]).toBeGreaterThan(deckOrderIndices[i - 1]!);
+    }
+    expect(deck.cards[0]?.cardId).toBe('your_year_in_feathers');
+    expect(deck.cards[deck.cards.length - 1]?.cardId).toBe(
+      'birding_personality'
+    );
+    const earlyIdx = deck.cards.findIndex((c) => c.cardId === 'early_birder');
+    const nightIdx = deck.cards.findIndex((c) => c.cardId === 'night_owl');
+    expect(earlyIdx).toBeGreaterThan(-1);
+    expect(nightIdx).toBe(earlyIdx + 1);
   });
 });

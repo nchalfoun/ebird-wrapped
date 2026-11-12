@@ -2,8 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { extractCsvTextFromZipBuffer } from '../../src/modules/02-zip-csv-parser/zipCsvParser';
+import {
+  setHuashuTraitsCatalog,
+  type HuashuTraitsPayload
+} from '../../src/modules/07-taxonomy-resolver/huashuTraits';
 import { evaluateWrappedMetrics } from '../../src/modules/08-metrics-engine/metricsEngine';
-import { buildWrappedStoryDeck } from '../../src/modules/09-story-selector/storySelector';
+import {
+  buildWrappedStoryDeck,
+  CANONICAL_STORY_ORDER
+} from '../../src/modules/09-story-selector/storySelector';
 import { CANONICAL_STORY_FOOTER } from '../../src/modules/10-story-player/canonicalTopThreePrototype';
 import { renderStoryCardBody } from '../../src/modules/10-story-player/storyPlayer';
 import { processCsvDataset } from '../../src/modules/pipeline';
@@ -15,6 +22,11 @@ const PERSONAL_ZIP_PATH = resolve(
 const EN_FIXTURE_PATH = resolve(__dirname, '../fixtures/synthetic-export-en.csv');
 
 async function buildFullDeckForTest() {
+  const traitsPayload = JSON.parse(
+    readFileSync(resolve(__dirname, '../../public/data/huashu-traits.json'), 'utf-8')
+  ) as HuashuTraitsPayload;
+  setHuashuTraitsCatalog(traitsPayload);
+
   if (existsSync(PERSONAL_ZIP_PATH)) {
     const zipBuffer = readFileSync(PERSONAL_ZIP_PATH);
     const { csvFileName, csvText } = await extractCsvTextFromZipBuffer(
@@ -53,16 +65,27 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(html).not.toContain('story-card-hero-num');
       expect(html).not.toContain('story-card-hero-mega');
 
-      // Simplified centered header: eBird Wrapped + subdued year together with perched bird, no brand feather SVG
+      // Simplified centered header: eBird Wrapped + year at matching 20px extrabold size, no perched bird or brand feather SVG
       const headerMatch = html.match(/<header[\s\S]*?<\/header>/);
       expect(headerMatch).toBeTruthy();
       expect(headerMatch?.[0]).toContain('justify-center');
       expect(headerMatch?.[0]).toContain('eBird Wrapped');
       expect(headerMatch?.[0]).toContain(String(card.targetYear));
-      expect(headerMatch?.[0]).toContain('text-[17px]');
-      expect(headerMatch?.[0]).toContain('text-[15px]');
-      expect(headerMatch?.[0]).toContain('data-header-bird="true"');
+      expect(headerMatch?.[0].match(/text-\[20px\]/g)?.length).toBe(2);
+      expect(headerMatch?.[0].match(/font-extrabold/g)?.length).toBeGreaterThanOrEqual(2);
+      expect(headerMatch?.[0]).not.toContain('data-header-bird');
+      expect(headerMatch?.[0]).not.toContain('<img');
       expect(headerMatch?.[0]).not.toContain('<svg');
+      const toneMatch = html.match(/data-story-theme="([^"]+)"/);
+      const isLightTheme =
+        toneMatch?.[1] === 'cream' || toneMatch?.[1] === 'golden';
+      if (isLightTheme) {
+        expect(headerMatch?.[0]).toContain('text-[#174B3A]');
+        expect(headerMatch?.[0]).toContain('text-[#397B58]');
+      } else {
+        expect(headerMatch?.[0]).toContain('text-[#FDF5E8]');
+        expect(headerMatch?.[0]).toContain('text-[#A9C86A]');
+      }
 
       // Standardized 2-line footer without species-specific or Huashu attribution
       const footerMatch = html.match(/<footer[\s\S]*?<\/footer>/);
@@ -72,9 +95,9 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(footerMatch?.[0]).not.toContain('Huashu');
       expect(footerMatch?.[0]).not.toContain('CC BY 4.0');
 
-      // Every species sticker image uses canonical die-cut hydration attributes (excluding decorative header bird)
+      // Every species sticker image uses canonical die-cut hydration attributes (excluding footprint tracks)
       const imgTags = (html.match(/<img\b[^>]*>/g) ?? []).filter(
-        (img) => !img.includes('data-header-bird="true"')
+        (img) => !img.includes('data-footprint-track="true"')
       );
       for (const img of imgTags) {
         expect(img).toContain('data-die-cut="true"');
@@ -136,7 +159,87 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(html).not.toContain(card.eyebrow);
     }
 
-    // Decision 3: Cards 5 & 15 anchor stickers beside named species + Card 15 compact 2-pill secondary row
+    // Decision 3: Card 1 (your_year_in_feathers) renders a 3-row composition (3-1-3) with all 7 milestones in exact order and 3 species stickers
+    const c4 = byId.get('your_year_in_feathers');
+    expect(c4).toBeDefined();
+    const c4Html = renderStoryCardBody(c4!);
+    const orderedLabels = [
+      'The Beginning',
+      'Active Days',
+      'Lifers',
+      'Most Seen',
+      'Distinct Species',
+      'Species / Active Day',
+      'The Final Chapter'
+    ];
+    let lastLabelIdx = -1;
+    for (const label of orderedLabels) {
+      const idx = c4Html.indexOf(label);
+      expect(idx).toBeGreaterThan(lastLabelIdx);
+      lastLabelIdx = idx;
+    }
+    for (const rowNum of [1, 2, 3]) {
+      expect(c4Html).toContain(`data-feathers-row="${rowNum}"`);
+    }
+    expect(c4Html).not.toContain('data-feathers-row="4"');
+    expect(c4Html).not.toContain('data-feathers-row="5"');
+    expect(c4Html).toContain('grid-cols-[1.75fr_1fr_1fr]');
+    expect(c4Html).toContain('grid-cols-[1fr_1fr_1.75fr]');
+    expect(c4Html).not.toContain('Distinct Species Recorded');
+    expect(c4Html).not.toContain('Most seen:');
+    expect(c4Html).not.toContain('Logged across');
+    expect(c4Html).not.toContain('lifers recorded');
+    expect(c4Html).not.toContain('data-footprint-track');
+    expect(c4Html).not.toContain('bird-footprint.png');
+    expect(c4Html).toContain('individuals');
+    expect(c4Html).toContain('tabular-nums');
+    expect(c4Html.match(/font-size:\s*26px/g)?.length).toBe(4);
+    expect(c4Html.match(/w-\[50px\] h-\[50px\]/g)?.length).toBe(2);
+    expect(c4Html.match(/text-\[14px\].*whitespace-nowrap/g)?.length).toBe(2);
+    expect(c4Html).toContain('text-[12px] leading-[14px] font-bold');
+    const row1Html = c4Html.slice(
+      c4Html.indexOf('data-feathers-row="1"'),
+      c4Html.indexOf('data-feathers-row="2"')
+    );
+    expect(row1Html.indexOf('data-die-cut="true"')).toBeLessThan(
+      row1Html.indexOf(c4!.spotlightPair![0]!.title)
+    );
+    for (const node of c4!.spotlightPair ?? []) {
+      if (node.subtitle) {
+        expect(c4Html).toContain(node.subtitle);
+      }
+    }
+    expect(c4Html.match(/\bitalic\b/g)?.length).toBe(3);
+    expect(c4Html).not.toContain('-webkit-line-clamp: 1');
+    expect(c4Html.match(/text-\[8px\] leading-\[10px\] italic/g)?.length).toBe(2);
+    expect(c4Html.match(/text-\[10\.5px\] leading-\[12\.5px\] italic/g)?.length).toBe(1);
+    expect(c4Html).toContain('grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1fr)]');
+    expect(c4Html).toContain('w-[74px] h-[74px]');
+    expect(c4Html).toContain('font-size: 31px');
+    const feathersGridStart = c4Html.indexOf('data-feathers-row="1"');
+    expect(c4Html.slice(feathersGridStart)).not.toContain('<svg');
+    const dieCutStickersOnC4 =
+      c4Html.match(/<img\b[^>]*data-die-cut="true"[^>]*>/g) ?? [];
+    expect(dieCutStickersOnC4.length).toBe(3);
+
+    // Graceful omission when stickers are unavailable + long species name step-down
+    const c4NoStickers = {
+      ...c4!,
+      spotlightPair: c4!.spotlightPair?.map((node) => ({
+        ...node,
+        title: 'White-bellied Woodpecker-Finch (Extremely Long Common Name)',
+        sticker: undefined
+      }))
+    };
+    const c4NoStickersHtml = renderStoryCardBody(c4NoStickers);
+    expect(
+      c4NoStickersHtml.match(/<img\b[^>]*data-die-cut="true"[^>]*>/g) ?? []
+    ).toHaveLength(0);
+    expect(c4NoStickersHtml).toContain('canonical-line-clamp');
+    expect(c4NoStickersHtml).toContain('font-size: 10.5px');
+    expect(c4NoStickersHtml).toContain('font-size: 13.5px');
+
+    // Decision 3b: Cards 5 & 15 anchor stickers beside named species + Card 15 compact 2-pill secondary row
     const c5 = byId.get('every_bird_counted');
     if (c5 && c5.spotlightPair?.[0] && c5.sticker?.imageUrl) {
       const c5Html = renderStoryCardBody(c5);
@@ -303,5 +406,60 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
     // Card 15: Big Day 2024-11-10 had Site Beta (2 sp) and Site Rich (3 sp) -> Site Rich wins primary hotspot!
     const c15 = byId.get('peak_species_day')!;
     expect(c15.locationShowcase?.hotspotName).toBe('Site Rich');
+  });
+
+  it('keeps Card 1 (your_year_in_feathers) as cream and avoids consecutive identical or same-green backgrounds across all 20 stories in canonical order', async () => {
+    const deck = await buildFullDeckForTest();
+    const byId = new Map(deck.cards.map((c) => [c.cardId, c]));
+    const templateCard = deck.cards[0]!;
+    const approvedTones = new Set([
+      'cream',
+      'forest',
+      'ochre',
+      'canopy',
+      'golden',
+      'twilight'
+    ]);
+    const greenTones = new Set(['forest', 'canopy']);
+
+    expect(CANONICAL_STORY_ORDER).toHaveLength(20);
+    expect(CANONICAL_STORY_ORDER[0]).toBe('your_year_in_feathers');
+
+    const fullThemes = CANONICAL_STORY_ORDER.map((cardId, idx) => {
+      const card = byId.get(cardId) ?? {
+        ...templateCard,
+        cardId,
+        stepNumber: idx + 1,
+        totalSteps: 20
+      };
+      const html = renderStoryCardBody(card);
+      const match = html.match(/data-story-theme="([^"]+)"/);
+      expect(match?.[1]).toBeTruthy();
+      const tone = match![1]!;
+      expect(approvedTones.has(tone)).toBe(true);
+      return tone;
+    });
+
+    expect(fullThemes[0]).toBe('cream');
+
+    for (let i = 1; i < fullThemes.length; i += 1) {
+      const prev = fullThemes[i - 1]!;
+      const curr = fullThemes[i]!;
+      expect(curr).not.toBe(prev);
+      expect(greenTones.has(prev) && greenTones.has(curr)).toBe(false);
+    }
+
+    const deckThemes = deck.cards.map((card) => {
+      const html = renderStoryCardBody(card);
+      const match = html.match(/data-story-theme="([^"]+)"/);
+      return match![1]!;
+    });
+    expect(deckThemes[0]).toBe('cream');
+    for (let i = 1; i < deckThemes.length; i += 1) {
+      const prev = deckThemes[i - 1]!;
+      const curr = deckThemes[i]!;
+      expect(curr).not.toBe(prev);
+      expect(greenTones.has(prev) && greenTones.has(curr)).toBe(false);
+    }
   });
 });

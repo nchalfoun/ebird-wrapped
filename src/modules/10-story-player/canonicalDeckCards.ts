@@ -1,5 +1,7 @@
 import type {
   BirdingPersonalityId,
+  EcologicalStandoutItem,
+  EcologicalStandoutSpecies,
   StickerResolution,
   StorySpotlightNode,
   WrappedStoryCard
@@ -545,54 +547,200 @@ function renderHoursAndTrails(
 }
 
 // =============================================================================
-// Card 4 — Your Year in Feathers (your_year_in_feathers)
+// Card 1 — Your Year in Feathers (your_year_in_feathers)
 // =============================================================================
+function renderFeathersCompactStatCell(
+  label: string,
+  value: string,
+  theme: CanonicalDeckTheme
+): string {
+  return `
+    <div class="rounded-[14px] ${theme.surfaceTileClass} px-[6px] py-[8px] flex flex-col items-center justify-start gap-[4px] text-center min-w-0">
+      <p class="text-[8px] leading-[10px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
+        ${escapeHtml(label)}
+      </p>
+      <div class="flex-1 flex items-center justify-center">
+        <p
+          class="font-black ${theme.heroInk} tabular-nums tracking-[-0.03em]"
+          style="font-size: 26px; line-height: 1;"
+        >
+          ${escapeHtml(value)}
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+function renderFeathersEndpointCell(
+  node: StorySpotlightNode | undefined,
+  theme: CanonicalDeckTheme,
+  opts?: { stickerFirst?: boolean }
+): string {
+  if (!node) return '';
+  const stickerHtml = node.sticker
+    ? renderCanonicalSticker(node.sticker, 'w-[50px] h-[50px]', 'justify-center')
+    : '';
+  const speciesFontPx = node.title.length > 26 ? 10.5 : 11.5;
+  const scientificName =
+    node.subtitle ?? node.sticker?.resolvedScientificName ?? '';
+  const textBlockHtml = `
+    <div class="flex-1 min-w-0 flex flex-col items-center text-center">
+      <p
+        class="canonical-line-clamp font-bold ${theme.inkSecondary} text-center"
+        style="font-size: ${speciesFontPx}px; line-height: 1.18; -webkit-line-clamp: 2;"
+      >
+        ${escapeHtml(node.title)}
+      </p>
+      ${
+        scientificName
+          ? `<p class="text-[8px] leading-[10px] italic font-medium ${theme.inkMuted} text-center break-words mt-[1px]">
+              ${escapeHtml(scientificName)}
+            </p>`
+          : ''
+      }
+    </div>
+  `;
+
+  return `
+    <div
+      class="rounded-[14px] ${theme.surfaceTileClass} px-[8px] py-[7px] flex flex-col items-center justify-start gap-[3px] text-center min-w-0"
+    >
+      <div class="w-full flex flex-col items-center text-center">
+        <p class="text-[8px] leading-[10px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(node.badge)}
+        </p>
+        <p class="text-[14px] leading-[17px] font-black tracking-[-0.02em] ${theme.inkPrimary} tabular-nums whitespace-nowrap mt-[2px]">
+          ${escapeHtml(node.metricValue)}
+        </p>
+      </div>
+      <div class="w-full flex-1 flex items-center justify-center gap-[6px] min-w-0">
+        ${opts?.stickerFirst ? `${stickerHtml}${textBlockHtml}` : `${textBlockHtml}${stickerHtml}`}
+      </div>
+    </div>
+  `;
+}
+
 function renderYourYearInFeathers(
   card: WrappedStoryCard,
   theme: CanonicalDeckTheme
 ): string {
-  const body = `
-    <div class="my-auto flex flex-col gap-[18px] py-[4px] text-left">
-      ${renderTitle(card.title, theme, 22)}
+  const firstNode = card.spotlightPair?.[0];
+  const centerNode = card.spotlightPair?.[1];
+  const lastNode = card.spotlightPair?.[2];
+  const activeDaysPill = card.supportingPills[0];
+  const dailyAvgPill = card.supportingPills[1];
+  const lifersPill = card.supportingPills[2];
 
-      <div class="flex flex-col gap-[6px]">
-        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.045em]" style="font-size: 62px; line-height: 0.9;">
-          ${escapeHtml(card.heroStat.value)}
-        </p>
-        <p class="text-[11px] leading-[15px] font-extrabold uppercase tracking-[0.08em] ${theme.accentInk}">
-          ${escapeHtml(card.heroStat.unitLabel)}
-        </p>
+  const centerStickerHtml = centerNode?.sticker
+    ? renderCanonicalSticker(
+        centerNode.sticker,
+        'w-[74px] h-[74px]',
+        'justify-center'
+      )
+    : '';
+  const centerCountValue = centerNode?.metricValue ?? '0';
+  const centerCountPx = centerCountValue.length > 6 ? 27 : 31;
+  const centerSpeciesName = centerNode?.title ?? '';
+  const centerSpeciesPx =
+    centerSpeciesName.length > 24
+      ? 13.5
+      : centerSpeciesName.length > 14
+        ? 14
+        : 15;
+  const centerSpeciesSingleLine = centerSpeciesName.length <= 20;
+  const centerScientificName =
+    centerNode?.subtitle ?? centerNode?.sticker?.resolvedScientificName ?? '';
+
+  const body = `
+    <div class="my-auto w-full flex flex-col gap-[14px] py-[4px] text-left">
+      <div style="text-wrap: balance;">
+        ${renderTitle(card.title, theme, 20, 'text-left')}
+      </div>
+
+      <div class="flex flex-col gap-[7px]">
+        <!-- Row 1 — Activity: The Beginning (wide), Active Days (narrow), Lifers (narrow) -->
+        <div
+          data-feathers-row="1"
+          class="grid grid-cols-[1.75fr_1fr_1fr] gap-[6px] items-stretch"
+        >
+          ${renderFeathersEndpointCell(firstNode, theme, { stickerFirst: true })}
+          ${renderFeathersCompactStatCell(
+            activeDaysPill?.label ?? 'Active Days',
+            activeDaysPill?.value ?? '0',
+            theme
+          )}
+          ${renderFeathersCompactStatCell(
+            lifersPill?.label ?? 'Lifers',
+            lifersPill?.value ?? '0',
+            theme
+          )}
+        </div>
+
+        <!-- Row 2 — Main highlight: Most Seen (3-zone horizontal composition) -->
         ${
-          card.heroStat.supportingLine
-            ? `<div class="pt-[2px]">
-                <span class="inline-block rounded-full ${theme.pillChipClass} px-[11px] py-[3px] text-[10.5px] leading-[14px] font-bold">
-                  ${escapeHtml(card.heroStat.supportingLine)}
-                </span>
+          centerNode
+            ? `<div
+                data-feathers-row="2"
+                class="rounded-[16px] bg-[#E8B85B]/20 border border-[#C86A22]/25 px-[10px] py-[9px] grid ${
+                  centerStickerHtml
+                    ? 'grid-cols-[minmax(0,1.2fr)_auto_minmax(0,1fr)]'
+                    : 'grid-cols-[minmax(0,1fr)_auto]'
+                } items-center gap-[4px]"
+              >
+                <div class="self-stretch min-w-0 flex flex-col items-start justify-start text-left">
+                  <p class="text-[8.5px] leading-[10px] font-extrabold uppercase tracking-[0.08em] text-[#9A4B12]">
+                    ${escapeHtml(centerNode.badge)}
+                  </p>
+                  <div class="flex-1 flex flex-col items-start justify-center min-w-0 w-full">
+                    <p
+                      class="${centerSpeciesSingleLine ? 'whitespace-nowrap tracking-[-0.025em]' : 'canonical-line-clamp'} font-extrabold ${theme.inkPrimary}"
+                      style="font-size: ${centerSpeciesPx}px; line-height: 1.18;${centerSpeciesSingleLine ? '' : ' -webkit-line-clamp: 2;'}"
+                    >
+                      ${escapeHtml(centerSpeciesName)}
+                    </p>
+                    ${
+                      centerScientificName
+                        ? `<p class="text-[10.5px] leading-[12.5px] italic font-medium ${theme.inkMuted} break-words mt-[1px]">
+                            ${escapeHtml(centerScientificName)}
+                          </p>`
+                        : ''
+                    }
+                  </div>
+                </div>
+                ${centerStickerHtml}
+                <div class="min-w-0 flex flex-col items-end justify-center text-right">
+                  <span
+                    class="font-black ${theme.heroInk} tabular-nums tracking-[-0.035em]"
+                    style="font-size: ${centerCountPx}px; line-height: 0.96;"
+                  >
+                    ${escapeHtml(centerCountValue)}
+                  </span>
+                  <span class="text-[12px] leading-[14px] font-bold ${theme.inkMuted} mt-[2px]">
+                    individuals
+                  </span>
+                </div>
               </div>`
             : ''
         }
-      </div>
 
-      ${
-        card.supportingPills.length > 0
-          ? `<div class="grid grid-cols-2 gap-[8px]">
-              ${card.supportingPills
-                .map(
-                  (pill) => `
-                <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[10px]">
-                  <p class="text-[9px] leading-[12px] font-bold uppercase tracking-[0.06em] ${theme.accentInk}">
-                    ${escapeHtml(pill.label)}
-                  </p>
-                  <p class="text-[17px] leading-[21px] font-black ${theme.inkPrimary} mt-[4px] tabular-nums">
-                    ${escapeHtml(pill.value)}
-                  </p>
-                </div>
-              `
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
+        <!-- Row 3 — Diversity: Distinct Species (narrow), Species / Active Day (narrow), The Final Chapter (wide) -->
+        <div
+          data-feathers-row="3"
+          class="grid grid-cols-[1fr_1fr_1.75fr] gap-[6px] items-stretch"
+        >
+          ${renderFeathersCompactStatCell(
+            card.heroStat.unitLabel,
+            card.heroStat.value,
+            theme
+          )}
+          ${renderFeathersCompactStatCell(
+            dailyAvgPill?.label ?? 'Species / Active Day',
+            dailyAvgPill?.value ?? '0.00',
+            theme
+          )}
+          ${renderFeathersEndpointCell(lastNode, theme)}
+        </div>
+      </div>
     </div>
   `;
 
@@ -1628,8 +1776,318 @@ function renderBirdingPersonality(
   return renderCanonicalShell(card, theme, body);
 }
 
+function getStandoutBadgeClass(theme: CanonicalDeckTheme): string {
+  if (theme.tone === 'ochre') {
+    return 'bg-[#9E4214] text-[#FDF5E8]';
+  }
+  return theme.pillChipClass;
+}
+
+function renderStandoutStickerImg(
+  sp: EcologicalStandoutSpecies,
+  sizeClass: string,
+  extraClass = ''
+): string {
+  const sticker = sp.sticker;
+  if (!sticker?.imageUrl) {
+    return '';
+  }
+  const rawAsset = (sticker.assetPath || '')
+    .replace(/^public\//, '')
+    .replace(/^\/+/, '');
+  const cdnUrl = rawAsset
+    ? `https://raw.githubusercontent.com/alchaincyf/huashu-bird-sticker/main/${rawAsset}`
+    : '';
+  return `
+    <div class="${sizeClass} ${extraClass} shrink-0 flex items-center justify-center pointer-events-none select-none">
+      <img
+        src="${escapeHtml(sticker.imageUrl)}"
+        data-raw-src="${escapeHtml(sticker.imageUrl)}"
+        ${cdnUrl ? `data-cdn-src="${escapeHtml(cdnUrl)}"` : ''}
+        data-die-cut="true"
+        crossorigin="anonymous"
+        alt="${escapeHtml(sp.commonName)} (${escapeHtml(sp.resolvedScientificName)})"
+        class="w-full h-full object-contain story-sticker-float drop-shadow-md"
+        loading="eager"
+        onerror="if (this.dataset.cdnSrc && !this.dataset.failedOnce) { this.dataset.failedOnce = 'true'; this.src = this.dataset.cdnSrc; } else { this.onerror = null; if (this.parentElement) this.parentElement.style.display = 'none'; else this.style.display = 'none'; }"
+      />
+    </div>
+  `;
+}
+
+function renderStandoutStickersSlot(
+  species: readonly EcologicalStandoutSpecies[],
+  totalRows: number,
+  placement: 'left' | 'right' = 'right'
+): string {
+  const withStickers = species.filter((sp) => Boolean(sp.sticker?.imageUrl));
+  if (withStickers.length === 0) {
+    return '';
+  }
+
+  const edgeMarginClass = placement === 'left' ? '-ml-[2px]' : '-mr-[2px]';
+  const clusterJustifyClass =
+    placement === 'left' ? 'justify-start' : 'justify-end';
+
+  if (withStickers.length === 1) {
+    const sizeClass =
+      totalRows >= 5
+        ? `w-[62px] h-[62px] ${edgeMarginClass}`
+        : totalRows === 4
+          ? `w-[74px] h-[74px] ${edgeMarginClass}`
+          : totalRows === 3
+            ? 'w-[86px] h-[86px] -my-[4px]'
+            : totalRows === 2
+              ? 'w-[98px] h-[98px]'
+              : 'w-[132px] h-[132px] mx-auto';
+    return renderStandoutStickerImg(withStickers[0]!, sizeClass);
+  }
+
+  // Tied winners with multiple stickers (Tiny Wonder / Giant)
+  const shown = withStickers.slice(0, 3);
+  const tiedSizeClass =
+    totalRows >= 5
+      ? 'w-[48px] h-[48px] -my-[4px]'
+      : totalRows >= 3
+        ? 'w-[56px] h-[56px] -my-[4px]'
+        : 'w-[72px] h-[72px]';
+  const images = shown
+    .map((sp, idx) =>
+      renderStandoutStickerImg(sp, tiedSizeClass, idx > 0 ? '-ml-[10px]' : '')
+    )
+    .join('');
+  return `<div class="shrink-0 flex items-center ${clusterJustifyClass} ${edgeMarginClass}">${images}</div>`;
+}
+
+function formatStandoutCommonNames(
+  species: readonly EcologicalStandoutSpecies[]
+): string {
+  const maxShown = 2;
+  const shown = species.slice(0, maxShown).map((sp) =>
+    sp.isInferred ? `${escapeHtml(sp.commonName)}*` : escapeHtml(sp.commonName)
+  );
+  const remaining = species.length - shown.length;
+  if (remaining > 0) {
+    return `${shown.join(', ')} +${remaining} tied`;
+  }
+  return shown.join(' · ');
+}
+
+function formatStandoutScientificNames(
+  species: readonly EcologicalStandoutSpecies[]
+): string {
+  if (species.length === 0) return '';
+  if (species.length === 1) {
+    return escapeHtml(species[0]!.resolvedScientificName);
+  }
+  const shown = species
+    .slice(0, 2)
+    .map((sp) => escapeHtml(sp.resolvedScientificName));
+  return species.length > 2
+    ? `${shown.join(', ')} +${species.length - 2}`
+    : shown.join(' · ');
+}
+
+function renderEcologicalInsights(
+  card: WrappedStoryCard,
+  theme: CanonicalDeckTheme
+): string {
+  const standouts = card.ecologicalStandouts ?? [];
+  if (standouts.length === 0) {
+    return renderCanonicalShell(
+      card,
+      theme,
+      renderTitle(card.title, theme, 20),
+      card.contextNote
+    );
+  }
+
+  const count = standouts.length;
+
+  // Single standout hero showcase
+  if (count === 1) {
+    const item = standouts[0]!;
+    const badgeClass = getStandoutBadgeClass(theme);
+    const stickerSlot = renderStandoutStickersSlot(item.species, 1);
+    const commonNamesHtml = formatStandoutCommonNames(item.species);
+    const sciNamesHtml = formatStandoutScientificNames(item.species);
+
+    const singleBody = `
+      <div class="flex flex-col items-center gap-[12px] text-center">
+        ${renderTitle(card.title, theme, 22, 'text-center')}
+        <div class="w-full rounded-[18px] ${theme.surfaceTileClass} px-[18px] py-[18px] flex flex-col items-center gap-[8px]" data-standout-category="${escapeHtml(item.categoryId)}">
+          ${stickerSlot}
+          <div class="flex flex-wrap items-center justify-center gap-[6px]">
+            <span class="inline-block rounded-full ${badgeClass} px-[9px] py-[2.5px] text-[9px] leading-[11px] font-extrabold uppercase tracking-[0.06em]">
+              ${escapeHtml(item.categoryLabel)}${item.isTied ? ` · ${item.species.length} tied` : ''}
+            </span>
+            <span class="text-[12px] leading-[14px] font-black ${theme.heroInk}">
+              ${escapeHtml(item.attributeLabel)}
+            </span>
+          </div>
+          <p class="canonical-line-clamp text-[18px] leading-[22px] font-black ${theme.inkPrimary}" style="-webkit-line-clamp: 2;">
+            ${commonNamesHtml}
+          </p>
+          ${
+            sciNamesHtml
+              ? `<p class="truncate max-w-full text-[11px] leading-[14px] italic ${theme.inkMuted}">${sciNamesHtml}</p>`
+              : ''
+          }
+        </div>
+      </div>
+    `;
+    return renderCanonicalShell(card, theme, singleBody, card.contextNote);
+  }
+
+  // 2 × 2 Featured Species Grid (Tiny Wonder, Giant / Traveler, Conservation Watch)
+  if (count === 4) {
+    const badgeClass = getStandoutBadgeClass(theme);
+    const tilesHtml = standouts
+      .map((item: EcologicalStandoutItem) => {
+        const commonNamesHtml = formatStandoutCommonNames(item.species);
+        const sciNamesHtml = formatStandoutScientificNames(item.species);
+        const tiedBadgeSuffix = item.isTied ? ` · ${item.species.length} tied` : '';
+        const withStickers = item.species.filter((s) => Boolean(s.sticker?.imageUrl));
+        let stickerImgHtml = '';
+        if (withStickers.length === 1) {
+          stickerImgHtml = renderStandoutStickerImg(
+            withStickers[0]!,
+            'w-[84px] h-[84px] mx-auto',
+            'my-[1px]'
+          );
+        } else if (withStickers.length > 1) {
+          const shown = withStickers.slice(0, 2);
+          const images = shown
+            .map((s, idx) =>
+              renderStandoutStickerImg(
+                s,
+                'w-[58px] h-[58px]',
+                idx > 0 ? '-ml-[14px]' : ''
+              )
+            )
+            .join('');
+          stickerImgHtml = `<div class="shrink-0 flex items-center justify-center my-[1px] pointer-events-none select-none">${images}</div>`;
+        }
+
+        return `
+          <div
+            class="rounded-[16px] ${theme.surfaceTileClass} px-[10px] py-[8px] flex flex-col justify-between items-center text-center gap-[4px] min-h-0"
+            data-standout-category="${escapeHtml(item.categoryId)}"
+          >
+            <div class="w-full flex flex-col items-center gap-[2px]">
+              <span class="inline-block rounded-full ${badgeClass} px-[7px] py-[1.5px] text-[8.5px] leading-[10.5px] font-extrabold uppercase tracking-[0.06em]">
+                ${escapeHtml(item.categoryLabel)}${escapeHtml(tiedBadgeSuffix)}
+              </span>
+              <span class="text-[11.5px] leading-[13px] font-black ${theme.heroInk} tabular-nums">
+                ${escapeHtml(item.attributeLabel)}
+              </span>
+            </div>
+            ${stickerImgHtml}
+            <div class="w-full flex flex-col items-center gap-[1px]">
+              <p class="w-full canonical-line-clamp text-[12px] leading-[14px] font-black ${theme.inkPrimary}" style="-webkit-line-clamp: 2;">
+                ${commonNamesHtml}
+              </p>
+              ${
+                sciNamesHtml
+                  ? `<p class="w-full truncate text-[9px] leading-[11px] italic ${theme.inkMuted}">${sciNamesHtml}</p>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const body = `
+      <div class="flex flex-col gap-[10px] text-center">
+        ${renderTitle(card.title, theme, 20)}
+        <div class="grid grid-cols-2 gap-[8px]">
+          ${tilesHtml}
+        </div>
+      </div>
+    `;
+
+    return renderCanonicalShell(card, theme, body, card.contextNote);
+  }
+
+  // Fallback linear layout for variable count (<4 or >4)
+  const isFiveRows = count >= 5;
+  const padClass = isFiveRows
+    ? 'px-[11px] py-[6px] h-[64px]'
+    : count === 3
+      ? 'px-[12px] py-[8px] h-[86px]'
+      : 'px-[14px] py-[10px] h-[102px]';
+  const stackGapClass = isFiveRows
+    ? 'gap-[6px]'
+    : count === 3
+      ? 'gap-[9px]'
+      : 'gap-[11px]';
+  const nameFontClass = isFiveRows
+    ? 'text-[13px] leading-[15.5px]'
+    : count === 3
+      ? 'text-[14.5px] leading-[17.5px]'
+      : 'text-[16px] leading-[19.5px]';
+
+  const rowsHtml = standouts
+    .map((item: EcologicalStandoutItem, idx: number) => {
+      const badgeClass = getStandoutBadgeClass(theme);
+      const isStickerFirst = idx % 2 === 0;
+      const stickerSlot = renderStandoutStickersSlot(
+        item.species,
+        count,
+        isStickerFirst ? 'left' : 'right'
+      );
+      const commonNamesHtml = formatStandoutCommonNames(item.species);
+      const sciNamesHtml = formatStandoutScientificNames(item.species);
+      const tiedBadgeSuffix = item.isTied ? ` · ${item.species.length} tied` : '';
+      const textAlignClass = isStickerFirst ? 'text-right' : 'text-left';
+      const cellItemsAlignClass = isStickerFirst ? 'items-end' : 'items-start';
+      const badgeJustifyClass = isStickerFirst ? 'justify-end' : 'justify-start';
+      const infoCellHtml = `
+          <div class="flex-1 min-w-0 rounded-[14px] ${theme.surfaceTileClass} ${padClass} flex flex-col justify-center ${cellItemsAlignClass} ${textAlignClass} gap-[2px]">
+            <div class="w-full flex flex-wrap items-center ${badgeJustifyClass} gap-x-[6px] gap-y-[2px]">
+              <span class="inline-block rounded-full ${badgeClass} px-[7px] py-[1.5px] text-[9px] leading-[11px] font-extrabold uppercase tracking-[0.06em]">
+                ${escapeHtml(item.categoryLabel)}${escapeHtml(tiedBadgeSuffix)}
+              </span>
+              <span class="text-[10.5px] leading-[12px] font-black ${theme.heroInk}">
+                ${escapeHtml(item.attributeLabel)}
+              </span>
+            </div>
+            <p class="w-full canonical-line-clamp ${nameFontClass} font-black ${theme.inkPrimary} ${textAlignClass}" style="-webkit-line-clamp: 2;">
+              ${commonNamesHtml}
+            </p>
+            ${
+              sciNamesHtml
+                ? `<p class="w-full truncate text-[9px] leading-[11px] italic ${theme.inkMuted} ${textAlignClass}">${sciNamesHtml}</p>`
+                : ''
+            }
+          </div><!-- info-cell-end -->`;
+
+      return `
+        <div
+          class="flex items-center justify-between gap-[8px]"
+          data-standout-category="${escapeHtml(item.categoryId)}"
+        >
+          ${isStickerFirst ? `${stickerSlot}${infoCellHtml}` : `${infoCellHtml}${stickerSlot}`}
+        </div>
+      `;
+    })
+    .join('');
+
+  const body = `
+    <div class="flex flex-col ${stackGapClass}">
+      ${renderTitle(card.title, theme, isFiveRows ? 20 : 21)}
+      <div class="flex flex-col ${stackGapClass}">
+        ${rowsHtml}
+      </div>
+    </div>
+  `;
+
+  return renderCanonicalShell(card, theme, body, card.contextNote);
+}
+
 /**
- * Dispatcher for all 18 remaining canonical 360×640 story cards
+ * Dispatcher for all canonical 360×640 story cards
  * (Card 6 `top_three_frequent` continues to use `renderCanonicalTopThreeCard`).
  */
 export function renderCanonicalStoryCard(
@@ -1652,6 +2110,8 @@ export function renderCanonicalStoryCard(
       return renderBiggestFlock(card, theme);
     case 'family_diversity':
       return renderFamilyDiversity(card, theme);
+    case 'ecological_insights':
+      return renderEcologicalInsights(card, theme);
     case 'first_and_final_lifer':
       return renderFirstAndFinalLifer(card, theme);
     case 'peak_discovery_month':

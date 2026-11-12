@@ -11,6 +11,7 @@ import {
   classifyStoryGesture,
   computeNextStoryIndex,
   formatStoryPositionCounter,
+  getShareCompletionStatusMessage,
   isInteractiveStoryTarget,
   renderStoryCardBody,
   resolveStoryTapZone,
@@ -324,5 +325,36 @@ describe('Story Player & Global Footer Components', () => {
     expect(formatStoryPositionCounter(-2, 19)).toBe('1 / 19');
     expect(formatStoryPositionCounter(40, 19)).toBe('19 / 19');
     expect(formatStoryPositionCounter(0, 0)).toBe('0 / 0');
+
+    // 20-story Previous/Next traversal and 1/20..20/20 counter progression
+    let idx = 0;
+    const forwardVisited = [idx];
+    const forwardCounters = [formatStoryPositionCounter(idx, 20)];
+    for (let step = 0; step < 19; step += 1) {
+      idx = computeNextStoryIndex(idx, 20, 'next');
+      forwardVisited.push(idx);
+      forwardCounters.push(formatStoryPositionCounter(idx, 20));
+    }
+    expect(forwardVisited).toEqual(Array.from({ length: 20 }, (_, i) => i));
+    expect(forwardCounters[0]).toBe('1 / 20');
+    expect(forwardCounters[19]).toBe('20 / 20');
+    expect(computeNextStoryIndex(19, 20, 'next')).toBe(19);
+
+    const backwardVisited = [idx];
+    for (let step = 0; step < 19; step += 1) {
+      idx = computeNextStoryIndex(idx, 20, 'prev');
+      backwardVisited.push(idx);
+    }
+    expect(backwardVisited).toEqual(
+      Array.from({ length: 20 }, (_, i) => 19 - i)
+    );
+    expect(computeNextStoryIndex(0, 20, 'prev')).toBe(0);
+  });
+
+  it('omits the floating "Story card shared" pill after Web Share while preserving download fallback status', () => {
+    expect(getShareCompletionStatusMessage('web_share')).toBeNull();
+    expect(getShareCompletionStatusMessage('download_fallback')).toBe(
+      'Story card saved as PNG'
+    );
   });
 });

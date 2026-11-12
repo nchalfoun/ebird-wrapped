@@ -10,11 +10,13 @@ import {
   ZipCsvParseError
 } from '../02-zip-csv-parser/zipCsvParser';
 import { DataValidationError } from '../03-data-validator/dataValidator';
+import { loadHuashuTraitsCatalog } from '../07-taxonomy-resolver/huashuTraits';
 import { evaluateWrappedMetrics } from '../08-metrics-engine/metricsEngine';
 import { buildWrappedStoryDeck } from '../09-story-selector/storySelector';
 import {
   prewarmStoryCardAssets,
-  shareOrDownloadStoryCard
+  shareOrDownloadStoryCard,
+  type ExportCardResult
 } from '../11-story-exporter/storyExporter';
 import { hydrateCanonicalDieCutStickers } from '../12-sticker-resolver/dieCutSticker';
 import { analytics } from '../13-privacy-analytics/privacyAnalytics';
@@ -259,20 +261,21 @@ function getCardTheme(card: WrappedStoryCard): CardThemeTokens {
   switch (card.cardId) {
     case 'your_year_in_feathers':
     case 'top_three_frequent':
+    case 'family_diversity':
     case 'first_and_final_lifer':
     case 'richest_hotspot':
     case 'early_birder':
       return CARD_THEMES.cream;
     case 'unbroken_momentum':
-    case 'family_diversity':
-    case 'favorite_patch':
     case 'most_active_month':
       return CARD_THEMES.canopy;
     case 'hours_and_trails':
     case 'peak_discovery_month':
+    case 'favorite_patch':
     case 'peak_species_day':
       return CARD_THEMES.golden;
     case 'every_bird_counted':
+    case 'ecological_insights':
       return CARD_THEMES.ochre;
     case 'night_owl':
       return CARD_THEMES.twilight;
@@ -420,10 +423,21 @@ export function getStoryCardAnalyticsType(cardId: StoryCardId): StoryCardType {
     case 'night_owl':
       return 'rhythm';
     case 'family_diversity':
+    case 'ecological_insights':
     case 'first_and_final_lifer':
     case 'peak_discovery_month':
       return 'discoveries';
   }
+}
+
+/**
+ * Returns the transient status pill message shown after a share/export completes,
+ * or null when the action needs no floating confirmation pill.
+ */
+export function getShareCompletionStatusMessage(
+  method: ExportCardResult['method']
+): string | null {
+  return method === 'download_fallback' ? 'Story card saved as PNG' : null;
 }
 
 export interface MountWrappedAppOptions {
@@ -588,13 +602,14 @@ export function mountWrappedApp(
     }
   }
 
-  function setTransientShareStatus(message: string): void {
+  function setTransientShareStatus(message: string | null): void {
     state.shareStatusMessage = message;
     if (shareStatusTimer !== null && typeof window !== 'undefined') {
       window.clearTimeout(shareStatusTimer);
+      shareStatusTimer = null;
     }
     render();
-    if (typeof window !== 'undefined') {
+    if (message !== null && typeof window !== 'undefined') {
       shareStatusTimer = window.setTimeout(() => {
         state.shareStatusMessage = null;
         shareStatusTimer = null;
@@ -667,6 +682,8 @@ export function mountWrappedApp(
 
     try {
       const imported = validateImportFile(file);
+      const huashuLoadPromise = loadHuashuTraitsCatalog();
+
       let dataset: ProcessedDataset;
       if (imported.format === 'zip') {
         const buffer = await file.arrayBuffer();
@@ -678,6 +695,8 @@ export function mountWrappedApp(
         const csvText = await file.text();
         dataset = processCsvDataset(csvText, imported.fileName);
       }
+
+      await huashuLoadPromise;
 
       analyticsService.trackEvent('upload_completed', {
         file_format: imported.format
@@ -1071,11 +1090,7 @@ export function mountWrappedApp(
                 card_format: '9:16'
               });
             }
-            setTransientShareStatus(
-              res.method === 'web_share'
-                ? 'Story card shared'
-                : 'Story card saved as PNG'
-            );
+            setTransientShareStatus(getShareCompletionStatusMessage(res.method));
           })
           .catch((err) => {
             state.isExporting = false;
