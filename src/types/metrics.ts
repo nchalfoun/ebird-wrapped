@@ -100,6 +100,14 @@ export interface NonSpeciesTaxaBreakdown {
   totalExcludedNonSpeciesTaxa: number;
 }
 
+export interface YearObservationPoint {
+  readonly month: number | null;
+  readonly dayOfMonth: number | null;
+  readonly speciesBinomial: string;
+  readonly commonName: string;
+  readonly family: string | null;
+}
+
 export interface TaxonomicDiversityValue {
   totalCountableSpecies: number;
   speciesPerActiveDayAvg: number;
@@ -112,6 +120,8 @@ export interface TaxonomicDiversityValue {
   unassignedFamilySpeciesCount: number;
   topFamilies: FamilyDiversityItem[];
   tiedTopFamilies: FamilyDiversityItem[];
+  firstObservation?: YearObservationPoint | null;
+  lastObservation?: YearObservationPoint | null;
 }
 
 export interface RankedSpeciesItem {
@@ -559,6 +569,81 @@ export interface InternalMetricsDiagnostics {
   mostProductiveDayByIndividualsDatesIso: string[];
 }
 
+export type IucnThreatenedOrNtCategory = 'CR' | 'EN' | 'VU' | 'NT';
+
+export type ConservationFullLabel =
+  | 'Critically Endangered'
+  | 'Endangered'
+  | 'Vulnerable'
+  | 'Near Threatened';
+
+export interface EcologicalSpeciesItem {
+  speciesBinomial: string;
+  resolvedScientificName: string;
+  ebirdId: string;
+  commonName: string;
+  checklistsCount: number;
+  quantifiedIndividualsSum: number;
+  isInferred: boolean;
+}
+
+export interface EcologicalMassExtremeValue {
+  massG: number;
+  species: EcologicalSpeciesItem[];
+  hasInferredData: boolean;
+}
+
+export interface EcologicalTravelerValue {
+  featuredSpecies: EcologicalSpeciesItem & {
+    migrationStatus: 'migratory' | 'partially migratory';
+  };
+  hasInferredFeatured: boolean;
+}
+
+export interface EcologicalPredatorValue {
+  featuredSpecies: EcologicalSpeciesItem;
+  hasInferredFeatured: boolean;
+}
+
+export interface EcologicalConservationSpeciesItem extends EcologicalSpeciesItem {
+  normalizedCategory: IucnThreatenedOrNtCategory;
+  rawIucnCategory: string;
+  statusLabel: ConservationFullLabel;
+}
+
+export interface EcologicalConservationWatchValue {
+  featuredSpecies: EcologicalConservationSpeciesItem;
+  statusLabel: ConservationFullLabel;
+}
+
+export interface EcologicalInsightsCoverage {
+  totalObservedSpecies: number;
+  resolvedSpeciesCount: number;
+  unresolvedSpeciesCount: number;
+  withValidMassCount: number;
+  withValidMigrationCount: number;
+  withValidTrophicCount: number;
+  withAnyTraitCount: number;
+  withValidIucnCount: number;
+  inferredSpeciesCount: number;
+  lcCount: number;
+  ddCount: number;
+}
+
+export interface EcologicalInsightsValue {
+  sourceName: string;
+  sourceVersion: string;
+  taxonomy: string;
+  coverage: EcologicalInsightsCoverage;
+  tinyWonder: EcologicalMassExtremeValue | null;
+  giant: EcologicalMassExtremeValue | null;
+  traveler: EcologicalTravelerValue | null;
+  predator: EcologicalPredatorValue | null;
+  conservationWatch: EcologicalConservationWatchValue | null;
+  activeCategoriesCount: number;
+  hasAnyInferredHighlight: boolean;
+}
+
 export interface AnnualWrappedMetrics {
   targetYear: number;
   availableYearsDesc: number[];
@@ -579,6 +664,7 @@ export interface AnnualWrappedMetrics {
   effortSummary: EffortSummaryGroup;
   experimentalGoldenWindow: MetricResult<ExperimentalGoldenWindowValue>;
   yearOverYear: MetricResult<YearOverYearValue>;
+  ecologicalInsights: MetricResult<EcologicalInsightsValue>;
   _internalDiagnostics?: InternalMetricsDiagnostics;
 }
 

@@ -654,6 +654,20 @@ describe('Milestone 2 — Metrics Engine & Methodological Safeguards (Module 08)
       );
       const fullMetrics = evaluateWrappedMetrics(dataset, 2025, 2025);
       expect(fullMetrics._internalDiagnostics).toBeDefined();
+      expect(fullMetrics.taxonomicDiversity.value?.firstObservation).toEqual({
+        month: 3,
+        dayOfMonth: 15,
+        speciesBinomial: 'Pitangus sulphuratus',
+        commonName: 'Great Kiskadee',
+        family: 'Tyrannidae (Tyrant Flycatchers)'
+      });
+      expect(fullMetrics.taxonomicDiversity.value?.lastObservation).toEqual({
+        month: 4,
+        dayOfMonth: 21,
+        speciesBinomial: 'Cyanocorax chrysops',
+        commonName: 'Plush-crested Jay',
+        family: 'Corvidae (Crows, Jays, and Magpies)'
+      });
 
       // Default share-safe conversion (Rule 1.3: includeLocationNames defaults to true)
       const shareSafeDefault = toShareSafeMetrics(fullMetrics);

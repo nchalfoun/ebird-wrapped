@@ -1,4 +1,9 @@
 import { getDatasetYearSlice, type ProcessedDataset } from '../pipeline';
+import {
+  getCachedHuashuTraitsCatalog,
+  type HuashuTraitsCatalog
+} from '../07-taxonomy-resolver/huashuTraits';
+import { evaluateEcologicalInsights } from './ecologicalInsights';
 import type {
   CanonicalProtocolType,
   Checklist,
@@ -52,6 +57,7 @@ import type {
   TopBirdsByIndividualsValue,
   TopSingleFlockRecordsValue,
   TotalChecklistsValue,
+  YearObservationPoint,
   YearOverYearComparisonDetail,
   YearOverYearValue,
   YearTemporalContext
@@ -804,7 +810,8 @@ function isLeapYear(year: number): boolean {
 export function evaluateWrappedMetrics(
   dataset: ProcessedDataset,
   requestedYear?: number,
-  referenceYear = new Date().getFullYear()
+  referenceYear = new Date().getFullYear(),
+  options?: { huashuCatalog?: HuashuTraitsCatalog | null }
 ): AnnualWrappedMetrics {
   const yearSlice = getDatasetYearSlice(dataset, requestedYear, referenceYear);
   const targetYear = yearSlice.targetYear;
@@ -1028,6 +1035,51 @@ export function evaluateWrappedMetrics(
   };
   let consolidatedSubspeciesCount = 0;
   let countableSpeciesObservationRowsCount = 0;
+  const speciesInfoByBinomial = new Map(
+    allSpeciesItemsInYear.map((sp) => [sp.speciesBinomial, sp])
+  );
+  let firstObsCandidate: {
+    obs: NormalizedObservation;
+    resolved: ResolvedTaxon;
+    binomial: string;
+    startTimeMinutes: number | null;
+  } | null = null;
+  let lastObsCandidate: {
+    obs: NormalizedObservation;
+    resolved: ResolvedTaxon;
+    binomial: string;
+    startTimeMinutes: number | null;
+  } | null = null;
+
+  const compareCountableObsChronology = (
+    a: {
+      obs: NormalizedObservation;
+      resolved: ResolvedTaxon;
+      binomial: string;
+      startTimeMinutes: number | null;
+    },
+    b: {
+      obs: NormalizedObservation;
+      resolved: ResolvedTaxon;
+      binomial: string;
+      startTimeMinutes: number | null;
+    }
+  ): number => {
+    if (a.obs.date !== b.obs.date) {
+      return a.obs.date.localeCompare(b.obs.date);
+    }
+    if (
+      a.startTimeMinutes !== null &&
+      b.startTimeMinutes !== null &&
+      a.startTimeMinutes !== b.startTimeMinutes
+    ) {
+      return a.startTimeMinutes - b.startTimeMinutes;
+    }
+    const orderA = a.obs.taxonomicOrder ?? Number.MAX_SAFE_INTEGER;
+    const orderB = b.obs.taxonomicOrder ?? Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.binomial.localeCompare(b.binomial);
+  };
 
   for (const obs of observationsInYear) {
     if (!obs.normalizedScientificName) continue;
@@ -1041,6 +1093,26 @@ export function evaluateWrappedMetrics(
 
     if (resolved.isCountableSpecies) {
       countableSpeciesObservationRowsCount += 1;
+      const chk = yearSlice.checklistsMap.get(obs.submissionId);
+      const binomial = resolved.speciesBinomial ?? obs.normalizedScientificName;
+      const candidate = {
+        obs,
+        resolved,
+        binomial,
+        startTimeMinutes: chk?.startTimeMinutes ?? obs.startTimeMinutes ?? null
+      };
+      if (
+        !firstObsCandidate ||
+        compareCountableObsChronology(candidate, firstObsCandidate) < 0
+      ) {
+        firstObsCandidate = candidate;
+      }
+      if (
+        !lastObsCandidate ||
+        compareCountableObsChronology(candidate, lastObsCandidate) > 0
+      ) {
+        lastObsCandidate = candidate;
+      }
       if (isFirstSightOfTaxonInYear && resolved.category === 'subspecies') {
         consolidatedSubspeciesCount += 1;
       }
@@ -1058,6 +1130,30 @@ export function evaluateWrappedMetrics(
       excludedNonSpeciesBreakdown.totalExcludedNonSpeciesTaxa += 1;
     }
   }
+
+  const toYearObservationPoint = (
+    candidate: {
+      obs: NormalizedObservation;
+      resolved: ResolvedTaxon;
+      binomial: string;
+    } | null
+  ): YearObservationPoint | null => {
+    if (!candidate) return null;
+    const speciesInfo = speciesInfoByBinomial.get(candidate.binomial);
+    return {
+      month: candidate.obs.month ?? null,
+      dayOfMonth: parseIsoDayOfMonth(candidate.obs.date),
+      speciesBinomial: candidate.binomial,
+      commonName:
+        speciesInfo?.commonName ??
+        candidate.resolved.commonName ??
+        candidate.obs.commonName,
+      family: speciesInfo?.family ?? candidate.resolved.family ?? null
+    };
+  };
+
+  const firstObservation = toYearObservationPoint(firstObsCandidate);
+  const lastObservation = toYearObservationPoint(lastObsCandidate);
 
   const totalCountableSpecies = allSpeciesItemsInYear.length;
   const hasMediumOrExcluded =
@@ -1091,7 +1187,7 @@ export function evaluateWrappedMetrics(
             totalCountableSpecies,
             speciesPerActiveDayAvg:
               activeDaysCount > 0
-                ? Number((totalCountableSpecies / activeDaysCount).toFixed(1))
+                ? totalCountableSpecies / activeDaysCount
                 : 0,
             highConfidenceSpeciesCount,
             mediumConfidenceSpeciesCount,
@@ -1101,7 +1197,9 @@ export function evaluateWrappedMetrics(
             uniqueFamiliesCount: familyMap.size,
             unassignedFamilySpeciesCount,
             topFamilies,
-            tiedTopFamilies
+            tiedTopFamilies,
+            firstObservation,
+            lastObservation
           }
         : null,
     caveatNote: hasMediumOrExcluded
@@ -3393,6 +3491,16 @@ export function evaluateWrappedMetrics(
     mostProductiveDayByIndividualsDatesIso
   };
 
+  const huashuCatalog =
+    options && 'huashuCatalog' in options
+      ? options.huashuCatalog ?? null
+      : getCachedHuashuTraitsCatalog();
+
+  const ecologicalInsightsMetric = evaluateEcologicalInsights(
+    yearSlice.speciesSummariesMap,
+    huashuCatalog
+  );
+
   return {
     targetYear,
     availableYearsDesc: dataset.availableYearsDesc,
@@ -3413,6 +3521,7 @@ export function evaluateWrappedMetrics(
     effortSummary,
     experimentalGoldenWindow: experimentalGoldenWindowMetric,
     yearOverYear: yearOverYearMetric,
+    ecologicalInsights: ecologicalInsightsMetric,
     _internalDiagnostics
   };
 }
