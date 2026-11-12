@@ -13,7 +13,10 @@ import {
   getTopThreeContentGuardrails
 } from '../../src/modules/10-story-player/canonicalTopThreePrototype';
 import { renderStoryCardBody } from '../../src/modules/10-story-player/storyPlayer';
-import { buildStandaloneExportSvgMarkup } from '../../src/modules/11-story-exporter/storyExporter';
+import {
+  buildStandaloneExportSvgMarkup,
+  scaleCssTextForExport
+} from '../../src/modules/11-story-exporter/storyExporter';
 import { computeEuclideanDistanceSquaredMask } from '../../src/modules/12-sticker-resolver/dieCutSticker';
 import { processCsvDataset } from '../../src/modules/pipeline';
 import type { WrappedStoryCard } from '../../src/types/story';
@@ -115,6 +118,25 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
     expect(INSTAGRAM_STORIES_SAFE_ZONE_PX.bottom * CANONICAL_EXPORT_SCALE).toBe(318);
     expect(html).toContain('pt-[80px]');
     expect(html).toContain('pb-[106px]');
+
+    // Alternating sequence: sticker-first for 1st & 3rd entries, info-first for middle (2nd) entry
+    const listItems = html.match(/<li\b[\s\S]*?<\/li>/g) ?? [];
+    expect(listItems).toHaveLength(3);
+    listItems.forEach((itemHtml, idx) => {
+      const stickerIdx = itemHtml.indexOf('story-sticker-float');
+      const infoCellIdx = itemHtml.indexOf('rounded-[16px]');
+      expect(stickerIdx).toBeGreaterThan(-1);
+      expect(infoCellIdx).toBeGreaterThan(-1);
+      if (idx === 1) {
+        expect(infoCellIdx).toBeLessThan(stickerIdx);
+        expect(itemHtml).toContain('-mr-[6px]');
+        expect(itemHtml).toContain('justify-end');
+      } else {
+        expect(stickerIdx).toBeLessThan(infoCellIdx);
+        expect(itemHtml).toContain('-ml-[6px]');
+        expect(itemHtml).toContain('justify-start');
+      }
+    });
   });
 
   it('applies explicit, deterministic dynamic-content guardrails for long names, localized titles, ties, and missing stickers', () => {
@@ -171,13 +193,31 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
     expect(html).not.toMatch(/\btruncate\b/);
   });
 
-  it('produces an exact 360×640 viewBox -> 1080×1920 SVG export payload for canonical cards without touching legacy 392×697 cards', () => {
+  it('produces a 1:1 1080×1920 SVG and foreignObject export payload with scaled CSS and inline px styles', () => {
     const canonicalCloneStyle: Record<string, string> = {};
+    const canonicalChildAttrs: Record<string, string> = {
+      style: 'font-size: 20px; bottom: 0.84em; transform: translateX(-38%);'
+    };
+    const fakeCanonicalDescendant = {
+      getAttribute: (name: string) => canonicalChildAttrs[name] ?? null,
+      setAttribute: (name: string, val: string) => {
+        canonicalChildAttrs[name] = val;
+      }
+    } as unknown as HTMLElement;
+
+    const canonicalCloneAttrs: Record<string, string> = {
+      style: 'padding: 10px 12px;'
+    };
     const fakeCanonicalEl = {
       classList: { contains: (cls: string) => cls === 'canonical-card-canvas' },
       dataset: { canonicalCanvas: '360x640' },
       cloneNode: () => ({
-        style: canonicalCloneStyle
+        style: canonicalCloneStyle,
+        getAttribute: (name: string) => canonicalCloneAttrs[name] ?? null,
+        setAttribute: (name: string, val: string) => {
+          canonicalCloneAttrs[name] = val;
+        },
+        querySelectorAll: () => [fakeCanonicalDescendant]
       })
     } as unknown as HTMLElement;
 
@@ -190,15 +230,20 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
       })
     } as unknown as HTMLElement;
 
+    const wrapperStyles: Array<Record<string, string>> = [];
     const origDoc = globalThis.document;
     const origSerializer = globalThis.XMLSerializer;
 
     (globalThis as unknown as Record<string, unknown>).document = {
-      createElement: () => ({
-        setAttribute: () => {},
-        appendChild: () => {},
-        style: {}
-      })
+      createElement: () => {
+        const style: Record<string, string> = {};
+        wrapperStyles.push(style);
+        return {
+          setAttribute: () => {},
+          appendChild: () => {},
+          style
+        };
+      }
     };
     (globalThis as unknown as Record<string, unknown>).XMLSerializer = class {
       serializeToString() {
@@ -207,21 +252,57 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
     };
 
     try {
-      const canonicalSvg = buildStandaloneExportSvgMarkup(fakeCanonicalEl, '');
-      expect(canonicalSvg).toContain('width="1080" height="1920" viewBox="0 0 360 640"');
-      expect(canonicalSvg).toContain('<foreignObject x="0" y="0" width="360" height="640">');
+      const sampleCss = '.pt-\\[80px\\]{padding-top:80px;}';
+      const canonicalSvg = buildStandaloneExportSvgMarkup(fakeCanonicalEl, sampleCss);
+      expect(canonicalSvg).toContain('width="1080" height="1920" viewBox="0 0 1080 1920"');
+      expect(canonicalSvg).toContain('<foreignObject x="0" y="0" width="1080" height="1920">');
+      expect(canonicalSvg).toContain('<style><![CDATA[.pt-\\[80px\\]{padding-top:240px;}]]></style>');
+      expect(canonicalCloneStyle.width).toBe('1080px');
+      expect(canonicalCloneStyle.height).toBe('1920px');
       expect(canonicalCloneStyle.borderRadius).toBe('0px');
       expect(canonicalCloneStyle.borderWidth).toBe('0px');
       expect(canonicalCloneStyle.borderStyle).toBe('none');
+      expect(wrapperStyles[0]?.width).toBe('1080px');
+      expect(wrapperStyles[0]?.height).toBe('1920px');
+      expect(wrapperStyles[0]?.fontSize).toBe('48px');
+      expect(canonicalCloneAttrs.style).toBe('padding: 30px 36px;');
+      expect(canonicalChildAttrs.style).toBe(
+        'font-size: 60px; bottom: 0.84em; transform: translateX(-38%);'
+      );
 
-      const legacySvg = buildStandaloneExportSvgMarkup(fakeLegacyEl, '');
-      expect(legacySvg).toContain('width="1080" height="1920" viewBox="0 0 392 697"');
-      expect(legacySvg).toContain('<foreignObject x="0" y="0" width="392" height="697">');
+      const legacySvg = buildStandaloneExportSvgMarkup(fakeLegacyEl, '.box{padding:10px}');
+      expect(legacySvg).toContain('width="1080" height="1920" viewBox="0 0 1080 1920"');
+      expect(legacySvg).toContain('<foreignObject x="0" y="0" width="1080" height="1920">');
+      expect(legacyCloneStyle.width).toBe('1080px');
+      expect(legacyCloneStyle.height).toBe('1920px');
       expect(legacyCloneStyle.borderRadius).toBeUndefined();
+      expect(wrapperStyles[1]?.width).toBe('1080px');
+      expect(wrapperStyles[1]?.height).toBe('1920px');
     } finally {
       (globalThis as unknown as Record<string, unknown>).document = origDoc;
       (globalThis as unknown as Record<string, unknown>).XMLSerializer = origSerializer;
     }
+  });
+
+  it('scales CSS px and rem declaration values for export without mutating selectors, media queries, urls, strings, or em/% units', () => {
+    const inputCss = [
+      ':root{--spacing:.25rem;--text-xs:.75rem;}',
+      '.pt-\\[80px\\]:hover{padding-top:80px;margin-left:-10px;line-height:1.12;font-size:.84em;}',
+      '.story-pattern-dots{background-image:radial-gradient(#fff 1.35px,transparent 1.35px),url("data:image/svg+xml,<svg width=\\"10px\\"></svg>");background-size:16px 16px;}',
+      '@media (max-width: 639px){.card{border-radius:18px;box-shadow:0 4px 12px rgba(0,0,0,.25);content:"20px";/* 10px comment */}}'
+    ].join('');
+
+    const scaled = scaleCssTextForExport(inputCss, 3);
+
+    expect(scaled).toContain(':root{--spacing:12px;--text-xs:36px;}');
+    expect(scaled).toContain('.pt-\\[80px\\]:hover{padding-top:240px;margin-left:-30px;line-height:1.12;font-size:.84em;}');
+    expect(scaled).toContain(
+      '.story-pattern-dots{background-image:radial-gradient(#fff 4.05px,transparent 4.05px),url("data:image/svg+xml,<svg width=\\"10px\\"></svg>");background-size:48px 48px;}'
+    );
+    expect(scaled).toContain(
+      '@media (max-width: 639px){.card{border-radius:54px;box-shadow:0 12px 36px rgba(0,0,0,.25);content:"20px";/* 10px comment */}}'
+    );
+    expect(scaleCssTextForExport(inputCss, 1)).toBe(inputCss);
   });
 
   it('computes exact Euclidean silhouette distances for uniform white die-cut sticker outlines', () => {

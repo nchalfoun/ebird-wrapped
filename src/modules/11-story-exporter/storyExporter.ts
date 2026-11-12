@@ -133,6 +133,11 @@ export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<vo
   collectSticker(card.sticker?.imageUrl, card.sticker?.assetPath);
   card.rankedList?.forEach((e) => collectSticker(e.sticker?.imageUrl, e.sticker?.assetPath));
   card.spotlightPair?.forEach((n) => collectSticker(n.sticker?.imageUrl, n.sticker?.assetPath));
+  card.ecologicalStandouts?.forEach((cat) =>
+    cat.species.forEach((sp) =>
+      collectSticker(sp.sticker?.imageUrl, sp.sticker?.assetPath)
+    )
+  );
 
   await Promise.all(
     urls.map(async ({ url, cdnUrl }) => {
@@ -207,6 +212,220 @@ async function inlineCardImages(container: HTMLElement): Promise<void> {
   );
 }
 
+function formatScaledPx(pxValue: number): string {
+  const rounded = Number(pxValue.toFixed(4));
+  return `${Object.is(rounded, -0) ? 0 : rounded}px`;
+}
+
+function scaleCssLengthValues(valueCss: string, scale: number): string {
+  let out = '';
+  let i = 0;
+  let plainStart = 0;
+  const len = valueCss.length;
+
+  const flushPlain = (end: number): void => {
+    if (end <= plainStart) return;
+    const chunk = valueCss.slice(plainStart, end);
+    out += chunk.replace(
+      /(^|[\s,:;(/+])([+-]?(?:\d+\.?\d*|\.\d+))(px|rem)(?![a-zA-Z0-9_-])/g,
+      (_match, prefix: string, numStr: string, unit: string) => {
+        const numeric = Number(numStr);
+        if (!Number.isFinite(numeric)) return `${prefix}${numStr}${unit}`;
+        const scaled = unit === 'rem' ? numeric * 16 * scale : numeric * scale;
+        return `${prefix}${formatScaledPx(scaled)}`;
+      }
+    );
+  };
+
+  while (i < len) {
+    const ch = valueCss[i];
+    if (ch === '/' && valueCss[i + 1] === '*') {
+      flushPlain(i);
+      const closeIdx = valueCss.indexOf('*/', i + 2);
+      const end = closeIdx === -1 ? len : closeIdx + 2;
+      out += valueCss.slice(i, end);
+      i = end;
+      plainStart = i;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      flushPlain(i);
+      const quote = ch;
+      let j = i + 1;
+      while (j < len) {
+        if (valueCss[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (valueCss[j] === quote) {
+          j += 1;
+          break;
+        }
+        j += 1;
+      }
+      out += valueCss.slice(i, j);
+      i = j;
+      plainStart = i;
+      continue;
+    }
+    if (
+      (ch === 'u' || ch === 'U') &&
+      valueCss.slice(i, i + 4).toLowerCase() === 'url('
+    ) {
+      flushPlain(i);
+      let j = i + 4;
+      let parenDepth = 1;
+      while (j < len && parenDepth > 0) {
+        const c = valueCss[j];
+        if (c === '\\') {
+          j += 2;
+          continue;
+        }
+        if (c === '"' || c === "'") {
+          const q = c;
+          j += 1;
+          while (j < len) {
+            if (valueCss[j] === '\\') {
+              j += 2;
+              continue;
+            }
+            if (valueCss[j] === q) {
+              j += 1;
+              break;
+            }
+            j += 1;
+          }
+          continue;
+        }
+        if (c === '(') parenDepth += 1;
+        else if (c === ')') parenDepth -= 1;
+        j += 1;
+      }
+      out += valueCss.slice(i, j);
+      i = j;
+      plainStart = i;
+      continue;
+    }
+    i += 1;
+  }
+
+  flushPlain(len);
+  return out;
+}
+
+/**
+ * Scales CSS declaration pixel and rem lengths by `scale` while leaving
+ * selectors, @media/@supports queries, comments, strings, and url() untouched.
+ * Rendering the exported SVG and foreignObject HTML directly at 1:1 target
+ * dimensions (e.g. 1080×1920) avoids Safari/WebKit's SVG viewBox -> foreignObject
+ * HTML scale-propagation bug on mobile devices.
+ */
+export function scaleCssTextForExport(cssText: string, scale: number): string {
+  if (!cssText || !Number.isFinite(scale) || scale <= 0 || scale === 1) {
+    return cssText;
+  }
+
+  let out = '';
+  let stmtStart = 0;
+  let i = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let firstColonIndex = -1;
+  const len = cssText.length;
+
+  const flushDeclaration = (endExcl: number): void => {
+    if (firstColonIndex === -1 || firstColonIndex < stmtStart || firstColonIndex >= endExcl) {
+      out += cssText.slice(stmtStart, endExcl);
+      return;
+    }
+    out += cssText.slice(stmtStart, firstColonIndex + 1);
+    out += scaleCssLengthValues(cssText.slice(firstColonIndex + 1, endExcl), scale);
+  };
+
+  while (i < len) {
+    const ch = cssText[i];
+
+    if (ch === '/' && cssText[i + 1] === '*') {
+      const closeIdx = cssText.indexOf('*/', i + 2);
+      i = closeIdx === -1 ? len : closeIdx + 2;
+      continue;
+    }
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i += 1;
+      while (i < len) {
+        if (cssText[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (cssText[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+
+    if (ch === '(') {
+      parenDepth += 1;
+    } else if (ch === ')' && parenDepth > 0) {
+      parenDepth -= 1;
+    } else if (ch === '[') {
+      bracketDepth += 1;
+    } else if (ch === ']' && bracketDepth > 0) {
+      bracketDepth -= 1;
+    } else if (parenDepth === 0 && bracketDepth === 0) {
+      if (ch === ':' && firstColonIndex === -1) {
+        firstColonIndex = i;
+      } else if (ch === '{') {
+        out += cssText.slice(stmtStart, i + 1);
+        stmtStart = i + 1;
+        firstColonIndex = -1;
+      } else if (ch === ';' || ch === '}') {
+        flushDeclaration(i);
+        out += ch;
+        stmtStart = i + 1;
+        firstColonIndex = -1;
+      }
+    }
+
+    i += 1;
+  }
+
+  if (stmtStart < len) {
+    flushDeclaration(len);
+  }
+  return out;
+}
+
+function scaleInlineStyleAttr(el: HTMLElement, scale: number): void {
+  if (typeof el.getAttribute !== 'function' || typeof el.setAttribute !== 'function') {
+    return;
+  }
+  const styleAttr = el.getAttribute('style');
+  if (!styleAttr) return;
+  const scaled = scaleCssTextForExport(styleAttr, scale);
+  if (scaled !== styleAttr) {
+    el.setAttribute('style', scaled);
+  }
+}
+
+function scaleInlineStylesForExport(root: HTMLElement, scale: number): void {
+  if (!Number.isFinite(scale) || scale <= 0 || scale === 1) return;
+  scaleInlineStyleAttr(root, scale);
+  if (typeof root.querySelectorAll === 'function') {
+    const descendants = root.querySelectorAll('[style]');
+    for (const node of descendants) {
+      scaleInlineStyleAttr(node as HTMLElement, scale);
+    }
+  }
+}
+
 /**
  * Serializes a standalone card node into an SVG <foreignObject> payload
  * using strictly the card's own DOM subtree and styles (no player chrome).
@@ -217,10 +436,12 @@ export function buildStandaloneExportSvgMarkup(
   targetWidth = APP_CONFIG.shareCardDimensions['9:16'].width,
   targetHeight = APP_CONFIG.shareCardDimensions['9:16'].height
 ): string {
-  const { baseWidth, baseHeight, isCanonical } = getExportBaseDimensions(cardElement);
+  const { baseWidth, isCanonical } = getExportBaseDimensions(cardElement);
+  const scale = baseWidth > 0 && targetWidth > 0 ? targetWidth / baseWidth : 1;
   const clone = cardElement.cloneNode(true) as HTMLElement;
-  clone.style.width = `${baseWidth}px`;
-  clone.style.height = `${baseHeight}px`;
+  scaleInlineStylesForExport(clone, scale);
+  clone.style.width = `${targetWidth}px`;
+  clone.style.height = `${targetHeight}px`;
   clone.style.maxWidth = 'none';
   clone.style.margin = '0';
   clone.style.boxShadow = 'none';
@@ -238,23 +459,25 @@ export function buildStandaloneExportSvgMarkup(
 
   const wrapper = document.createElement('div');
   wrapper.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-  wrapper.style.width = `${baseWidth}px`;
-  wrapper.style.height = `${baseHeight}px`;
+  wrapper.style.width = `${targetWidth}px`;
+  wrapper.style.height = `${targetHeight}px`;
   wrapper.style.margin = '0';
   wrapper.style.padding = '0';
   wrapper.style.boxSizing = 'border-box';
+  wrapper.style.fontSize = formatScaledPx(16 * scale);
   wrapper.style.fontFamily =
     'Inter, Manrope, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
   wrapper.appendChild(clone);
 
   const serializer = new XMLSerializer();
   const serializedCard = serializer.serializeToString(wrapper);
-  const safeCss = cssText.replace(/\]\]>/g, ']]]]><![CDATA[>');
+  const scaledCss = scaleCssTextForExport(cssText, scale);
+  const safeCss = scaledCss.replace(/\]\]>/g, ']]]]><![CDATA[>');
 
   return `
-<svg xmlns="http://www.w3.org/2000/svg" width="${targetWidth}" height="${targetHeight}" viewBox="0 0 ${baseWidth} ${baseHeight}">
+<svg xmlns="http://www.w3.org/2000/svg" width="${targetWidth}" height="${targetHeight}" viewBox="0 0 ${targetWidth} ${targetHeight}">
   <style><![CDATA[${safeCss}]]></style>
-  <foreignObject x="0" y="0" width="${baseWidth}" height="${baseHeight}">
+  <foreignObject x="0" y="0" width="${targetWidth}" height="${targetHeight}">
     ${serializedCard}
   </foreignObject>
 </svg>
@@ -333,6 +556,10 @@ export async function renderStoryCardToPngBlob(
         reject(new Error('Failed to rasterize story card SVG for export.'));
       svgImg.src = svgDataUrl;
     });
+
+    if (typeof svgImg.decode === 'function') {
+      await svgImg.decode().catch(() => {});
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = width;

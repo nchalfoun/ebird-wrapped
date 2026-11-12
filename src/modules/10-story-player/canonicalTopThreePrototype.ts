@@ -148,11 +148,14 @@ function renderCanonicalBackdropArtwork(theme: CanonicalCardTheme): string {
 }
 
 function renderCanonicalSticker(
-  sticker: StickerResolution | undefined
+  sticker: StickerResolution | undefined,
+  placement: 'left' | 'right' = 'left'
 ): string {
   if (!sticker) {
     return '';
   }
+  const alignmentClasses =
+    placement === 'right' ? '-mr-[6px] justify-end' : '-ml-[6px] justify-start';
   if (sticker.imageUrl) {
     const rawAsset = (sticker.assetPath || '')
       .replace(/^public\//, '')
@@ -161,7 +164,7 @@ function renderCanonicalSticker(
       ? `https://raw.githubusercontent.com/alchaincyf/huashu-bird-sticker/main/${rawAsset}`
       : '';
     return `
-      <div class="w-[88px] h-[88px] -mr-[6px] shrink-0 flex items-center justify-end pointer-events-none select-none">
+      <div class="w-[88px] h-[88px] ${alignmentClasses} shrink-0 flex items-center pointer-events-none select-none">
         <img
           src="${escapeHtml(sticker.imageUrl)}"
           data-raw-src="${escapeHtml(sticker.imageUrl)}"
@@ -178,7 +181,7 @@ function renderCanonicalSticker(
   }
   if (sticker.svgMarkup) {
     return `
-      <div class="w-[88px] h-[88px] -mr-[6px] shrink-0 flex items-center justify-end story-sticker-float">
+      <div class="w-[88px] h-[88px] ${alignmentClasses} shrink-0 flex items-center story-sticker-float">
         ${sticker.svgMarkup}
       </div>
     `;
@@ -186,65 +189,22 @@ function renderCanonicalSticker(
   return '';
 }
 
-function getHeaderBirdAssetUrl(filename: string): string {
-  const base =
-    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
-      ? import.meta.env.BASE_URL
-      : './';
-  const cleanBase = base.endsWith('/') ? base : `${base}/`;
-  return `${cleanBase}assets/header-birds/${filename}`;
-}
-
-function renderYearWithPerchedBird(year: number): string {
-  const yearStr = String(year);
-  const digits = Array.from(yearStr);
-  const lastIndex = digits.length - 1;
-  const birdUrl = getHeaderBirdAssetUrl('bird-perch-6.png');
-
-  const digitSpans = digits
-    .map((digit, index) => {
-      if (index !== lastIndex) {
-        return `<span class="inline-block">${escapeHtml(digit)}</span>`;
-      }
-      return `
-        <span class="relative inline-block">
-          <span>${escapeHtml(digit)}</span>
-          <img
-            src="${escapeHtml(birdUrl)}"
-            data-header-bird="true"
-            crossorigin="anonymous"
-            alt=""
-            aria-hidden="true"
-            draggable="false"
-            loading="eager"
-            decoding="sync"
-            class="pointer-events-none select-none absolute left-1/2 max-w-none"
-            style="bottom: 0.84em; width: 2.05em; height: 2.08em; transform: translateX(-38%);"
-          />
-        </span>
-      `.trim();
-    })
-    .join('');
-
-  return `
-    <span class="sr-only">${escapeHtml(yearStr)}</span>
-    <span aria-hidden="true" class="inline-flex items-baseline">${digitSpans}</span>
-  `.trim();
-}
-
 export function renderCanonicalCardHeader(
   card: WrappedStoryCard,
   theme: CanonicalCardTheme
 ): string {
+  const brandColorClass = theme.isLight ? 'text-[#174B3A]' : 'text-[#FDF5E8]';
+  const yearColorClass = theme.isLight ? 'text-[#397B58]' : 'text-[#A9C86A]';
+
   return `
     <header class="relative z-10 flex flex-wrap items-baseline justify-center gap-x-[7px] gap-y-[2px] pb-[6px] border-b ${theme.dividerClass} text-center">
-      <span class="text-[17px] leading-[18px] font-extrabold tracking-[-0.02em] whitespace-nowrap ${theme.inkPrimary}">${escapeHtml(APP_CONFIG.appName)}</span>
-      <span class="text-[13px] leading-[18px] font-semibold ${theme.inkMuted}" aria-hidden="true">&middot;</span>
+      <span class="text-[20px] leading-[22px] font-extrabold tracking-[-0.02em] whitespace-nowrap ${brandColorClass}">${escapeHtml(APP_CONFIG.appName)}</span>
+      <span class="text-[16px] leading-[22px] font-extrabold ${theme.inkMuted}" aria-hidden="true">&middot;</span>
       <span
-        class="story-year-pill shrink-0 text-[15px] leading-[18px] font-bold tracking-[0.03em] tabular-nums ${theme.inkMuted} whitespace-nowrap"
+        class="story-year-pill shrink-0 text-[20px] leading-[22px] font-extrabold tracking-[-0.01em] tabular-nums ${yearColorClass} whitespace-nowrap"
         aria-label="Selected birding year ${card.targetYear}"
       >
-        ${renderYearWithPerchedBird(card.targetYear)}
+        ${card.targetYear}
       </span>
     </header>
   `;
@@ -295,8 +255,12 @@ export function renderCanonicalTopThreeCard(
                   primaryFontPx: 13.5,
                   secondaryFontPx: 10
                 };
-                return `
-              <li class="flex items-center justify-between gap-[6px]">
+                const isMiddleEntry = idx === 1;
+                const stickerMarkup = renderCanonicalSticker(
+                  entry.sticker,
+                  isMiddleEntry ? 'right' : 'left'
+                );
+                const infoCellMarkup = `
                 <div class="flex-1 min-w-0 rounded-[16px] ${theme.surfaceTileClass} px-[12px] py-[7px] text-left flex flex-col gap-[3px]">
                   <div class="flex items-baseline gap-[6px] min-w-0">
                     <span class="text-[13.5px] leading-[16px] font-black shrink-0 ${
@@ -330,8 +294,10 @@ export function renderCanonicalTopThreeCard(
                         : ''
                     }
                   </div>
-                </div>
-                ${renderCanonicalSticker(entry.sticker)}
+                </div>`;
+                return `
+              <li class="flex items-center justify-between gap-[6px]">
+                ${isMiddleEntry ? `${infoCellMarkup}${stickerMarkup}` : `${stickerMarkup}${infoCellMarkup}`}
               </li>
             `;
               })
