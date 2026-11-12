@@ -223,10 +223,9 @@ export function normalizeMeasurementId(rawId?: string | null): string | null {
 
 export function readConfiguredMeasurementId(): string | null {
   try {
-    const env = (import.meta as unknown as { env?: Record<string, unknown> })?.env;
-    const raw = typeof env?.VITE_GA_MEASUREMENT_ID === 'string'
-      ? env.VITE_GA_MEASUREMENT_ID
-      : undefined;
+    // Must access `import.meta.env.VITE_GA_MEASUREMENT_ID` directly (without optional chaining)
+    // so Vite statically replaces it at build time.
+    const raw = import.meta.env.VITE_GA_MEASUREMENT_ID;
     return normalizeMeasurementId(raw);
   } catch {
     return null;

@@ -85,6 +85,14 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
           expect(code).not.toContain(configuredId!);
         }
       }
+
+      // Ensure Vite can statically inline VITE_GA_MEASUREMENT_ID during `vite build`
+      const analyticsSource = readFileSync(
+        resolve(REPO_ROOT, 'src/modules/13-privacy-analytics/privacyAnalytics.ts'),
+        'utf-8'
+      );
+      expect(analyticsSource).toContain('import.meta.env.VITE_GA_MEASUREMENT_ID');
+      expect(analyticsSource).not.toContain('import.meta?.env');
     });
   });
 
@@ -413,6 +421,27 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
         share_method: 'web_share'
       });
       expect(grantedEnv.gtagCalls.length).toBe(callsBeforeRevokedTrack);
+
+      // Changing consent from declined back to granted restores tracking without duplicating scripts
+      grantedManager.grantConsent();
+      expect(grantedManager.getConsentState()).toBe('granted');
+      expect(grantedManager.getActiveAdapterName()).toBe('ga4');
+      expect(grantedEnv.mockWindow['ga-disable-G-TEST1234']).toBe(false);
+      expect(grantedEnv.appendedScripts).toHaveLength(1);
+      grantedManager.trackEvent('page_view', { page_path: '/ebirdwrapped' });
+      expect(
+        grantedEnv.gtagCalls.filter((c) => c[0] === 'event' && c[1] === 'page_view')
+      ).toHaveLength(1);
+
+      // Changing from previously persisted declined -> granted initializes GA4 for the first time
+      declinedManager.grantConsent();
+      expect(declinedManager.getConsentState()).toBe('granted');
+      expect(declinedManager.getActiveAdapterName()).toBe('ga4');
+      expect(declinedEnv.appendedScripts).toHaveLength(1);
+      declinedManager.trackEvent('page_view', { page_path: '/ebirdwrapped' });
+      expect(
+        declinedEnv.gtagCalls.filter((c) => c[0] === 'event' && c[1] === 'page_view')
+      ).toHaveLength(1);
     });
 
     it('falls back safely to NoOp when Measurement ID is missing, empty, or placeholder', () => {
