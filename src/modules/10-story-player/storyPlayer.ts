@@ -32,6 +32,7 @@ import {
 import { mountConsentUi, type ConsentUiController } from './consentUi';
 import { renderInfoPage, renderNestHomeIcon } from './infoPages';
 import { renderLandingPage } from './landingPage';
+import { renderPersonalityGalleryHtml } from './personalityPreview';
 import {
   bindGlobalFooterLinks,
   renderGlobalFooter,
@@ -58,7 +59,11 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-export type AppView = 'landing' | 'story' | InfoPageId;
+export type AppView =
+  | 'landing'
+  | 'story'
+  | 'preview-personalities'
+  | InfoPageId;
 
 function isInfoPageId(view: AppView): view is InfoPageId {
   return view === 'about' || view === 'how-it-works' || view === 'terms';
@@ -66,7 +71,7 @@ function isInfoPageId(view: AppView): view is InfoPageId {
 
 export function resolveViewFromHash(
   hash: string
-): InfoPageId | 'landing' | null {
+): AppView | null {
   const normalized = hash.trim().replace(/\/+$/, '');
   if (normalized === '#/about') {
     return 'about';
@@ -76,6 +81,12 @@ export function resolveViewFromHash(
   }
   if (normalized === '#/terms') {
     return 'terms';
+  }
+  if (
+    normalized === '#/preview-personalities' ||
+    normalized === '#/dev/personalities'
+  ) {
+    return 'preview-personalities';
   }
   if (normalized === '' || normalized === '#') {
     return 'landing';
@@ -507,6 +518,11 @@ export function mountWrappedApp(
           page_path: '/ebirdwrapped',
           page_title: `${uiMessages.infoPages.terms.title} — ${APP_CONFIG.appName}`
         };
+      case 'preview-personalities':
+        return {
+          page_path: '/ebirdwrapped',
+          page_title: `Card 20 Personality Badges Preview — ${APP_CONFIG.appName}`
+        };
       case 'landing':
       default:
         return {
@@ -744,6 +760,20 @@ export function mountWrappedApp(
   function render(): void {
     stageResizeObserver?.disconnect();
     stageResizeObserver = null;
+
+    if (state.activeView === 'preview-personalities') {
+      if (typeof document !== 'undefined') {
+        document.title = 'Card 20 Personality Badges Preview — eBird Wrapped';
+      }
+      document.body.classList.remove('story-mode', 'landing-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
+      document.body.classList.add('preview-mode');
+      root.innerHTML = renderPersonalityGalleryHtml();
+      root.querySelector('#preview-back-home-btn')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        navigateToView('landing');
+      });
+      return;
+    }
 
     if (isInfoPageId(state.activeView)) {
       if (typeof document !== 'undefined') {

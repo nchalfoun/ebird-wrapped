@@ -1,5 +1,6 @@
 import { APP_CONFIG } from '../../config/constants';
 import type { WrappedStoryCard } from '../../types/story';
+import { getBirdingPersonalityBadgeUrl } from '../10-story-player/canonicalDeckCards';
 import {
   hydrateCanonicalDieCutStickers,
   resolveDieCutStickerDataUrl
@@ -138,6 +139,9 @@ export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<vo
       collectSticker(sp.sticker?.imageUrl, sp.sticker?.assetPath)
     )
   );
+  if (card.cardId === 'birding_personality') {
+    urls.push({ url: getBirdingPersonalityBadgeUrl(card.personalityId) });
+  }
 
   await Promise.all(
     urls.map(async ({ url, cdnUrl }) => {

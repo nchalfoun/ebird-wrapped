@@ -11,7 +11,12 @@ import {
   buildWrappedStoryDeck,
   CANONICAL_STORY_ORDER
 } from '../../src/modules/09-story-selector/storySelector';
+import {
+  BIRDING_PERSONALITY_BADGE_ASSETS,
+  getBirdingPersonalityBadgeUrl
+} from '../../src/modules/10-story-player/canonicalDeckCards';
 import { CANONICAL_STORY_FOOTER } from '../../src/modules/10-story-player/canonicalTopThreePrototype';
+import { PERSONALITY_PREVIEW_FIXTURES } from '../../src/modules/10-story-player/personalityPreview';
 import { renderStoryCardBody } from '../../src/modules/10-story-player/storyPlayer';
 import { processCsvDataset } from '../../src/modules/pipeline';
 
@@ -95,9 +100,11 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(footerMatch?.[0]).not.toContain('Huashu');
       expect(footerMatch?.[0]).not.toContain('CC BY 4.0');
 
-      // Every species sticker image uses canonical die-cut hydration attributes (excluding footprint tracks)
+      // Every species sticker image uses canonical die-cut hydration attributes (excluding footprint tracks and personality badges)
       const imgTags = (html.match(/<img\b[^>]*>/g) ?? []).filter(
-        (img) => !img.includes('data-footprint-track="true"')
+        (img) =>
+          !img.includes('data-footprint-track="true"') &&
+          !img.includes('data-personality-badge="true"')
       );
       for (const img of imgTags) {
         expect(img).toContain('data-die-cut="true"');
@@ -460,6 +467,40 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       const curr = deckThemes[i]!;
       expect(curr).not.toBe(prev);
       expect(greenTones.has(prev) && greenTones.has(curr)).toBe(false);
+    }
+  });
+
+  it('resolves and verifies all six Birding Personality emblem assets for Card 20', () => {
+    const expectedAssets = {
+      horizon_seeker: 'assets/birding-personalities/01-horizon-seeker-swallow.png',
+      life_list_pioneer: 'assets/birding-personalities/02-life-list-pioneer-kingfisher.png',
+      local_guardian: 'assets/birding-personalities/03-local-guardian-robin.png',
+      relentless_streaker: 'assets/birding-personalities/04-relentless-streaker-woodpecker.png',
+      dawn_dusk_sentinel: 'assets/birding-personalities/05-dawn-dusk-sentinel-owl.png',
+      mindful_naturalist: 'assets/birding-personalities/06-mindful-naturalist-great-tit.png'
+    } as const;
+
+    expect(BIRDING_PERSONALITY_BADGE_ASSETS).toEqual(expectedAssets);
+
+    for (const [personaId, assetRelPath] of Object.entries(expectedAssets)) {
+      const diskPath = resolve(__dirname, '../../public', assetRelPath);
+      expect(existsSync(diskPath), `Missing asset file on disk: ${diskPath}`).toBe(true);
+      const url = getBirdingPersonalityBadgeUrl(personaId as keyof typeof expectedAssets);
+      expect(url).toContain(assetRelPath);
+    }
+  });
+
+  it('renders complete unabridged narrative for all six personalities without line-clamp truncation', () => {
+    for (const fixture of PERSONALITY_PREVIEW_FIXTURES) {
+      const html = renderStoryCardBody(fixture);
+      // The narrative must be rendered in full in the card markup
+      expect(html).toContain(fixture.narrative);
+
+      // Verify that the narrative paragraph itself does NOT have a line-clamp restriction
+      const narrativeMatch = html.match(/<p\s+class="([^"]*text-\[11px\][^"]*)"[^>]*>/);
+      expect(narrativeMatch, `Narrative paragraph missing in card ${fixture.personalityId}`).toBeTruthy();
+      expect(narrativeMatch![1]).not.toContain('canonical-line-clamp');
+      expect(narrativeMatch![0]).not.toContain('-webkit-line-clamp');
     }
   });
 });

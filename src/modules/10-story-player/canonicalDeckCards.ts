@@ -1675,43 +1675,49 @@ function renderDiurnalExtreme(
 }
 
 // =============================================================================
-// Card 19 — Birding Personality Finale (birding_personality)
+// Card 20 — Birding Personality Finale (birding_personality)
 // =============================================================================
-function renderPersonaCrestSvg(
+export const BIRDING_PERSONALITY_BADGE_ASSETS: Readonly<
+  Record<BirdingPersonalityId, string>
+> = {
+  horizon_seeker: 'assets/birding-personalities/01-horizon-seeker-swallow.png',
+  life_list_pioneer: 'assets/birding-personalities/02-life-list-pioneer-kingfisher.png',
+  local_guardian: 'assets/birding-personalities/03-local-guardian-robin.png',
+  relentless_streaker: 'assets/birding-personalities/04-relentless-streaker-woodpecker.png',
+  dawn_dusk_sentinel: 'assets/birding-personalities/05-dawn-dusk-sentinel-owl.png',
+  mindful_naturalist: 'assets/birding-personalities/06-mindful-naturalist-great-tit.png'
+};
+
+export function getBirdingPersonalityBadgeUrl(
   personalityId: BirdingPersonalityId | undefined
 ): string {
-  switch (personalityId) {
-    case 'horizon_seeker':
-      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-        <circle cx="24" cy="24" r="18" stroke-opacity="0.55"/>
-        <polygon points="24,11 29,24 24,37 19,24" fill="currentColor" fill-opacity="0.28"/>
-        <circle cx="24" cy="24" r="2.5" fill="currentColor"/>
-      </svg>`;
-    case 'life_list_pioneer':
-      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-        <path d="M24 8l4.5 10.5L39 20l-8 7.2L33 38l-9-5.2L15 38l2-10.8L9 20l10.5-1.5z" fill="currentColor" fill-opacity="0.28"/>
-      </svg>`;
-    case 'local_guardian':
-      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-        <path d="M24 9c7 5 12 11 12 19a12 12 0 1 1-24 0c0-8 5-14 12-19z" fill="currentColor" fill-opacity="0.25"/>
-        <path d="M24 18v18M24 26l5-4M24 30l-5-4" stroke-linecap="round"/>
-      </svg>`;
-    case 'relentless_streaker':
-      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-        <path d="M26 8L13 26h10l-3 14 15-18H25z" fill="currentColor" fill-opacity="0.28" stroke-linejoin="round"/>
-      </svg>`;
-    case 'dawn_dusk_sentinel':
-      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-        <path d="M10 32h28M16 32a8 8 0 1 1 16 0" fill="currentColor" fill-opacity="0.28"/>
-        <path d="M24 14v4M13 19l3 3M35 19l-3 3" stroke-linecap="round"/>
-      </svg>`;
-    case 'mindful_naturalist':
-    default:
-      return `<svg viewBox="0 0 48 48" class="w-[40px] h-[40px] text-[#F5B718]" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-        <path d="M14 34c8-2 16-10 20-22-12 4-20 12-20 22z" fill="currentColor" fill-opacity="0.28"/>
-        <path d="M14 34c5-5 11-11 18-16" stroke-linecap="round"/>
-      </svg>`;
-  }
+  const asset =
+    (personalityId && BIRDING_PERSONALITY_BADGE_ASSETS[personalityId]) ||
+    BIRDING_PERSONALITY_BADGE_ASSETS.mindful_naturalist;
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : './';
+  const cleanBase = base.endsWith('/') ? base : `${base}/`;
+  return `${cleanBase}${asset.replace(/^\/+/, '')}`;
+}
+
+function renderPersonaBadgeIllustration(
+  card: WrappedStoryCard
+): string {
+  const badgeUrl = getBirdingPersonalityBadgeUrl(card.personalityId);
+  return `
+    <div class="relative mx-auto w-[112px] h-[112px] flex items-center justify-center pointer-events-none select-none">
+      <img
+        src="${escapeHtml(badgeUrl)}"
+        data-raw-src="${escapeHtml(badgeUrl)}"
+        data-personality-badge="true"
+        alt="${escapeHtml(card.title)}"
+        class="w-full h-full object-contain pointer-events-none select-none"
+        loading="eager"
+      />
+    </div>
+  `;
 }
 
 function renderBirdingPersonality(
@@ -1737,16 +1743,10 @@ function renderBirdingPersonality(
     : '';
 
   const body = `
-    <div class="my-auto flex flex-col items-center gap-[13px] py-[4px] text-center">
-      <div class="relative mx-auto w-[96px] h-[96px] flex items-center justify-center">
-        <div class="absolute inset-0 rounded-full border border-dashed border-[#F5B718]/45"></div>
-        <div class="absolute inset-[7px] rounded-full border border-[#A9C86A]/35"></div>
-        <div class="w-[68px] h-[68px] rounded-full bg-[#102E24]/92 border-2 border-[#F5B718] flex items-center justify-center shadow-[0_0_20px_rgba(245,183,24,0.28)]">
-          ${renderPersonaCrestSvg(card.personalityId)}
-        </div>
-      </div>
+    <div class="my-auto flex flex-col items-center gap-[11px] py-[2px] text-center">
+      ${renderPersonaBadgeIllustration(card)}
 
-      <div class="flex flex-col items-center gap-[7px]">
+      <div class="flex flex-col items-center gap-[6px]">
         <p class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.09em] ${theme.accentInk}">
           ${escapeHtml(card.heroStat.supportingLine)}
         </p>
@@ -1757,14 +1757,14 @@ function renderBirdingPersonality(
         >
           ${escapeHtml(card.title)}
         </h2>
-        <p class="inline-block rounded-full ${theme.pillChipClass} px-[13px] py-[5px] text-[10.5px] leading-[14px] font-bold">
+        <p class="inline-block rounded-full ${theme.pillChipClass} px-[13px] py-[4.5px] text-[10.5px] leading-[14px] font-bold">
           ${escapeHtml(card.heroStat.unitLabel)}
         </p>
       </div>
 
       ${
         card.narrative
-          ? `<p class="canonical-line-clamp text-[11.5px] leading-[16.5px] ${theme.inkSecondary} max-w-[34ch] mx-auto" style="-webkit-line-clamp: 4;">
+          ? `<p class="text-[11px] leading-[15.5px] ${theme.inkSecondary} max-w-[36ch] mx-auto" style="text-wrap: pretty;">
               ${escapeHtml(card.narrative)}
             </p>`
           : ''

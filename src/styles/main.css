@@ -576,3 +576,28 @@ dialog#analytics-preferences-dialog::backdrop {
 .story-sticker-float[data-die-cut-baked="true"] {
   filter: none;
 }
+
+/* =============================================================================
+   Isolated Development Preview for Card 20 Personalities
+   ============================================================================= */
+body.preview-mode #analytics-consent-banner,
+body.preview-mode #analytics-consent-root {
+  display: none !important;
+}
+
+.personality-preview-card-viewport {
+  --canonical-card-scale: 1;
+}
+
+@media (max-width: 440px) {
+  .personality-preview-card-viewport {
+    --canonical-card-scale: 0.84;
+  }
+}
+
+@media (max-width: 380px) {
+  .personality-preview-card-viewport {
+    --canonical-card-scale: 0.78;
+  }
+}
+
