@@ -134,25 +134,25 @@ You can preview or select any registered theme via URL query parameter across en
 - Custom theme: `?theme=costa-rica`
 
 > [!NOTE]
-> When no `?theme=` parameter is present in the URL (or if an unregistered theme name is supplied), the application cleanly defaults to the `activeThemeId` configured in `src/config/constants.ts` (currently `original`).
+> When no `?theme=` parameter is present in the URL (or if an unregistered theme name is supplied), the application cleanly defaults to the `activeThemeId` configured in `src/config/constants.ts` (currently `personal-collection`). To view the original theme, navigate to `?theme=original`.
 
 ---
 
 ## 5. Activating or Reverting Themes
 
-To change the active theme in production or revert to the original:
+To change the active theme in production or switch defaults:
 
 Open `src/config/constants.ts` and set `activeThemeId`:
 
 ```typescript
 export const APP_CONFIG = {
   // ...
-  activeThemeId: 'original', // Set to 'personal-collection' or your custom theme id
+  activeThemeId: 'personal-collection', // Default theme; or set to 'original' / custom theme
   // ...
 } as const;
 ```
 
-### Reverting to Original
-To reliably restore the original design:
-1. Set `activeThemeId: 'original'` in `src/config/constants.ts`.
-2. The application immediately renders the original high-fidelity layout. The original PNG assets in `public/assets/landing/` remain completely untouched.
+### Accessing or Reverting to Original
+- **URL Parameter (On-demand)**: Append `?theme=original` to any URL (desktop or mobile) to view the Original Storybook theme without changing configuration.
+- **Configuration Default**: To revert the entire site back to the original theme by default, set `activeThemeId: 'original'` in `src/config/constants.ts`.
+- The original PNG assets in `public/assets/landing/` remain completely untouched and preserved.

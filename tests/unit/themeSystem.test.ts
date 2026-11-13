@@ -24,37 +24,46 @@ describe('Theme Architecture & Registry', () => {
     expect(THEME_REGISTRY['personal-collection']?.id).toBe('personal-collection');
   });
 
-  it('resolves original theme as the default active theme', () => {
+  it('resolves personal-collection theme as the default active theme', () => {
     const active = getActiveTheme();
-    expect(active.id).toBe('original');
-    expect(active.sky.mode).toBe('strip');
-    expect(active.ground.mode).toBe('strip');
+    expect(active.id).toBe('personal-collection');
+    expect(active.sky.mode).toBe('elements');
+    expect(active.ground.mode).toBe('elements');
   });
 
-  it('safely falls back to original theme for unknown theme identifiers', () => {
+  it('safely falls back to default active theme for unknown theme identifiers', () => {
     const active = getActiveTheme('non-existent-theme-xyz');
-    expect(active.id).toBe('original');
-    expect(active).toBe(originalTheme);
+    expect(active.id).toBe('personal-collection');
+    expect(active).toBe(personalCollectionTheme);
   });
 
   it('resolves theme from window.location.search parameter across environments', () => {
     const hadWindow = 'window' in globalThis;
     const originalWindow = (globalThis as { window?: unknown }).window;
     try {
+      // 1. Explicit ?theme=original returns original theme
+      (globalThis as { window: unknown }).window = {
+        location: { search: '?theme=original' }
+      };
+      expect(getActiveTheme().id).toBe('original');
+
+      // 2. Explicit ?theme=personal-collection returns personal-collection
       (globalThis as { window: unknown }).window = {
         location: { search: '?theme=personal-collection' }
       };
       expect(getActiveTheme().id).toBe('personal-collection');
 
+      // 3. Invalid ?theme=unknown-theme -> falls back to default personal-collection
       (globalThis as { window: unknown }).window = {
         location: { search: '?theme=unknown-theme' }
       };
-      expect(getActiveTheme().id).toBe('original');
+      expect(getActiveTheme().id).toBe('personal-collection');
 
+      // 4. Without any theme param -> defaults to personal-collection
       (globalThis as { window: unknown }).window = {
         location: { search: '' }
       };
-      expect(getActiveTheme().id).toBe('original');
+      expect(getActiveTheme().id).toBe('personal-collection');
     } finally {
       if (hadWindow) {
         (globalThis as { window: unknown }).window = originalWindow;
@@ -97,6 +106,21 @@ describe('Theme Architecture & Registry', () => {
     const url2 = resolveAssetUrl('/assets/landing/landing-sky.png');
     expect(url2).toContain('assets/landing/landing-sky.png');
     expect(url2).not.toContain('//assets');
+  });
+
+  it('renders landing page with default personal-collection theme when themeId is omitted', () => {
+    const container = createStubContainer();
+    renderLandingPage(container, {
+      isLoading: false,
+      errorMessage: null,
+      onFileSelected: () => {}
+    });
+
+    const html = container.innerHTML;
+    expect(html).toContain('data-theme="personal-collection"');
+    expect(html).toContain('landing-sky-elements');
+    expect(html).toContain('landing-ground-elements');
+    expect(html).toContain('id="s1-andean-motmot"');
   });
 
   it('renders landing page with original theme preserving identical strip artwork', () => {

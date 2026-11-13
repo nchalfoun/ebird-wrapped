@@ -28,7 +28,7 @@ export function resolveAssetUrl(path: string): string {
  * 1. If explicitThemeId is provided, look up that theme (used for programmatic testing/preview).
  * 2. If a `?theme=` search parameter is present on window.location and matches a registered theme,
  *    use that theme across all environments (including production).
- * 3. When no parameter is present, strictly default to APP_CONFIG.activeThemeId ('original').
+ * 3. When no parameter is present, strictly default to APP_CONFIG.activeThemeId ('personal-collection').
  * 4. Fall back safely to originalTheme if an unknown ID is provided.
  */
 export function getActiveTheme(explicitThemeId?: ThemeId | string): ThemeConfig {
