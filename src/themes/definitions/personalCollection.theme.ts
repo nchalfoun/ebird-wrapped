@@ -8,26 +8,26 @@ export const personalCollectionTheme: ThemeConfig = {
     mode: 'elements',
     containerClassName: 'landing-sky-elements bg-[#FDF5E8]',
     backdrop: {
-      mobileSrc: 'assets/themes/personal-collection/landing-sky-mobile.png',
-      desktopWideSrc: 'assets/themes/personal-collection/landing-sky-wide.png',
+      mobileSrc: 'assets/themes/personal-collection/landing-sky-mobile.webp',
+      desktopWideSrc: 'assets/themes/personal-collection/landing-sky-wide.webp',
       alt: 'Tropical foliage and sky'
     },
     elements: [
       {
         id: 's1-andean-motmot',
-        src: 'assets/themes/personal-collection/s1-andean-motmot.png',
+        src: 'assets/themes/personal-collection/s1-andean-motmot.webp',
         alt: 'Andean Motmot illustration',
         className: 'theme-bird bird-s1'
       },
       {
         id: 's2-pink-headed-warbler',
-        src: 'assets/themes/personal-collection/s2-pink-headed-warbler.png',
+        src: 'assets/themes/personal-collection/s2-pink-headed-warbler.webp',
         alt: 'Pink-headed Warbler illustration',
         className: 'theme-bird bird-s2'
       },
       {
         id: 's3-collared-aracari',
-        src: 'assets/themes/personal-collection/s3-collared-aracari.png',
+        src: 'assets/themes/personal-collection/s3-collared-aracari.webp',
         alt: 'Collared Aracari illustration',
         className: 'theme-bird bird-s3'
       }
@@ -37,20 +37,20 @@ export const personalCollectionTheme: ThemeConfig = {
     mode: 'elements',
     containerClassName: 'landing-ground-elements bg-[#FDF5E8]',
     backdrop: {
-      mobileSrc: 'assets/themes/personal-collection/landing-ground-mobile.png',
-      desktopWideSrc: 'assets/themes/personal-collection/landing-ground-wide.png',
+      mobileSrc: 'assets/themes/personal-collection/landing-ground-mobile.webp',
+      desktopWideSrc: 'assets/themes/personal-collection/landing-ground-wide.webp',
       alt: 'Tropical flora, flowers, and ground foliage'
     },
     elements: [
       {
         id: 'g1-roseate-spoonbill',
-        src: 'assets/themes/personal-collection/g1-roseate-spoonbill.png',
+        src: 'assets/themes/personal-collection/g1-roseate-spoonbill.webp',
         alt: 'Roseate Spoonbill illustration',
         className: 'theme-bird bird-g1'
       },
       {
         id: 'g2-marvelous-spatuletail',
-        src: 'assets/themes/personal-collection/g2-marvelous-spatuletail.png',
+        src: 'assets/themes/personal-collection/g2-marvelous-spatuletail.webp',
         alt: 'Marvelous Spatuletail illustration',
         className: 'theme-bird bird-g2'
       }
