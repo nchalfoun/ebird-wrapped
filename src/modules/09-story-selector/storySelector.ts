@@ -1065,7 +1065,7 @@ export function buildWrappedStoryDeck(
         categoryId: 'tiny_wonder',
         categoryLabel: 'Tiny Wonder',
         attributeLabel: formatMassGramsAttr(eco.tinyWonder.massG),
-        isTied: eco.tinyWonder.species.length > 1,
+        isTied: false,
         hasInferredData: eco.tinyWonder.hasInferredData,
         species: eco.tinyWonder.species.map(toStandoutSpecies)
       });
@@ -1076,7 +1076,7 @@ export function buildWrappedStoryDeck(
         categoryId: 'giant',
         categoryLabel: 'Giant',
         attributeLabel: formatMassKgAttr(eco.giant.massG),
-        isTied: eco.giant.species.length > 1,
+        isTied: false,
         hasInferredData: eco.giant.hasInferredData,
         species: eco.giant.species.map(toStandoutSpecies)
       });

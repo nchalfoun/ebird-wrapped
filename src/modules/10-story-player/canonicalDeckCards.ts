@@ -1952,7 +1952,7 @@ function renderEcologicalInsights(
         if (withStickers.length === 1) {
           stickerImgHtml = renderStandoutStickerImg(
             withStickers[0]!,
-            'w-[84px] h-[84px] mx-auto',
+            'w-[84px] h-[84px] mx-auto standout-sticker-slot',
             'my-[1px]'
           );
         } else if (withStickers.length > 1) {
@@ -1966,12 +1966,12 @@ function renderEcologicalInsights(
               )
             )
             .join('');
-          stickerImgHtml = `<div class="shrink-0 flex items-center justify-center my-[1px] pointer-events-none select-none">${images}</div>`;
+          stickerImgHtml = `<div class="shrink-0 flex items-center justify-center my-[1px] pointer-events-none select-none standout-sticker-slot is-tied-slot">${images}</div>`;
         }
 
         return `
           <div
-            class="rounded-[16px] ${theme.surfaceTileClass} px-[10px] py-[8px] flex flex-col justify-between items-center text-center gap-[4px] min-h-0"
+            class="rounded-[16px] ${theme.surfaceTileClass} px-[10px] py-[8px] flex flex-col justify-between items-center text-center gap-[4px] min-h-0 standout-cell"
             data-standout-category="${escapeHtml(item.categoryId)}"
           >
             <div class="w-full flex flex-col items-center gap-[2px]">
@@ -1999,9 +1999,9 @@ function renderEcologicalInsights(
       .join('');
 
     const body = `
-      <div class="flex flex-col gap-[10px] text-center">
+      <div class="standouts-grid-container flex flex-col gap-[10px] text-center">
         ${renderTitle(card.title, theme, 20)}
-        <div class="grid grid-cols-2 gap-[8px]">
+        <div class="standouts-grid grid grid-cols-2 gap-[8px]">
           ${tilesHtml}
         </div>
       </div>

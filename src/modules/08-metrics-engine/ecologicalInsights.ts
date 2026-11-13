@@ -79,30 +79,26 @@ function buildMetricResult(
 }
 
 /**
- * Ranks species candidates by annual checklists descending, then total recorded
- * individuals descending, with deterministic alphabetical tie-breaking.
+ * Standout tie-breaking comparator:
+ * 1. Number of observations descending (checklistsCount desc: more observations wins).
+ * 2. Scientific name in alphabetical order ascending (deterministic tie-breaker: 'A...' wins over 'Z...').
  */
-function compareStandoutFrequency(
+function compareStandoutTieBreaker(
   a: Pick<
     EcologicalSpeciesItem,
-    'checklistsCount' | 'quantifiedIndividualsSum' | 'commonName' | 'speciesBinomial'
+    'checklistsCount' | 'resolvedScientificName' | 'speciesBinomial'
   >,
   b: Pick<
     EcologicalSpeciesItem,
-    'checklistsCount' | 'quantifiedIndividualsSum' | 'commonName' | 'speciesBinomial'
+    'checklistsCount' | 'resolvedScientificName' | 'speciesBinomial'
   >
 ): number {
   if (b.checklistsCount !== a.checklistsCount) {
     return b.checklistsCount - a.checklistsCount;
   }
-  if (b.quantifiedIndividualsSum !== a.quantifiedIndividualsSum) {
-    return b.quantifiedIndividualsSum - a.quantifiedIndividualsSum;
-  }
-  const commonDiff = a.commonName.localeCompare(b.commonName);
-  if (commonDiff !== 0) {
-    return commonDiff;
-  }
-  return a.speciesBinomial.localeCompare(b.speciesBinomial);
+  const sciA = a.resolvedScientificName || a.speciesBinomial;
+  const sciB = b.resolvedScientificName || b.speciesBinomial;
+  return sciA.localeCompare(sciB);
 }
 
 function toEcologicalSpeciesItem(ctx: ResolvedSpeciesContext): EcologicalSpeciesItem {
@@ -274,9 +270,9 @@ export function evaluateEcologicalInsights(
     }
   }
 
-  // 1. Tiny Wonder (<= 10 g, all tied winners preserved)
+  // 1. Tiny Wonder (<= 10 g, single winner with tie-breaking)
   let tinyWonder: EcologicalMassExtremeValue | null = null;
-  // 2. Giant (> 1,000 g / > 1 kg, all tied winners preserved)
+  // 2. Giant (> 1,000 g / > 1 kg, single winner with tie-breaking)
   let giant: EcologicalMassExtremeValue | null = null;
 
   if (massEntries.length > 0) {
@@ -291,11 +287,12 @@ export function evaluateEcologicalInsights(
       const minTied = massEntries
         .filter((entry) => entry.massG === minMassG)
         .map(toEcologicalSpeciesItem)
-        .sort(compareStandoutFrequency);
+        .sort(compareStandoutTieBreaker);
+      const winner = minTied[0]!;
       tinyWonder = {
         massG: minMassG,
-        species: minTied,
-        hasInferredData: minTied.some((item) => item.isInferred)
+        species: [winner],
+        hasInferredData: winner.isInferred
       };
     }
 
@@ -303,19 +300,20 @@ export function evaluateEcologicalInsights(
       const maxTied = massEntries
         .filter((entry) => entry.massG === maxMassG)
         .map(toEcologicalSpeciesItem)
-        .sort(compareStandoutFrequency);
+        .sort(compareStandoutTieBreaker);
+      const winner = maxTied[0]!;
       giant = {
         massG: maxMassG,
-        species: maxTied,
-        hasInferredData: maxTied.some((item) => item.isInferred)
+        species: [winner],
+        hasInferredData: winner.isInferred
       };
     }
   }
 
-  // 3. Traveler (migratory | partially migratory -> single protagonist by checklists desc, individuals desc)
+  // 3. Traveler (migratory | partially migratory -> single protagonist by checklists desc, scientific name asc)
   let traveler: EcologicalTravelerValue | null = null;
   if (travelerEntries.length > 0) {
-    const sortedTravelers = [...travelerEntries].sort(compareStandoutFrequency);
+    const sortedTravelers = [...travelerEntries].sort(compareStandoutTieBreaker);
     const lead = sortedTravelers[0]!;
     traveler = {
       featuredSpecies: {
@@ -326,10 +324,10 @@ export function evaluateEcologicalInsights(
     };
   }
 
-  // 4. Predator (strict Carnivore + Vertivore -> single protagonist by checklists desc, individuals desc)
+  // 4. Predator (strict Carnivore + Vertivore -> single protagonist by checklists desc, scientific name asc)
   let predator: EcologicalPredatorValue | null = null;
   if (predatorEntries.length > 0) {
-    const sortedPredators = [...predatorEntries].sort(compareStandoutFrequency);
+    const sortedPredators = [...predatorEntries].sort(compareStandoutTieBreaker);
     const lead = sortedPredators[0]!;
     predator = {
       featuredSpecies: toEcologicalSpeciesItem(lead),
@@ -337,7 +335,7 @@ export function evaluateEcologicalInsights(
     };
   }
 
-  // 5. Conservation Watch (CR > EN > VU > NT, then checklists desc, then individuals desc -> single protagonist)
+  // 5. Conservation Watch (CR > EN > VU > NT, then checklists desc, then scientific name asc -> single protagonist)
   let conservationWatch: EcologicalConservationWatchValue | null = null;
   if (conservationEntries.length > 0) {
     const sortedConservation = [...conservationEntries].sort((a, b) => {
@@ -347,7 +345,7 @@ export function evaluateEcologicalInsights(
       if (rankDiff !== 0) {
         return rankDiff;
       }
-      return compareStandoutFrequency(a, b);
+      return compareStandoutTieBreaker(a, b);
     });
     const lead = sortedConservation[0]!;
     conservationWatch = {

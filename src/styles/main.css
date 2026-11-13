@@ -341,6 +341,40 @@ select:focus-visible {
   bottom: max(5px, calc(53px * var(--canonical-card-scale, 1) - 22px));
 }
 
+/* Card 9 (The Standouts) — Desktop viewport safe-zone vertical distribution */
+@media (min-width: 640px) {
+  .story-player-viewport [data-story-card-id="ecological_insights"] .standouts-grid-container {
+    gap: 8px;
+  }
+
+  .story-player-viewport [data-story-card-id="ecological_insights"] .standouts-grid {
+    gap: 6px;
+  }
+
+  .story-player-viewport [data-story-card-id="ecological_insights"] .standout-cell {
+    padding-top: 7px;
+    padding-bottom: 7px;
+    gap: 3px;
+  }
+
+  .story-player-viewport [data-story-card-id="ecological_insights"] .standout-sticker-slot {
+    width: 70px;
+    height: 70px;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .story-player-viewport [data-story-card-id="ecological_insights"] .standout-sticker-slot.is-tied-slot {
+    width: auto;
+    height: 52px;
+  }
+
+  .story-player-viewport [data-story-card-id="ecological_insights"] .standout-sticker-slot.is-tied-slot > div {
+    width: 52px;
+    height: 52px;
+  }
+}
+
 .story-interactive-stage {
   touch-action: pan-y;
 }

@@ -290,7 +290,7 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
     ).toBe('5.8 kg');
   });
 
-  it('preserves all ties in Tiny Wonder and Giant including multiple tied stickers', () => {
+  it('selects exactly one winner in Tiny Wonder and Giant breaking ties by checklists desc then scientific name asc', () => {
     const catalog = makeCatalog([
       { s: 'Discosura conversii', tc: 'same', e: 'grntho1', m: 3 },
       { s: 'Loddigesia mirabilis', tc: 'same', e: 'marspa1', m: 3 },
@@ -308,13 +308,14 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
       catalog
     );
 
+    // Green Thorntail (Discosura conversii) ties on mass (3g) and checklists (1) with Marvelous Spatuletail (Loddigesia mirabilis);
+    // Alphabetical scientific name breaks the tie: Discosura < Loddigesia -> Green Thorntail wins alone.
     expect(res.value?.tinyWonder?.species.map((s) => s.commonName)).toEqual([
-      'Green Thorntail',
-      'Marvelous Spatuletail'
+      'Green Thorntail'
     ]);
+    // Bald Eagle (4 checklists) beats Golden Eagle (2 checklists) on mass tie (4200g).
     expect(res.value?.giant?.species.map((s) => s.commonName)).toEqual([
-      'Bald Eagle',
-      'Golden Eagle'
+      'Bald Eagle'
     ]);
 
     const dataset = processCsvDataset(
@@ -330,20 +331,20 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
     const tinyStandout = card.ecologicalStandouts?.find(
       (s) => s.categoryId === 'tiny_wonder'
     )!;
-    expect(tinyStandout.isTied).toBe(true);
-    expect(tinyStandout.species).toHaveLength(2);
+    expect(tinyStandout.isTied).toBe(false);
+    expect(tinyStandout.species).toHaveLength(1);
     expect(tinyStandout.species.every((sp) => Boolean(sp.sticker?.imageUrl))).toBe(
       true
     );
 
     const html = renderStoryCardBody(card);
     expect(html).toContain('Green Thorntail');
-    expect(html).toContain('Marvelous Spatuletail');
+    expect(html).not.toContain('Marvelous Spatuletail');
     expect(html).toContain('3 g');
     expect(html).toContain('4.2 kg');
   });
 
-  it('selects Traveler and Predator by checklists desc then individuals desc, and removes aggregate counts/percentages', () => {
+  it('selects Traveler and Predator by checklists desc then scientific name asc, and removes aggregate counts/percentages', () => {
     const catalog = makeCatalog([
       { s: 'Ardea alba', tc: 'same', e: 'greegr', g: 'partially migratory', c: 'LC' },
       { s: 'Calidris bairdii', tc: 'same', e: 'baisan', g: 'migratory', c: 'LC' },
@@ -354,15 +355,15 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
       { s: 'Furnarius rufus', tc: 'same', e: 'rufhor2', g: 'sedentary', tl: 'Carnivore', tn: 'Invertivore', c: 'LC' }
     ]);
 
-    // Checklist tie on Traveler (5 vs 5) broken by quantifiedIndividualsSum (12 > 4);
-    // Checklist tie on Predator (3 vs 3) broken by quantifiedIndividualsSum (8 > 2);
+    // Killdeer (6 checklists) beats Baird's Sandpiper (5 checklists);
+    // Gray-lined Hawk (4 checklists) beats Peregrine Falcon (3 checklists);
     // Aquatic predator and Invertivore excluded from Predator.
     const res = evaluateEcologicalInsights(
       makeSpeciesMap([
         ['Calidris bairdii', "Baird's Sandpiper", 5, 4],
-        ['Charadrius vociferus', 'Killdeer', 5, 12],
+        ['Charadrius vociferus', 'Killdeer', 6, 12],
         ['Ardea alba', 'Great Egret', 2, 2],
-        ['Buteo nitidus', 'Gray-lined Hawk', 3, 8],
+        ['Buteo nitidus', 'Gray-lined Hawk', 4, 8],
         ['Falco peregrinus', 'Peregrine Falcon', 3, 2],
         ['Phalacrocorax carbo', 'Great Cormorant', 9, 40],
         ['Furnarius rufus', 'Rufous Hornero', 20, 30]
@@ -736,5 +737,104 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
 
     const stickerMatches = html.match(/w-\[84px\]\s+h-\[84px\]/g) ?? [];
     expect(stickerMatches).toHaveLength(4);
+  });
+
+  it('enforces single-species selection across all 4 categories breaking ties deterministically', () => {
+    const catalog = makeCatalog([
+      // Tiny wonder candidates (mass <= 10g)
+      { s: 'Chaetocercus heliodor', tc: 'same', e: 'gorwoo2', m: 2.0 },
+      { s: 'Mellisuga minima', tc: 'same', e: 'verhum1', m: 2.0 },
+      { s: 'Selasphorus rufus', tc: 'same', e: 'rufhum', m: 2.0 },
+
+      // Giant candidates (mass > 1000g)
+      { s: 'Cygnus buccinator', tc: 'same', e: 'truswa', m: 11000 },
+      { s: 'Pelecanus erythrorhynchos', tc: 'same', e: 'amwpel', m: 11000 },
+      { s: 'Grus americana', tc: 'same', e: 'whocra', m: 11000 },
+
+      // Traveler candidates (migratory / partially migratory)
+      { s: 'Calidris bairdii', tc: 'same', e: 'baisan', g: 'migratory', c: 'LC' },
+      { s: 'Charadrius vociferus', tc: 'same', e: 'killde', g: 'migratory', c: 'LC' },
+      { s: 'Tringa flavipes', tc: 'same', e: 'lesyel', g: 'migratory', c: 'LC' },
+
+      // Conservation Watch candidates (threatened categories)
+      { s: 'Brachyramphus marmoratus', tc: 'same', e: 'marmur', c: 'EN' },
+      { s: 'Grus japonensis', tc: 'same', e: 'redcra1', c: 'EN' },
+      { s: 'Falco cherrug', tc: 'same', e: 'sakfal1', c: 'EN' }
+    ]);
+
+    // Test Case A: Two-species tie in principal criterion broken by checklists count
+    const resTwoSpecies = evaluateEcologicalInsights(
+      makeSpeciesMap([
+        ['Chaetocercus heliodor', 'Gorgeted Woodstar', 3, 3],
+        ['Mellisuga minima', 'Vervain Hummingbird', 8, 8],
+        ['Cygnus buccinator', 'Trumpeter Swan', 2, 2],
+        ['Pelecanus erythrorhynchos', 'American White Pelican', 5, 5],
+        ['Calidris bairdii', "Baird's Sandpiper", 3, 3],
+        ['Charadrius vociferus', 'Killdeer', 7, 7],
+        ['Brachyramphus marmoratus', 'Marbled Murrelet', 2, 2],
+        ['Grus japonensis', 'Red-crowned Crane', 6, 6]
+      ]),
+      catalog
+    );
+
+    // Vervain Hummingbird (8 obs > 3 obs) wins Tiny Wonder alone
+    expect(resTwoSpecies.value?.tinyWonder?.species).toHaveLength(1);
+    expect(resTwoSpecies.value?.tinyWonder?.species[0]?.commonName).toBe('Vervain Hummingbird');
+
+    // American White Pelican (5 obs > 2 obs) wins Giant alone
+    expect(resTwoSpecies.value?.giant?.species).toHaveLength(1);
+    expect(resTwoSpecies.value?.giant?.species[0]?.commonName).toBe('American White Pelican');
+
+    // Killdeer (7 obs > 3 obs) wins Traveler alone
+    expect(resTwoSpecies.value?.traveler?.featuredSpecies.commonName).toBe('Killdeer');
+
+    // Red-crowned Crane (6 obs > 2 obs) wins Conservation Watch alone
+    expect(resTwoSpecies.value?.conservationWatch?.featuredSpecies.commonName).toBe('Red-crowned Crane');
+
+    // Test Case B: Three-species tie in principal criterion broken by checklists count
+    const resThreeSpecies = evaluateEcologicalInsights(
+      makeSpeciesMap([
+        ['Chaetocercus heliodor', 'Gorgeted Woodstar', 2, 2],
+        ['Mellisuga minima', 'Vervain Hummingbird', 4, 4],
+        ['Selasphorus rufus', 'Rufous Hummingbird', 9, 9],
+        ['Cygnus buccinator', 'Trumpeter Swan', 1, 1],
+        ['Pelecanus erythrorhynchos', 'American White Pelican', 8, 8],
+        ['Grus americana', 'Whooping Crane', 3, 3]
+      ]),
+      catalog
+    );
+    expect(resThreeSpecies.value?.tinyWonder?.species).toHaveLength(1);
+    expect(resThreeSpecies.value?.tinyWonder?.species[0]?.commonName).toBe('Rufous Hummingbird');
+    expect(resThreeSpecies.value?.giant?.species).toHaveLength(1);
+    expect(resThreeSpecies.value?.giant?.species[0]?.commonName).toBe('American White Pelican');
+
+    // Test Case C: Tie in BOTH principal criterion AND number of observations -> broken alphabetically by scientific name
+    const resTiedBoth = evaluateEcologicalInsights(
+      makeSpeciesMap([
+        ['Mellisuga minima', 'Vervain Hummingbird', 5, 5],
+        ['Chaetocercus heliodor', 'Gorgeted Woodstar', 5, 5],
+        ['Grus americana', 'Whooping Crane', 4, 4],
+        ['Cygnus buccinator', 'Trumpeter Swan', 4, 4],
+        ['Charadrius vociferus', 'Killdeer', 6, 6],
+        ['Calidris bairdii', "Baird's Sandpiper", 6, 6],
+        ['Grus japonensis', 'Red-crowned Crane', 3, 3],
+        ['Brachyramphus marmoratus', 'Marbled Murrelet', 3, 3]
+      ]),
+      catalog
+    );
+
+    // Chaetocercus heliodor < Mellisuga minima
+    expect(resTiedBoth.value?.tinyWonder?.species).toHaveLength(1);
+    expect(resTiedBoth.value?.tinyWonder?.species[0]?.resolvedScientificName).toBe('Chaetocercus heliodor');
+
+    // Cygnus buccinator < Grus americana
+    expect(resTiedBoth.value?.giant?.species).toHaveLength(1);
+    expect(resTiedBoth.value?.giant?.species[0]?.resolvedScientificName).toBe('Cygnus buccinator');
+
+    // Calidris bairdii < Charadrius vociferus
+    expect(resTiedBoth.value?.traveler?.featuredSpecies.resolvedScientificName).toBe('Calidris bairdii');
+
+    // Brachyramphus marmoratus < Grus japonensis
+    expect(resTiedBoth.value?.conservationWatch?.featuredSpecies.resolvedScientificName).toBe('Brachyramphus marmoratus');
   });
 });
