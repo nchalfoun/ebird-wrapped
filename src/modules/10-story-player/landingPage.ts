@@ -16,6 +16,12 @@ import {
   type SupportedLocale
 } from '../../i18n';
 import {
+  getActiveTheme,
+  resolveAssetUrl,
+  type SceneConfig,
+  type ThemeId
+} from '../../themes';
+import {
   bindGlobalFooterLinks,
   renderGlobalFooter,
   type InfoPageId
@@ -27,19 +33,63 @@ export interface LandingPageOptions {
   hasActiveSession?: boolean;
   activeSessionYear?: number | null;
   locale?: SupportedLocale;
+  themeId?: ThemeId | string;
   onFileSelected: (file: File) => void;
   onResumeSession?: () => void;
   onNavigateInfoPage?: (page: InfoPageId) => void;
   onOpenAnalyticsPreferences?: () => void;
 }
 
-function getLandingAssetUrl(filename: string): string {
-  const base =
-    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
-      ? import.meta.env.BASE_URL
-      : './';
-  const cleanBase = base.endsWith('/') ? base : `${base}/`;
-  return `${cleanBase}assets/landing/${filename}`;
+function renderSceneHtml(
+  scene: SceneConfig,
+  defaultAlt: string
+): string {
+  if (scene.mode === 'strip') {
+    return `
+      <picture class="block w-full">
+        <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.desktopWideSrc))}" />
+        <img
+          src="${escapeHtml(resolveAssetUrl(scene.mobileSrc))}"
+          alt="${escapeHtml(scene.alt ?? defaultAlt)}"
+          class="block w-full h-auto"
+          loading="eager"
+          decoding="async"
+        />
+      </picture>
+    `;
+  }
+
+  const backdropHtml = scene.backdrop
+    ? `
+      <picture class="block w-full">
+        <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.backdrop.desktopWideSrc))}" />
+        <img
+          src="${escapeHtml(resolveAssetUrl(scene.backdrop.mobileSrc))}"
+          alt="${escapeHtml(scene.backdrop.alt ?? defaultAlt)}"
+          class="block w-full h-auto"
+          loading="eager"
+          decoding="async"
+        />
+      </picture>
+    `
+    : '';
+
+  const elementsHtml = scene.elements
+    .map(
+      (element) => `
+        <img
+          id="${escapeHtml(element.id)}"
+          src="${escapeHtml(resolveAssetUrl(element.src))}"
+          alt="${escapeHtml(element.alt)}"
+          class="${escapeHtml(element.className ?? 'theme-bird')}"
+          loading="eager"
+          decoding="async"
+        />
+      `
+    )
+    .join('');
+
+  return `${backdropHtml}${elementsHtml}`;
 }
 
 export function renderLandingPage(
@@ -52,33 +102,40 @@ export function renderLandingPage(
     hasActiveSession = false,
     activeSessionYear = null,
     locale,
+    themeId,
     onFileSelected,
     onResumeSession,
     onNavigateInfoPage,
     onOpenAnalyticsPreferences
   } = options;
 
+  const theme = getActiveTheme(themeId);
+
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.setAttribute('data-theme', theme.id);
+    document.body.setAttribute('data-theme', theme.id);
+  }
+  const isOriginalTheme =
+    theme.id === 'original' &&
+    theme.sky.mode === 'strip' &&
+    theme.ground.mode === 'strip';
+
   const messages = getMessages(locale).landing;
-  const skyMobileUrl = getLandingAssetUrl('landing-sky.png');
-  const skyWideUrl = getLandingAssetUrl('landing-sky-wide.png');
-  const groundMobileUrl = getLandingAssetUrl('landing-ground.png');
-  const groundWideUrl = getLandingAssetUrl('landing-ground-wide.png');
+  const skyMobileUrl = isOriginalTheme
+    ? resolveAssetUrl(theme.sky.mobileSrc)
+    : '';
+  const skyWideUrl = isOriginalTheme
+    ? resolveAssetUrl(theme.sky.desktopWideSrc)
+    : '';
+  const groundMobileUrl = isOriginalTheme
+    ? resolveAssetUrl(theme.ground.mobileSrc)
+    : '';
+  const groundWideUrl = isOriginalTheme
+    ? resolveAssetUrl(theme.ground.desktopWideSrc)
+    : '';
 
-  const resumeLabelHtml = activeSessionYear
-    ? formatHtmlTemplate(messages.resumeSessionWithYearTemplate, {
-        year: escapeHtml(String(activeSessionYear))
-      })
-    : escapeHtml(messages.resumeSessionTemplate);
-
-  container.innerHTML = `
-    <div
-      id="landing-container"
-      class="w-full overflow-x-hidden flex flex-col bg-[#FDF5E8] text-[#202B27] select-none"
-      aria-label="${escapeHtml(messages.pageAriaLabel)}"
-    >
-      <main class="landing-shell relative min-h-dvh w-full flex flex-col justify-between">
-      <!-- Upper Scene: Sky, Clouds, Flying Birds & Tropical Foliage -->
-      <header class="landing-sky relative w-full shrink-0 z-0 pointer-events-none select-none overflow-hidden">
+  const skySceneHtml = isOriginalTheme
+    ? `
         <picture class="block w-full">
           <source media="(min-width: 1024px)" srcset="${escapeHtml(skyWideUrl)}" />
           <img
@@ -89,6 +146,41 @@ export function renderLandingPage(
             decoding="async"
           />
         </picture>
+      `
+    : renderSceneHtml(theme.sky, messages.skyAlt);
+
+  const groundSceneHtml = isOriginalTheme
+    ? `
+        <picture class="block w-full">
+          <source media="(min-width: 1024px)" srcset="${escapeHtml(groundWideUrl)}" />
+          <img
+            src="${escapeHtml(groundMobileUrl)}"
+            alt="${escapeHtml(messages.groundAlt)}"
+            class="block w-full h-auto"
+            loading="eager"
+            decoding="async"
+          />
+        </picture>
+      `
+    : renderSceneHtml(theme.ground, messages.groundAlt);
+
+  const resumeLabelHtml = activeSessionYear
+    ? formatHtmlTemplate(messages.resumeSessionWithYearTemplate, {
+        year: escapeHtml(String(activeSessionYear))
+      })
+    : escapeHtml(messages.resumeSessionTemplate);
+
+  container.innerHTML = `
+    <div
+      id="landing-container"
+      data-theme="${escapeHtml(theme.id)}"
+      class="w-full overflow-x-hidden flex flex-col bg-[#FDF5E8] text-[#202B27] select-none"
+      aria-label="${escapeHtml(messages.pageAriaLabel)}"
+    >
+      <main class="landing-shell relative min-h-dvh w-full flex flex-col justify-between">
+      <!-- Upper Scene: Sky, Clouds, Flying Birds & Tropical Foliage -->
+      <header class="landing-sky relative w-full shrink-0 z-0 pointer-events-none select-none overflow-hidden ${escapeHtml(theme.sky.containerClassName ?? '')}">
+        ${skySceneHtml}
       </header>
 
       <!-- Central Content Area -->
@@ -203,17 +295,8 @@ export function renderLandingPage(
       </section>
 
       <!-- Lower Scene: Clean Ground Illustration (Walking Bird, Hummingbird, Flora) -->
-      <div class="landing-ground relative w-full shrink-0 z-0 pointer-events-none select-none overflow-hidden">
-        <picture class="block w-full">
-          <source media="(min-width: 1024px)" srcset="${escapeHtml(groundWideUrl)}" />
-          <img
-            src="${escapeHtml(groundMobileUrl)}"
-            alt="${escapeHtml(messages.groundAlt)}"
-            class="block w-full h-auto"
-            loading="eager"
-            decoding="async"
-          />
-        </picture>
+      <div class="landing-ground relative w-full shrink-0 z-0 pointer-events-none select-none overflow-hidden ${escapeHtml(theme.ground.containerClassName ?? '')}">
+        ${groundSceneHtml}
       </div>
       </main>
     </div>

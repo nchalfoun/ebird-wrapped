@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import {
+  getActiveTheme,
+  originalTheme,
+  personalCollectionTheme,
+  resolveAssetUrl,
+  THEME_REGISTRY
+} from '../../src/themes';
+import { renderLandingPage } from '../../src/modules/10-story-player/landingPage';
+
+function createStubContainer(): HTMLElement {
+  return {
+    innerHTML: '',
+    querySelector: () => null,
+    querySelectorAll: () => []
+  } as unknown as HTMLElement;
+}
+
+describe('Theme Architecture & Registry', () => {
+  it('registers both original and personal-collection themes', () => {
+    expect(THEME_REGISTRY['original']).toBe(originalTheme);
+    expect(THEME_REGISTRY['personal-collection']).toBe(personalCollectionTheme);
+    expect(THEME_REGISTRY['original']?.id).toBe('original');
+    expect(THEME_REGISTRY['personal-collection']?.id).toBe('personal-collection');
+  });
+
+  it('resolves original theme as the default active theme', () => {
+    const active = getActiveTheme();
+    expect(active.id).toBe('original');
+    expect(active.sky.mode).toBe('strip');
+    expect(active.ground.mode).toBe('strip');
+  });
+
+  it('safely falls back to original theme for unknown theme identifiers', () => {
+    const active = getActiveTheme('non-existent-theme-xyz');
+    expect(active.id).toBe('original');
+    expect(active).toBe(originalTheme);
+  });
+
+  it('resolves personal-collection theme when explicitly requested with all 5 birds', () => {
+    const theme = getActiveTheme('personal-collection');
+    expect(theme.id).toBe('personal-collection');
+    expect(theme.name).toBe('Personal Collection');
+    expect(theme.sky.mode).toBe('elements');
+    expect(theme.ground.mode).toBe('elements');
+
+    if (theme.sky.mode === 'elements') {
+      const skyBirdIds = theme.sky.elements.map((el) => el.id);
+      expect(skyBirdIds).toEqual([
+        's1-andean-motmot',
+        's2-pink-headed-warbler',
+        's3-collared-aracari'
+      ]);
+    }
+
+    if (theme.ground.mode === 'elements') {
+      const groundBirdIds = theme.ground.elements.map((el) => el.id);
+      expect(groundBirdIds).toEqual([
+        'g1-roseate-spoonbill',
+        'g2-marvelous-spatuletail'
+      ]);
+    }
+  });
+
+  it('resolves asset URLs cleanly without leading slash duplication', () => {
+    const url1 = resolveAssetUrl('assets/themes/personal-collection/s1-andean-motmot.png');
+    expect(url1).toContain('assets/themes/personal-collection/s1-andean-motmot.png');
+    expect(url1).not.toContain('//assets');
+
+    const url2 = resolveAssetUrl('/assets/landing/landing-sky.png');
+    expect(url2).toContain('assets/landing/landing-sky.png');
+    expect(url2).not.toContain('//assets');
+  });
+
+  it('renders landing page with original theme preserving identical strip artwork', () => {
+    const container = createStubContainer();
+    renderLandingPage(container, {
+      isLoading: false,
+      errorMessage: null,
+      themeId: 'original',
+      onFileSelected: () => {}
+    });
+
+    const html = container.innerHTML;
+    expect(html).toContain('data-theme="original"');
+    expect(html).toContain('class="landing-sky');
+    expect(html).toContain('class="landing-ground');
+    expect(html).toContain('landing-sky.png');
+    expect(html).toContain('landing-sky-wide.png');
+    expect(html).toContain('landing-ground.png');
+    expect(html).toContain('landing-ground-wide.png');
+    expect(html).not.toContain('s1-andean-motmot');
+  });
+
+  it('renders landing page with personal-collection theme featuring all 5 bird elements', () => {
+    const container = createStubContainer();
+    renderLandingPage(container, {
+      isLoading: false,
+      errorMessage: null,
+      themeId: 'personal-collection',
+      onFileSelected: () => {}
+    });
+
+    const html = container.innerHTML;
+    expect(html).toContain('data-theme="personal-collection"');
+    expect(html).toContain('landing-sky-elements');
+    expect(html).toContain('landing-ground-elements');
+
+    // Upper scene birds (S1, S2, S3)
+    expect(html).toContain('id="s1-andean-motmot"');
+    expect(html).toContain('bird-s1');
+    expect(html).toContain('Andean Motmot illustration');
+
+    expect(html).toContain('id="s2-pink-headed-warbler"');
+    expect(html).toContain('bird-s2');
+    expect(html).toContain('Pink-headed Warbler illustration');
+
+    expect(html).toContain('id="s3-collared-aracari"');
+    expect(html).toContain('bird-s3');
+    expect(html).toContain('Collared Aracari illustration');
+
+    // Lower scene birds (G1, G2)
+    expect(html).toContain('id="g1-roseate-spoonbill"');
+    expect(html).toContain('bird-g1');
+    expect(html).toContain('Roseate Spoonbill illustration');
+
+    expect(html).toContain('id="g2-marvelous-spatuletail"');
+    expect(html).toContain('bird-g2');
+    expect(html).toContain('Marvelous Spatuletail illustration');
+
+    // Core functionality and interactive markup intact
+    expect(html).toContain('id="create-wrapped-cta"');
+    expect(html).toContain('id="ebird-file-input"');
+    expect(html).toContain('id="landing-supporting-block"');
+  });
+});

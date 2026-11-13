@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./themes/personal-collection.css";
 
 :root {
   --color-forest: #174B3A;

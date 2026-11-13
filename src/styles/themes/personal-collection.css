@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Personal Collection Theme — Cream Surface & Seam Integration
+   ==========================================================================
+   Ensure html, body, and backdrop containers use the exact cream artwork color
+   (#FDF5E8) so any small gaps or subpixel rendering differences between the
+   two background images blend seamlessly into the page.
+   Scoped strictly to Personal Collection; original theme remains unchanged.
+   ========================================================================== */
+
+html:has([data-theme="personal-collection"]),
+body:has([data-theme="personal-collection"]),
+html[data-theme="personal-collection"],
+body[data-theme="personal-collection"] {
+  background-color: #FDF5E8 !important;
+}
+
+[data-theme="personal-collection"] .landing-sky,
+[data-theme="personal-collection"] .landing-ground {
+  background-color: #FDF5E8 !important;
+}
+
+/* ==========================================================================
+   Personal Collection Theme — Bird Positioning & Dimensions
+   ==========================================================================
+   All bird positions and dimensions are parameterized via CSS variables for
+   rapid visual refinement.
+   Natural proportions and transparency are preserved with zero artificial
+   filters or drop shadows.
+   ========================================================================== */
+
+[data-theme="personal-collection"] {
+  /* S1: Andean Motmot (+10% size: 78->86px, 21.5->23.65vw, 100->110px; moved 20px toward center: left calc(7% + 20px); moved 20px down: top calc(36% + 20px)) */
+  --s1-top: calc(36% + 20px);
+  --s1-left: calc(7% + 20px);
+  --s1-right: auto;
+  --s1-bottom: auto;
+  --s1-width: clamp(86px, 23.65vw, 110px);
+  --s1-transform: none;
+
+  /* S2: Pink-headed Warbler (no changes) */
+  --s2-top: 15%;
+  --s2-left: 50%;
+  --s2-right: auto;
+  --s2-bottom: auto;
+  --s2-width: clamp(48px, 13vw, 62px);
+  --s2-transform: translateX(-50%);
+
+  /* S3: Collared Aracari (+20% size; moved 20px toward center: right calc(6% + 20px); moved 10px down: top calc(13% + 10px)) */
+  --s3-top: calc(13% + 10px);
+  --s3-left: auto;
+  --s3-right: calc(6% + 20px);
+  --s3-bottom: auto;
+  --s3-width: clamp(103px, 27.6vw, 130px);
+  --s3-transform: none;
+
+  /* G1: Roseate Spoonbill (+20% size: 105->126px, 28->33.6vw, 132->158px; position unchanged) */
+  --g1-top: auto;
+  --g1-left: 6%;
+  --g1-right: auto;
+  --g1-bottom: 6%;
+  --g1-width: clamp(126px, 33.6vw, 158px);
+  --g1-transform: none;
+
+  /* G2: Marvelous Spatuletail (size unchanged; moved 30px toward center: right calc(8% + 30px); moved 15px up: bottom calc(35% + 15px)) */
+  --g2-top: auto;
+  --g2-left: auto;
+  --g2-right: calc(8% + 30px);
+  --g2-bottom: calc(35% + 15px);
+  --g2-width: clamp(70px, 19vw, 90px);
+  --g2-transform: none;
+}
+
+@media (min-width: 768px) {
+  [data-theme="personal-collection"] {
+    /* S1: Andean Motmot (+10% size: 126->139px, 17.6->19.36vw, 176->194px; moved additional 20px toward left edge: left calc(18% - 20px); moved 20px down: top calc(15% + 70px)) */
+    --s1-top: calc(15% + 70px);
+    --s1-left: calc(18% - 20px);
+    --s1-width: clamp(139px, 19.36vw, 194px);
+
+    /* S2: Pink-headed Warbler (-15% size: 95->81px, 13->11.05vw, 135->115px; moved additional 10px toward left edge: left calc(50% - 20px)) */
+    --s2-top: 14%;
+    --s2-left: calc(50% - 20px);
+    --s2-width: clamp(81px, 11.05vw, 115px);
+
+    /* S3: Collared Aracari (+20% size: 150->180px, 20.4->24.48vw, 210->252px; moved toward center matching mobile hierarchy; moved 10px down: top calc(13% + 10px)) */
+    --s3-top: calc(13% + 10px);
+    --s3-right: 16.5%;
+    --s3-width: clamp(180px, 24.48vw, 252px);
+
+    /* G1: Roseate Spoonbill (increased size by 20%: 168->202px, 22.8->27.36vw, 240->288px; position unchanged) */
+    --g1-left: 6%;
+    --g1-bottom: 6%;
+    --g1-width: clamp(202px, 27.36vw, 288px);
+
+    /* G2: Marvelous Spatuletail (size unchanged; right calc(9% + 30px); moved additional 20px up: bottom calc(22% + 65px)) */
+    --g2-right: calc(9% + 30px);
+    --g2-bottom: calc(22% + 65px);
+    --g2-width: clamp(115px, 15vw, 160px);
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-theme="personal-collection"] {
+    /* S1: Andean Motmot (+10% size; moved downward by at least 30px from previous desktop position) */
+    --s1-top: calc(16% + 66px);
+    --s1-left: 19%;
+    --s1-width: clamp(143px, 11vw, 198px);
+
+    /* S2: Pink-headed Warbler (-15% size: 110px -> 94px, 8vw -> 6.8vw, 145px -> 123px; centered on desktop) */
+    --s2-top: 16%;
+    --s2-left: 50%;
+    --s2-width: clamp(94px, 6.8vw, 123px);
+
+    /* S3: Collared Aracari (+20% size; moved an additional ~20px toward center: right calc(19% + 30px)) */
+    --s3-top: 14%;
+    --s3-right: calc(19% + 30px);
+    --s3-width: clamp(174px, 13.2vw, 246px);
+
+    /* G1: Roseate Spoonbill (+20% size on desktop: 165px -> 198px, 12vw -> 14.4vw, 235px -> 282px) */
+    --g1-left: 6%;
+    --g1-bottom: 7%;
+    --g1-width: clamp(198px, 14.4vw, 282px);
+
+    /* G2: Marvelous Spatuletail (size unchanged; moved upward by additional +25px, total +50px) */
+    --g2-right: 10%;
+    --g2-bottom: calc(26% + 50px);
+    --g2-width: clamp(135px, 9.5vw, 185px);
+  }
+}
+
+/* Ensure backdrop pictures retain natural fluid block layout */
+[data-theme="personal-collection"] .landing-sky {
+  overflow: visible;
+}
+
+[data-theme="personal-collection"] .landing-sky picture,
+[data-theme="personal-collection"] .landing-ground picture {
+  display: block;
+  width: 100%;
+}
+
+/* Aspect ratios for Personal Collection backdrops */
+[data-theme="personal-collection"] .landing-sky img {
+  aspect-ratio: 1050 / 365;
+}
+
+[data-theme="personal-collection"] .landing-ground img {
+  aspect-ratio: 1050 / 498;
+}
+
+@media (min-width: 1024px) {
+  [data-theme="personal-collection"] .landing-sky img {
+    aspect-ratio: 2048 / 330;
+  }
+
+  [data-theme="personal-collection"] .landing-ground img {
+    aspect-ratio: 2048 / 380;
+  }
+}
+
+/* Individual Bird Illustrations — absolute overlays on top of the backdrop */
+[data-theme="personal-collection"] .theme-bird {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  object-fit: contain;
+  height: auto !important;
+  max-width: none !important;
+  z-index: 5;
+  filter: none;
+}
+
+[data-theme="personal-collection"] .bird-s1 {
+  aspect-ratio: 1338 / 1175 !important;
+  top: var(--s1-top);
+  left: var(--s1-left);
+  right: var(--s1-right);
+  bottom: var(--s1-bottom);
+  width: var(--s1-width);
+  transform: var(--s1-transform);
+}
+
+[data-theme="personal-collection"] .bird-s2 {
+  aspect-ratio: 1443 / 1083 !important;
+  top: var(--s2-top);
+  left: var(--s2-left);
+  right: var(--s2-right);
+  bottom: var(--s2-bottom);
+  width: var(--s2-width);
+  transform: var(--s2-transform);
+}
+
+[data-theme="personal-collection"] .bird-s3 {
+  aspect-ratio: 1374 / 1024 !important;
+  top: var(--s3-top);
+  left: var(--s3-left);
+  right: var(--s3-right);
+  bottom: var(--s3-bottom);
+  width: var(--s3-width);
+  transform: var(--s3-transform);
+}
+
+[data-theme="personal-collection"] .bird-g1 {
+  aspect-ratio: 1367 / 1148 !important;
+  top: var(--g1-top);
+  left: var(--g1-left);
+  right: var(--g1-right);
+  bottom: var(--g1-bottom);
+  width: var(--g1-width);
+  transform: var(--g1-transform);
+}
+
+[data-theme="personal-collection"] .bird-g2 {
+  aspect-ratio: 1322 / 1107 !important;
+  top: var(--g2-top);
+  left: var(--g2-left);
+  right: var(--g2-right);
+  bottom: var(--g2-bottom);
+  width: var(--g2-width);
+  transform: var(--g2-transform);
+}

@@ -855,6 +855,10 @@ export function mountWrappedApp(
 
     document.body.classList.remove('landing-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
     document.body.classList.add('story-mode');
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.removeAttribute('data-theme');
+      document.body.removeAttribute('data-theme');
+    }
 
     const deck = state.deck;
     const activeCard = deck.cards[state.currentCardIndex] ?? deck.cards[0]!;

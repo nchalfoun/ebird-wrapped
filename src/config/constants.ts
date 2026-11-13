@@ -2,6 +2,7 @@ export const APP_CONFIG = {
   appName: 'eBird Wrapped',
   websiteUrl: 'noeliachalfoun.com/ebirdwrapped',
   author: 'Noelia Chalfoun',
+  activeThemeId: 'original',
   disclaimer:
     'eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.',
   privacyGuarantee:
