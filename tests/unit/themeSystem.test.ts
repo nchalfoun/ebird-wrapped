@@ -37,6 +37,33 @@ describe('Theme Architecture & Registry', () => {
     expect(active).toBe(originalTheme);
   });
 
+  it('resolves theme from window.location.search parameter across environments', () => {
+    const hadWindow = 'window' in globalThis;
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    try {
+      (globalThis as { window: unknown }).window = {
+        location: { search: '?theme=personal-collection' }
+      };
+      expect(getActiveTheme().id).toBe('personal-collection');
+
+      (globalThis as { window: unknown }).window = {
+        location: { search: '?theme=unknown-theme' }
+      };
+      expect(getActiveTheme().id).toBe('original');
+
+      (globalThis as { window: unknown }).window = {
+        location: { search: '' }
+      };
+      expect(getActiveTheme().id).toBe('original');
+    } finally {
+      if (hadWindow) {
+        (globalThis as { window: unknown }).window = originalWindow;
+      } else {
+        delete (globalThis as { window?: unknown }).window;
+      }
+    }
+  });
+
   it('resolves personal-collection theme when explicitly requested with all 5 birds', () => {
     const theme = getActiveTheme('personal-collection');
     expect(theme.id).toBe('personal-collection');

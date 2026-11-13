@@ -125,16 +125,16 @@ Import it in `src/styles/main.css`:
 
 ---
 
-## 4. Development Preview (Safe & Isolated)
+## 4. Theme Selection via URL Parameter
 
-During local development (`npm run dev`), you can preview any registered theme instantly via URL query parameter without changing code:
+You can preview or select any registered theme via URL query parameter across environments (both in local dev and in production):
 
-- Original theme: `http://localhost:5173/?theme=original`
-- Personal Collection: `http://localhost:5173/?theme=personal-collection`
-- Custom theme: `http://localhost:5173/?theme=costa-rica`
+- Original theme: `?theme=original`
+- Personal Collection: `?theme=personal-collection`
+- Custom theme: `?theme=costa-rica`
 
 > [!NOTE]
-> The `?theme=` URL parameter is enabled **strictly in development mode** (`import.meta.env.DEV`). In production builds, this parameter is ignored to prevent unintended visual overrides.
+> When no `?theme=` parameter is present in the URL (or if an unregistered theme name is supplied), the application cleanly defaults to the `activeThemeId` configured in `src/config/constants.ts` (currently `original`).
 
 ---
 

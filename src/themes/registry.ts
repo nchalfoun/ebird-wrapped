@@ -26,9 +26,9 @@ export function resolveAssetUrl(path: string): string {
  *
  * Rules:
  * 1. If explicitThemeId is provided, look up that theme (used for programmatic testing/preview).
- * 2. If running in development mode (import.meta.env.DEV) and a `?theme=` search parameter
- *    is present on window.location, allow that theme.
- * 3. In all other cases (including all production builds), strictly use APP_CONFIG.activeThemeId.
+ * 2. If a `?theme=` search parameter is present on window.location and matches a registered theme,
+ *    use that theme across all environments (including production).
+ * 3. When no parameter is present, strictly default to APP_CONFIG.activeThemeId ('original').
  * 4. Fall back safely to originalTheme if an unknown ID is provided.
  */
 export function getActiveTheme(explicitThemeId?: ThemeId | string): ThemeConfig {
@@ -36,10 +36,7 @@ export function getActiveTheme(explicitThemeId?: ThemeId | string): ThemeConfig 
     return THEME_REGISTRY[explicitThemeId];
   }
 
-  const isDev =
-    typeof import.meta !== 'undefined' && Boolean(import.meta.env?.DEV);
-
-  if (isDev && typeof window !== 'undefined' && window.location?.search) {
+  if (typeof window !== 'undefined' && window.location?.search) {
     try {
       const params = new URLSearchParams(window.location.search);
       const queryTheme = params.get('theme');
