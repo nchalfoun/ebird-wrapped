@@ -1,3 +1,12 @@
+import {
+  formatDateRange,
+  formatMonthName,
+  formatMonthRange as formatMonthRangeI18n,
+  formatNumber as formatNumberI18n,
+  formatTemplate,
+  getMessages,
+  type SupportedLocale
+} from '../../i18n';
 import { toShareSafeMetrics } from '../08-metrics-engine/metricsEngine';
 import {
   formatFullGeographicContext,
@@ -5,6 +14,11 @@ import {
   getCountryFlagEmoji
 } from '../10-story-player/worldMapSvg';
 import { resolveBirdSticker } from '../12-sticker-resolver/stickerResolver';
+import {
+  type IFamilyNameResolver,
+  getTaxonomyResolversSync
+} from '../07-taxonomy-resolver';
+import type { SpeciesNamePreference } from '../../preferences';
 import type {
   AnnualWrappedMetrics,
   MetricStatus,
@@ -50,80 +64,72 @@ function isCalculableStatus(status: MetricStatus): boolean {
   return status === 'calculable' || status === 'calculable_with_caveats';
 }
 
-function formatNumber(n: number): string {
-  return n.toLocaleString('en-US');
+function formatNumber(n: number, locale: SupportedLocale = 'en'): string {
+  return formatNumberI18n(n, locale);
 }
 
 function formatKmOneDecimal(km: number): string {
   return `${km.toFixed(1)} km`;
 }
 
-function getFullMonthName(month: number | null): string {
+function getFullMonthName(
+  month: number | null,
+  locale: SupportedLocale = 'en'
+): string {
   if (month === null || month < 1 || month > 12) {
     return 'Unknown Month';
   }
-  return MONTH_FULL_NAMES[month - 1] ?? 'Unknown Month';
+  return formatMonthName(month, locale) || 'Unknown Month';
 }
 
 function formatTemporalContextBadge(
   context: YearTemporalContext,
-  targetYear: number
+  targetYear: number,
+  locale: SupportedLocale = 'en'
 ): string {
+  const temp = getMessages(locale).temporal;
   if (context === 'current_calendar_year_in_progress') {
-    return `${targetYear} Wrapped · Year in Progress`;
+    return formatTemplate(temp.inProgressYearBadgeTemplate, { year: targetYear });
   }
-  return `${targetYear} eBird Wrapped`;
+  return formatTemplate(temp.completedYearBadgeTemplate, { year: targetYear });
 }
 
 export function formatMonthRange(
   startMonth: number | null,
-  endMonth: number | null
+  endMonth: number | null,
+  locale: SupportedLocale = 'en'
 ): string {
-  if (startMonth === null || endMonth === null) {
-    return 'Throughout the year';
-  }
-  const s = getFullMonthName(startMonth);
-  const e = getFullMonthName(endMonth);
-  return startMonth === endMonth ? s : `${s} to ${e}`;
+  return formatMonthRangeI18n(startMonth, endMonth, locale);
 }
 
 export function formatMonthDay(
   month: number | null,
-  dayOfMonth: number | null
+  dayOfMonth: number | null,
+  locale: SupportedLocale = 'en'
 ): string {
-  if (month === null || month < 1 || month > 12) {
-    return 'During the year';
-  }
-  const monthLabel = getFullMonthName(month);
-  if (dayOfMonth === null || dayOfMonth < 1 || dayOfMonth > 31) {
-    return monthLabel;
-  }
-  return `${monthLabel} ${dayOfMonth}`;
+  return formatDateRange(month, dayOfMonth, month, dayOfMonth, locale);
 }
 
 export function formatDateRangeWithDays(
   startMonth: number | null,
   startDay: number | null,
   endMonth: number | null,
-  endDay: number | null
+  endDay: number | null,
+  locale: SupportedLocale = 'en'
 ): string {
-  if (startMonth === null || endMonth === null) {
-    return 'Throughout the year';
-  }
-  const startStr = formatMonthDay(startMonth, startDay);
-  const endStr = formatMonthDay(endMonth, endDay);
-  if (startStr === endStr) {
-    return startStr;
-  }
-  return `${startStr} – ${endStr}`;
+  return formatDateRange(startMonth, startDay, endMonth, endDay, locale);
 }
 
-export function formatMonthsList(months: readonly number[]): string {
+export function formatMonthsList(
+  months: readonly number[],
+  locale: SupportedLocale = 'en'
+): string {
   if (months.length === 0) return 'None';
-  const labels = months.map((m) => getFullMonthName(m));
+  const labels = months.map((m) => getFullMonthName(m, locale));
+  const connector = locale === 'es-419' ? ' y ' : ' & ';
   if (labels.length === 1) return labels[0]!;
-  if (labels.length === 2) return `${labels[0]} & ${labels[1]}`;
-  return `${labels.slice(0, -1).join(', ')} & ${labels[labels.length - 1]}`;
+  if (labels.length === 2) return `${labels[0]}${connector}${labels[1]}`;
+  return `${labels.slice(0, -1).join(', ')}${connector}${labels[labels.length - 1]}`;
 }
 
 function formatMinutesAsClock(minutesSinceMidnight: number): string {
@@ -133,11 +139,46 @@ function formatMinutesAsClock(minutesSinceMidnight: number): string {
   return `${hh}:${mm}`;
 }
 
-function parseFamilyDisplay(rawFamily: string): {
+function parseFamilyDisplay(
+  rawFamily: string,
+  familyResolver?: IFamilyNameResolver,
+  preference: SpeciesNamePreference = 'en',
+  locale: SupportedLocale = 'en'
+): {
   shortName: string;
   groupDescription: string;
 } {
-  const match = rawFamily.match(/^([^(]+)\(([^)]+)\)/);
+  const match = rawFamily.match(/^([^(]+)(?:\(([^)]+)\))?/);
+  const sciCandidate = match && match[1] ? match[1].trim() : rawFamily.trim();
+  const rawEnglishGroup = match && match[2] ? match[2].trim() : '';
+
+  if (familyResolver) {
+    if (preference === 'scientific') {
+      return {
+        shortName: sciCandidate,
+        groupDescription:
+          locale === 'es-419' ? 'Familia taxonómica' : 'Taxonomic Family'
+      };
+    }
+
+    const famLocale = preference === 'en' ? 'en' : preference;
+    const resolved = familyResolver.resolveFamilyName(sciCandidate, famLocale);
+
+    if (resolved && resolved.toLowerCase() !== sciCandidate.toLowerCase()) {
+      return {
+        shortName: resolved,
+        groupDescription: sciCandidate
+      };
+    }
+
+    return {
+      shortName: sciCandidate,
+      groupDescription:
+        rawEnglishGroup ||
+        (famLocale.startsWith('es') ? 'Familia taxonómica' : 'Taxonomic Family')
+    };
+  }
+
   if (match && match[1] && match[2]) {
     return {
       shortName: match[1].trim(),
@@ -154,7 +195,8 @@ function formatTiedSpeciesNames(
   tiedSpecies: readonly {
     readonly commonName: string;
     readonly speciesBinomial: string;
-  }[]
+  }[],
+  locale: SupportedLocale = 'en'
 ): {
   readonly commonNamesLine: string;
   readonly scientificNamesLine: string;
@@ -178,9 +220,13 @@ function formatTiedSpeciesNames(
   }
   const firstTwo = tiedSpecies.slice(0, 2);
   const extraCount = tiedSpecies.length - 2;
+  const tiedSuffix =
+    locale === 'es-419' ? `(+${extraCount} empatadas)` : `(+${extraCount} tied)`;
+  const moreSuffix =
+    locale === 'es-419' ? `(+${extraCount} más)` : `(+${extraCount} more)`;
   return {
-    commonNamesLine: `${firstTwo.map((s) => s.commonName).join(' · ')} (+${extraCount} tied)`,
-    scientificNamesLine: `${firstTwo.map((s) => s.speciesBinomial).join(' · ')} (+${extraCount} more)`
+    commonNamesLine: `${firstTwo.map((s) => s.commonName).join(' · ')} ${tiedSuffix}`,
+    scientificNamesLine: `${firstTwo.map((s) => s.speciesBinomial).join(' · ')} ${moreSuffix}`
   };
 }
 
@@ -206,8 +252,10 @@ interface BirdingPersonaResolution {
  * 6. The Mindful Naturalist (steady, attentive observation across the seasons)
  */
 function resolveBirdingPersona(
-  safe: ShareSafeAnnualWrappedMetrics
+  safe: ShareSafeAnnualWrappedMetrics,
+  locale?: SupportedLocale
 ): BirdingPersonaResolution {
+  const p = getMessages(locale).personalities.archetypes;
   const totalChecklists = safe.totalChecklists.value?.totalChecklists ?? 0;
   const totalSpecies =
     safe.taxonomicDiversity.value?.totalCountableSpecies ?? 0;
@@ -304,10 +352,24 @@ function resolveBirdingPersona(
       score: horizonScore,
       resolution: {
         personalityId: 'horizon_seeker',
-        personaTitle: 'The Horizon Seeker',
-        archetypeSubtitle: 'Wide-Ranging Field Explorer',
-        tagline: `${formatNumber(uniqueLocations)} birding locations across ${uniqueRegions} ${uniqueRegions === 1 ? 'region' : 'regions'} and ${uniqueCountries} ${uniqueCountries === 1 ? 'country' : 'countries'}`,
-        narrative: `Your binoculars never stayed in one place for long. Across ${safe.targetYear}, curiosity carried you from one habitat to the next, turning unfamiliar horizons into a living field guide.`,
+        personaTitle: p.horizon_seeker.title,
+        archetypeSubtitle: p.horizon_seeker.subtitle,
+        tagline: formatTemplate(p.horizon_seeker.taglineTemplate, {
+          locations: formatNumber(uniqueLocations),
+          regionsCount: uniqueRegions,
+          regionsLabel:
+            uniqueRegions === 1
+              ? p.horizon_seeker.regionSingular
+              : p.horizon_seeker.regionPlural,
+          countriesCount: uniqueCountries,
+          countriesLabel:
+            uniqueCountries === 1
+              ? p.horizon_seeker.countrySingular
+              : p.horizon_seeker.countryPlural
+        }),
+        narrative: formatTemplate(p.horizon_seeker.descriptionTemplate, {
+          year: safe.targetYear
+        }),
         motifId: 'topographic_lines'
       }
     },
@@ -315,10 +377,16 @@ function resolveBirdingPersona(
       score: pioneerScore,
       resolution: {
         personalityId: 'life_list_pioneer',
-        personaTitle: 'The Life-List Pioneer',
-        archetypeSubtitle: 'Collector of First Encounters',
-        tagline: `${formatNumber(newLifers)} brand-new lifers (${Math.round(liferSharePct)}% of your ${safe.targetYear} species)`,
-        narrative: `Discovery defined your ${safe.targetYear} season. Nearly every trail, wetland, and forest edge held the quiet thrill of meeting a species for the very first time.`,
+        personaTitle: p.life_list_pioneer.title,
+        archetypeSubtitle: p.life_list_pioneer.subtitle,
+        tagline: formatTemplate(p.life_list_pioneer.taglineTemplate, {
+          newLifers: formatNumber(newLifers),
+          liferSharePct: Math.round(liferSharePct),
+          year: safe.targetYear
+        }),
+        narrative: formatTemplate(p.life_list_pioneer.descriptionTemplate, {
+          year: safe.targetYear
+        }),
         motifId: 'footprints_sprouts'
       }
     },
@@ -326,10 +394,17 @@ function resolveBirdingPersona(
       score: guardianScore,
       resolution: {
         personalityId: 'local_guardian',
-        personaTitle: 'The Local Guardian',
-        archetypeSubtitle: 'Keeper of the Home Patch',
-        tagline: `${Math.round(topPatchSharePct)}% of your checklists logged at ${mostVisitedLoc?.locationName ?? 'your favorite patch'}`,
-        narrative: `You know the subtle seasonal shifts of home ground better than anyone. Returning again and again in ${safe.targetYear} revealed how deeply one place can come alive across the year.`,
+        personaTitle: p.local_guardian.title,
+        archetypeSubtitle: p.local_guardian.subtitle,
+        tagline: formatTemplate(p.local_guardian.taglineTemplate, {
+          topPatchSharePct: Math.round(topPatchSharePct),
+          locationName:
+            mostVisitedLoc?.locationName ??
+            p.local_guardian.fallbackLocationName
+        }),
+        narrative: formatTemplate(p.local_guardian.descriptionTemplate, {
+          year: safe.targetYear
+        }),
         motifId: 'leaves_branch'
       }
     },
@@ -337,10 +412,15 @@ function resolveBirdingPersona(
       score: streakerScore,
       resolution: {
         personalityId: 'relentless_streaker',
-        personaTitle: 'The Relentless Streaker',
-        archetypeSubtitle: 'Unbroken Daily Momentum',
-        tagline: `${longestStreak}-day consecutive streak across ${formatNumber(activeDays)} active days`,
-        narrative: `Rain or shine, stepping out to listen became part of your daily rhythm in ${safe.targetYear}. One morning led naturally into the next, weaving ordinary days into a continuous thread of observation.`,
+        personaTitle: p.relentless_streaker.title,
+        archetypeSubtitle: p.relentless_streaker.subtitle,
+        tagline: formatTemplate(p.relentless_streaker.taglineTemplate, {
+          longestStreak,
+          activeDays: formatNumber(activeDays)
+        }),
+        narrative: formatTemplate(p.relentless_streaker.descriptionTemplate, {
+          year: safe.targetYear
+        }),
         motifId: 'celestial_cycles'
       }
     },
@@ -348,10 +428,19 @@ function resolveBirdingPersona(
       score: sentinelScore,
       resolution: {
         personalityId: 'dawn_dusk_sentinel',
-        personaTitle: 'The Dawn & Dusk Sentinel',
-        archetypeSubtitle: 'Chaser of Twilight Choruses',
-        tagline: `Out in the field from ${formatMinutesAsClock(diurn?.earliestChecklistStartMinutes ?? 360)} to ${formatMinutesAsClock(diurn?.latestChecklistStartMinutes ?? 1200)}`,
-        narrative: `While the rest of the world was still asleep or winding down, you were listening to the edges of the day — capturing both the first dawn chorus and the quiet activity after dusk in ${safe.targetYear}.`,
+        personaTitle: p.dawn_dusk_sentinel.title,
+        archetypeSubtitle: p.dawn_dusk_sentinel.subtitle,
+        tagline: formatTemplate(p.dawn_dusk_sentinel.taglineTemplate, {
+          startTime: formatMinutesAsClock(
+            diurn?.earliestChecklistStartMinutes ?? 360
+          ),
+          endTime: formatMinutesAsClock(
+            diurn?.latestChecklistStartMinutes ?? 1200
+          )
+        }),
+        narrative: formatTemplate(p.dawn_dusk_sentinel.descriptionTemplate, {
+          year: safe.targetYear
+        }),
         motifId: 'celestial_cycles'
       }
     },
@@ -359,10 +448,15 @@ function resolveBirdingPersona(
       score: mindfulScore,
       resolution: {
         personalityId: 'mindful_naturalist',
-        personaTitle: 'The Mindful Naturalist',
-        archetypeSubtitle: 'Attentive Seasonal Observer',
-        tagline: `${formatNumber(totalSpecies)} species observed across ${formatNumber(activeDays)} active days`,
-        narrative: `Every walk added a quiet, meaningful page to your ${safe.targetYear} field notes — savoring familiar birds and fleeting seasonal visitors alike with steady attention.`,
+        personaTitle: p.mindful_naturalist.title,
+        archetypeSubtitle: p.mindful_naturalist.subtitle,
+        tagline: formatTemplate(p.mindful_naturalist.taglineTemplate, {
+          totalSpecies: formatNumber(totalSpecies),
+          activeDays: formatNumber(activeDays)
+        }),
+        narrative: formatTemplate(p.mindful_naturalist.descriptionTemplate, {
+          year: safe.targetYear
+        }),
         motifId: 'botanical_seeds'
       }
     }
@@ -421,7 +515,21 @@ export function buildWrappedStoryDeck(
 ): WrappedStoryDeck {
   // Rule 1.3: Preserve real hotspot and locality names by default
   const includeLocationNames = options?.includeLocationNames ?? true;
-  const safe = toShareSafeMetrics(metrics, { includeLocationNames });
+  const locale = options?.locale ?? 'en';
+  const speciesNamePreference = options?.speciesNamePreference ?? 'en';
+  const familyResolver =
+    options?.familyNameResolver ?? getTaxonomyResolversSync().familyResolver;
+  const safe = toShareSafeMetrics(metrics, {
+    includeLocationNames,
+    locale,
+    speciesNamePreference,
+    speciesNameResolver: options?.speciesNameResolver,
+    familyNameResolver: options?.familyNameResolver
+  });
+
+  const messages = getMessages(locale);
+  const cardsMsg = messages.storyCards;
+  const tempMsg = messages.temporal;
 
   const targetYearSummary =
     safe.yearOverYear.value?.historicalYearsSummary.find(
@@ -430,7 +538,8 @@ export function buildWrappedStoryDeck(
 
   const temporalContextBadge = formatTemporalContextBadge(
     safe.temporalContext,
-    safe.targetYear
+    safe.targetYear,
+    locale
   );
 
   const rawCards: Array<Omit<WrappedStoryCard, 'stepNumber' | 'totalSteps'>> =
@@ -463,7 +572,8 @@ export function buildWrappedStoryDeck(
   ) {
     const spanLabel = formatMonthRange(
       targetYearSummary?.firstObservedMonth ?? null,
-      targetYearSummary?.lastObservedMonth ?? null
+      targetYearSummary?.lastObservedMonth ?? null,
+      locale
     );
     const totalSpeciesCount = div?.totalCountableSpecies ?? 0;
     const totalQuantifiedInd = topInd?.totalQuantifiedIndividualsInYear ?? 0;
@@ -474,36 +584,46 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'hero_stat',
-      eyebrow: 'DAYS IN THE FIELD',
-      title: 'Time Well Spent Outside',
-      narrative: `You stepped out to look and listen on ${formatNumber(act.activeDaysCount)} of ${act.totalDaysInYear} calendar days (${act.activeDaysPct.toFixed(1)}% of ${safe.targetYear}), active from ${spanLabel}.`,
+      eyebrow: cardsMsg.time_well_spent.eyebrow,
+      title: cardsMsg.time_well_spent.title,
+      narrative: formatTemplate(cardsMsg.time_well_spent.narrativeTemplate, {
+        activeDays: formatNumber(act.activeDaysCount, locale),
+        totalDays: act.totalDaysInYear,
+        pct: act.activeDaysPct.toFixed(1),
+        year: safe.targetYear,
+        spanLabel
+      }),
       backgroundHex: '#174B3A',
       motifId: 'celestial_cycles',
       motifSvgMarkup: getNaturalMotifSvg('celestial_cycles'),
       status: safe.activeDaysAndStreak.status,
       isTiedLeader: false,
       heroStat: {
-        value: `${formatNumber(act.activeDaysCount)} / ${act.totalDaysInYear}`,
-        unitLabel: `Active Birding Days (${act.activeDaysPct.toFixed(1)}% of Year)`,
+        value: `${formatNumber(act.activeDaysCount, locale)} / ${act.totalDaysInYear}`,
+        unitLabel: formatTemplate(cardsMsg.time_well_spent.unitLabelTemplate, {
+          pct: act.activeDaysPct.toFixed(1)
+        }),
         supportingLine: ''
       },
       supportingPills: [
         {
-          label: 'Checklists Submitted',
-          value: formatNumber(chk.totalChecklists)
+          label: cardsMsg.time_well_spent.checklistsPillLabel,
+          value: formatNumber(chk.totalChecklists, locale)
         },
         {
-          label: 'Distinct Species',
-          value: formatNumber(totalSpeciesCount)
+          label: cardsMsg.time_well_spent.distinctSpeciesPillLabel,
+          value: formatNumber(totalSpeciesCount, locale)
         },
         {
-          label: 'Individuals Counted',
-          value: formatNumber(totalQuantifiedInd)
+          label: cardsMsg.time_well_spent.individualsCountedPillLabel,
+          value: formatNumber(totalQuantifiedInd, locale)
         }
       ],
       contextNote:
         xRecordsCount > 0
-          ? `Individuals Counted excludes ${formatNumber(xRecordsCount)} presence-only ('X') records.`
+          ? formatTemplate(cardsMsg.time_well_spent.presenceExclusionNoteTemplate, {
+              count: formatNumber(xRecordsCount, locale)
+            })
           : null
     });
   }
@@ -520,24 +640,33 @@ export function buildWrappedStoryDeck(
       act.longestStreakStartMonth,
       act.longestStreakStartDayOfMonth,
       act.longestStreakEndMonth,
-      act.longestStreakEndDayOfMonth
+      act.longestStreakEndDayOfMonth,
+      locale
     );
     rawCards.push({
       cardId: 'unbroken_momentum',
       targetYear: safe.targetYear,
       group: 'achievement',
       layoutArchetype: 'hero_stat',
-      eyebrow: 'DEDICATION STREAK',
-      title: 'Unbroken Momentum',
-      narrative: `Your longest continuous run of daily birding reached ${formatNumber(act.longestStreakDays)} consecutive calendar days (${streakDatesLabel}).`,
+      eyebrow: cardsMsg.unbroken_momentum.eyebrow,
+      title: cardsMsg.unbroken_momentum.title,
+      narrative: formatTemplate(cardsMsg.unbroken_momentum.narrativeTemplate, {
+        days: formatNumber(act.longestStreakDays, locale),
+        streakDays: formatNumber(act.longestStreakDays, locale),
+        dateRange: streakDatesLabel,
+        streakDatesLabel
+      }),
       backgroundHex: '#174B3A',
       motifId: 'leaves_branch',
       motifSvgMarkup: getNaturalMotifSvg('leaves_branch'),
       status: safe.activeDaysAndStreak.status,
       isTiedLeader: false,
       heroStat: {
-        value: `${formatNumber(act.longestStreakDays)} days`,
-        unitLabel: 'Longest Consecutive Birding Streak',
+        value: formatTemplate(cardsMsg.unbroken_momentum.heroValueTemplate, {
+          count: formatNumber(act.longestStreakDays, locale),
+          days: formatNumber(act.longestStreakDays, locale)
+        }),
+        unitLabel: cardsMsg.unbroken_momentum.unitLabel,
         supportingLine: streakDatesLabel
       },
       supportingPills: [],
@@ -573,8 +702,8 @@ export function buildWrappedStoryDeck(
       } | null
     ): StorySpotlightNode => {
       const dateLabel = rec
-        ? formatMonthDay(rec.month, rec.dayOfMonth)
-        : 'During the year';
+        ? formatMonthDay(rec.month, rec.dayOfMonth, locale)
+        : tempMsg.duringTheYear;
       const regionDisplay = formatIsoRegionDisplay(rec?.stateProvinceCode);
       const flag = getCountryFlagEmoji(rec?.countryCode);
       const geoParts = [
@@ -588,7 +717,7 @@ export function buildWrappedStoryDeck(
         rec?.locationName ??
         regionDisplay ??
         rec?.countryName ??
-        'Recorded Birding Location';
+        cardsMsg.hours_and_trails.recordedLocationFallback;
       const secondaryPlace =
         rec?.locationName && geoParts.length > 0
           ? geoParts.join(' · ')
@@ -610,9 +739,12 @@ export function buildWrappedStoryDeck(
     if (hasHours && longestMin > 0) {
       effortSpotlights.push(
         buildEffortExtremeNode(
-          'MOST TIME IN ONE OUTING',
-          `${formatNumber(longestMin)} min`,
-          'longest session',
+          cardsMsg.hours_and_trails.longestSessionBadge,
+          formatTemplate(cardsMsg.hours_and_trails.minutesTemplate, {
+            count: formatNumber(longestMin, locale),
+            minutes: formatNumber(longestMin, locale)
+          }),
+          cardsMsg.hours_and_trails.longestSessionMetricLabel,
           longestRec
         )
       );
@@ -620,9 +752,9 @@ export function buildWrappedStoryDeck(
     if (hasKm && farthestKm > 0) {
       effortSpotlights.push(
         buildEffortExtremeNode(
-          'FARTHEST DISTANCE IN ONE OUTING',
+          cardsMsg.hours_and_trails.farthestOutingBadge,
           formatKmOneDecimal(farthestKm),
-          'single outing',
+          cardsMsg.hours_and_trails.singleOutingMetricLabel,
           farthestRec
         )
       );
@@ -633,8 +765,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'achievement',
       layoutArchetype: 'timeline_pair',
-      eyebrow: 'FIELD EFFORT',
-      title: 'Hours & Trails',
+      eyebrow: cardsMsg.hours_and_trails.eyebrow,
+      title: cardsMsg.hours_and_trails.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'leaves_branch',
@@ -643,25 +775,31 @@ export function buildWrappedStoryDeck(
       isTiedLeader: false,
       heroStat: {
         value: hasHours
-          ? `${formatNumber(hoursVal)} hrs`
+          ? formatTemplate(cardsMsg.hours_and_trails.hoursValueTemplate, {
+              count: formatNumber(hoursVal, locale),
+              hours: formatNumber(hoursVal, locale)
+            })
           : formatKmOneDecimal(kmVal),
         unitLabel: hasHours
-          ? 'Total Birding Time'
-          : 'Total Distance Traveled',
+          ? cardsMsg.hours_and_trails.totalBirdingTimeUnit
+          : cardsMsg.hours_and_trails.totalDistanceUnit,
         supportingLine: ''
       },
       secondaryHeroStat:
         hasHours && hasKm
           ? {
               value: formatKmOneDecimal(kmVal),
-              unitLabel: 'Total Distance Traveled'
+              unitLabel: cardsMsg.hours_and_trails.totalDistanceUnit
             }
           : undefined,
       supportingPills: [],
       spotlightPair: effortSpotlights.length > 0 ? effortSpotlights : undefined,
       contextNote:
         dur.coverage.coveragePct < 100 || dist.coverage.coveragePct < 100
-          ? `Reflects checklists with recorded duration (${dur.coverage.coveragePct}%) and distance (${dist.coverage.coveragePct}%).`
+          ? formatTemplate(cardsMsg.hours_and_trails.coverageNoteTemplate, {
+              durationPct: dur.coverage.coveragePct,
+              distancePct: dist.coverage.coveragePct
+            })
           : null
     });
   }
@@ -707,8 +845,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'hero_stat',
-      eyebrow: 'SPECIES COLLECTOR',
-      title: 'Your Year in Feathers',
+      eyebrow: cardsMsg.your_year_in_feathers.eyebrow,
+      title: cardsMsg.your_year_in_feathers.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'botanical_seeds',
@@ -716,51 +854,51 @@ export function buildWrappedStoryDeck(
       status: safe.taxonomicDiversity.status,
       isTiedLeader: false,
       heroStat: {
-        value: formatNumber(div.totalCountableSpecies),
-        unitLabel: 'Distinct Species',
+        value: formatNumber(div.totalCountableSpecies, locale),
+        unitLabel: cardsMsg.your_year_in_feathers.unitLabel,
         supportingLine: ''
       },
       supportingPills: [
         {
-          label: 'Active Days',
-          value: formatNumber(act?.activeDaysCount ?? 0)
+          label: cardsMsg.your_year_in_feathers.activeDaysPillLabel,
+          value: formatNumber(act?.activeDaysCount ?? 0, locale)
         },
         {
-          label: 'Species / Active Day',
+          label: cardsMsg.your_year_in_feathers.speciesPerActiveDayPillLabel,
           value: div.speciesPerActiveDayAvg.toFixed(2)
         },
         {
-          label: 'Lifers',
-          value: formatNumber(disc?.newSpeciesCount ?? 0)
+          label: cardsMsg.your_year_in_feathers.lifersPillLabel,
+          value: formatNumber(disc?.newSpeciesCount ?? 0, locale)
         }
       ],
       spotlightPair: [
         {
-          badge: 'The Beginning',
-          title: firstObs?.commonName ?? 'First Species',
+          badge: cardsMsg.your_year_in_feathers.theBeginningBadge,
+          title: firstObs?.commonName ?? cardsMsg.your_year_in_feathers.firstSpeciesFallback,
           subtitle: firstObs?.speciesBinomial,
           metricValue: firstObs
-            ? formatMonthDay(firstObs.month, firstObs.dayOfMonth)
-            : 'During the year',
-          metricLabel: 'First Observation',
+            ? formatMonthDay(firstObs.month, firstObs.dayOfMonth, locale)
+            : tempMsg.duringTheYear,
+          metricLabel: cardsMsg.your_year_in_feathers.firstObservationMetricLabel,
           sticker: firstSticker
         },
         {
-          badge: 'Most Seen',
-          title: mostSeen?.commonName ?? 'Most Seen Species',
+          badge: cardsMsg.your_year_in_feathers.mostSeenBadge,
+          title: mostSeen?.commonName ?? cardsMsg.your_year_in_feathers.mostSeenSpeciesFallback,
           subtitle: mostSeen?.speciesBinomial,
-          metricValue: formatNumber(totalIndividuals),
-          metricLabel: 'Individuals Recorded',
+          metricValue: formatNumber(totalIndividuals, locale),
+          metricLabel: cardsMsg.your_year_in_feathers.mostSeenIndividualsMetricLabel,
           sticker: centerSticker
         },
         {
-          badge: 'The Final Chapter',
-          title: lastObs?.commonName ?? 'Last Species',
+          badge: cardsMsg.your_year_in_feathers.theFinalChapterBadge,
+          title: lastObs?.commonName ?? cardsMsg.your_year_in_feathers.lastSpeciesFallback,
           subtitle: lastObs?.speciesBinomial,
           metricValue: lastObs
-            ? formatMonthDay(lastObs.month, lastObs.dayOfMonth)
-            : 'During the year',
-          metricLabel: 'Final Observation',
+            ? formatMonthDay(lastObs.month, lastObs.dayOfMonth, locale)
+            : tempMsg.duringTheYear,
+          metricLabel: cardsMsg.your_year_in_feathers.finalObservationMetricLabel,
           sticker: lastSticker
         }
       ],
@@ -785,15 +923,24 @@ export function buildWrappedStoryDeck(
       mostSeen.commonName,
       mostSeen.family
     );
-    const tiedDisplay = formatTiedSpeciesNames(tiedList);
+    const tiedDisplay = formatTiedSpeciesNames(tiedList, locale);
+    const daysWord =
+      mostSeen.activeDaysCount === 1
+        ? cardsMsg.every_bird_counted.daySingular
+        : cardsMsg.every_bird_counted.dayPlural;
+    const daysLabel = formatTemplate(cardsMsg.every_bird_counted.activeDaysTemplate, {
+      count: formatNumber(mostSeen.activeDaysCount, locale),
+      daysLabel: daysWord
+    });
+    const spotlightMetricLabel = `${cardsMsg.every_bird_counted.individualsRecordedLabel} · ${daysLabel}`;
 
     rawCards.push({
       cardId: 'every_bird_counted',
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'illustrated_spotlight',
-      eyebrow: 'THE BIG COUNT & MOST SEEN SPECIES',
-      title: 'Every Bird Counted',
+      eyebrow: cardsMsg.every_bird_counted.eyebrow,
+      title: cardsMsg.every_bird_counted.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'feather_wing',
@@ -801,20 +948,18 @@ export function buildWrappedStoryDeck(
       status: safe.topBirdsByIndividuals.status,
       isTiedLeader: isTied,
       heroStat: {
-        value: formatNumber(topInd.totalQuantifiedIndividualsInYear),
-        unitLabel: 'Individuals Counted',
+        value: formatNumber(topInd.totalQuantifiedIndividualsInYear, locale),
+        unitLabel: cardsMsg.every_bird_counted.unitLabel,
         supportingLine: ''
       },
       supportingPills: [],
       spotlightPair: [
         {
-          badge: isTied
-            ? `MOST SEEN SPECIES (${tiedList.length} TIED)`
-            : 'MOST SEEN SPECIES BY INDIVIDUAL COUNT',
+          badge: '',
           title: tiedDisplay.commonNamesLine,
           subtitle: tiedDisplay.scientificNamesLine,
-          metricValue: formatNumber(mostSeen.quantifiedIndividualsSum),
-          metricLabel: `individuals · ${mostSeen.activeDaysCount} ${mostSeen.activeDaysCount === 1 ? 'day' : 'days'}`,
+          metricValue: formatNumber(mostSeen.quantifiedIndividualsSum, locale),
+          metricLabel: spotlightMetricLabel,
           sticker
         }
       ],
@@ -847,13 +992,22 @@ export function buildWrappedStoryDeck(
         item.commonName,
         item.family
       );
+      const chkWord =
+        item.checklistsCount === 1
+          ? cardsMsg.top_three_frequent.checklistSingular
+          : cardsMsg.top_three_frequent.checklistPlural;
       return {
         rank: currentRank,
         isTiedWithPrevious,
         primaryLabel: item.commonName,
         secondaryLabel: item.speciesBinomial,
-        metricBadge: `${formatNumber(item.checklistsCount)} ${item.checklistsCount === 1 ? 'checklist' : 'checklists'}`,
-        subMetricBadge: `${item.checklistFrequencyPct.toFixed(1)}% of lists`,
+        metricBadge: formatTemplate(cardsMsg.top_three_frequent.checklistsBadgeTemplate, {
+          count: formatNumber(item.checklistsCount, locale),
+          checklistsLabel: chkWord
+        }),
+        subMetricBadge: formatTemplate(cardsMsg.top_three_frequent.percentOfListsTemplate, {
+          pct: item.checklistFrequencyPct.toFixed(1)
+        }),
         sticker: itemSticker,
         confidence: item.resolutionConfidence
       };
@@ -863,28 +1017,49 @@ export function buildWrappedStoryDeck(
     const allThreeSameCount =
       topThree.length === 3 &&
       topThree.every((item) => item.checklistsCount === leadItem.checklistsCount);
+    const leadChkWord =
+      leadItem.checklistsCount === 1
+        ? cardsMsg.top_three_frequent.checklistSingular
+        : cardsMsg.top_three_frequent.checklistPlural;
 
     rawCards.push({
       cardId: 'top_three_frequent',
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'top_three_species_ranking',
-      eyebrow: 'MOST FREQUENT COMPANIONS',
-      title: 'Top 3 Most Frequently Encountered',
+      eyebrow: cardsMsg.top_three_frequent.eyebrow,
+      title: cardsMsg.top_three_frequent.title,
       narrative: allThreeSameCount
-        ? `${topThree.map((b) => b.commonName).join(', ')} shared the top spot — each appearing on ${formatNumber(leadItem.checklistsCount)} checklists (${leadItem.checklistFrequencyPct.toFixed(1)}% of your ${safe.targetYear} lists).`
-        : `The species that greeted you most reliably across your ${safe.targetYear} checklists.`,
+        ? formatTemplate(cardsMsg.top_three_frequent.narrativeAllThreeSameTemplate, {
+            speciesList: topThree.map((b) => b.commonName).join(', '),
+            count: formatNumber(leadItem.checklistsCount, locale),
+            pct: leadItem.checklistFrequencyPct.toFixed(1),
+            year: safe.targetYear
+          })
+        : formatTemplate(cardsMsg.top_three_frequent.narrativeSingleLeaderTemplate, {
+            year: safe.targetYear
+          }),
       backgroundHex: '#174B3A',
       motifId: 'feather_wing',
       motifSvgMarkup: getNaturalMotifSvg('feather_wing'),
       status: safe.topBirdsByChecklists.status,
       isTiedLeader: isTied,
       heroStat: {
-        value: `${formatNumber(leadItem.checklistsCount)} checklists`,
-        unitLabel: `${leadItem.checklistFrequencyPct.toFixed(1)}% Checklist Frequency`,
+        value: formatTemplate(cardsMsg.top_three_frequent.heroValueTemplate, {
+          count: formatNumber(leadItem.checklistsCount, locale),
+          checklistsLabel: leadChkWord
+        }),
+        unitLabel: formatTemplate(cardsMsg.top_three_frequent.unitLabelTemplate, {
+          pct: leadItem.checklistFrequencyPct.toFixed(1)
+        }),
         supportingLine: isTied
-          ? `Shared across ${topChk.tiedBirdsOfTheYear.length} tied leading species`
-          : `Led by ${leadItem.commonName} (${leadItem.speciesBinomial})`
+          ? formatTemplate(cardsMsg.top_three_frequent.supportingTiedTemplate, {
+              count: topChk.tiedBirdsOfTheYear.length
+            })
+          : formatTemplate(cardsMsg.top_three_frequent.supportingSingleLeaderTemplate, {
+              commonName: leadItem.commonName,
+              speciesBinomial: leadItem.speciesBinomial
+            })
       },
       supportingPills: [],
       rankedList,
@@ -912,7 +1087,7 @@ export function buildWrappedStoryDeck(
       flock.commonName,
       flock.family
     );
-    const dateLabel = formatMonthDay(flock.month, flock.dayOfMonth);
+    const dateLabel = formatMonthDay(flock.month, flock.dayOfMonth, locale);
     const geoBrief = formatFullGeographicContext({
       locationName: flock.locationName,
       county: flock.county,
@@ -926,8 +1101,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'bonus',
       layoutArchetype: 'illustrated_spotlight',
-      eyebrow: 'SINGLE-CHECKLIST RECORD',
-      title: 'Biggest Flock',
+      eyebrow: cardsMsg.biggest_flock.eyebrow,
+      title: cardsMsg.biggest_flock.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'feather_wing',
@@ -935,7 +1110,7 @@ export function buildWrappedStoryDeck(
       status: safe.topSingleFlockRecords.status,
       isTiedLeader: isTied,
       heroStat: {
-        value: formatNumber(flock.maxIndividualCountInSingleObservation),
+        value: formatNumber(flock.maxIndividualCountInSingleObservation, locale),
         unitLabel: isTied
           ? tiedFlocks
               .map((f) => `${f.commonName} (${f.speciesBinomial})`)
@@ -950,7 +1125,7 @@ export function buildWrappedStoryDeck(
   }
 
   // ===========================================================================
-  // 9. Family Diversity (family_diversity) — NO generic family silhouette
+  // 8. Family Diversity (family_diversity) — NO generic family silhouette
   // ===========================================================================
   if (
     isCalculableStatus(safe.taxonomicDiversity.status) &&
@@ -970,14 +1145,36 @@ export function buildWrappedStoryDeck(
         if (idx > 0 && !isTiedWithPrevious) {
           currentRank = idx + 1;
         }
-        const parsed = parseFamilyDisplay(f.family);
+        const parsed = parseFamilyDisplay(
+          f.family,
+          familyResolver,
+          speciesNamePreference,
+          locale
+        );
+        const spWord =
+          f.speciesCount === 1
+            ? cardsMsg.family_diversity.speciesSingular
+            : cardsMsg.family_diversity.speciesPlural;
+        const chkWord =
+          f.checklistsCount === 1
+            ? cardsMsg.family_diversity.checklistSingular
+            : cardsMsg.family_diversity.checklistPlural;
         return {
           rank: currentRank,
           isTiedWithPrevious,
           primaryLabel: parsed.shortName,
-          secondaryLabel: parsed.groupDescription,
-          metricBadge: `${f.speciesCount} ${f.speciesCount === 1 ? 'species' : 'species'}`,
-          subMetricBadge: `${formatNumber(f.checklistsCount)} ${f.checklistsCount === 1 ? 'checklist' : 'checklists'}`
+          secondaryLabel:
+            parsed.groupDescription === 'Avian Family'
+              ? cardsMsg.family_diversity.fallbackFamilyGroup
+              : parsed.groupDescription,
+          metricBadge: formatTemplate(cardsMsg.family_diversity.speciesBadgeTemplate, {
+            count: formatNumber(f.speciesCount, locale),
+            speciesLabel: spWord
+          }),
+          subMetricBadge: formatTemplate(cardsMsg.family_diversity.checklistsBadgeTemplate, {
+            count: formatNumber(f.checklistsCount, locale),
+            checklistsLabel: chkWord
+          })
         };
       });
 
@@ -986,8 +1183,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'hero_stat',
-      eyebrow: 'AVIAN LINEAGES',
-      title: 'Family Diversity',
+      eyebrow: cardsMsg.family_diversity.eyebrow,
+      title: cardsMsg.family_diversity.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'botanical_seeds',
@@ -995,8 +1192,11 @@ export function buildWrappedStoryDeck(
       status: safe.taxonomicDiversity.status,
       isTiedLeader: isTied,
       heroStat: {
-        value: `${formatNumber(div.uniqueFamiliesCount)} ${div.uniqueFamiliesCount === 1 ? 'family' : 'families'}`,
-        unitLabel: 'Bird Families Recorded',
+        value:
+          locale === 'es-419'
+            ? formatNumber(div.uniqueFamiliesCount, locale)
+            : `${formatNumber(div.uniqueFamiliesCount, locale)} ${div.uniqueFamiliesCount === 1 ? 'family' : 'families'}`,
+        unitLabel: cardsMsg.family_diversity.unitLabel,
         supportingLine: ''
       },
       supportingPills: [],
@@ -1006,7 +1206,7 @@ export function buildWrappedStoryDeck(
   }
 
   // ===========================================================================
-  // 9b. The Standouts (ecological_insights) — Specimen & Sticker Showcase
+  // 9. The Standouts (ecological_insights) — Specimen & Sticker Showcase
   // ===========================================================================
   const eco = safe.ecologicalInsights.value;
   if (
@@ -1059,11 +1259,12 @@ export function buildWrappedStoryDeck(
       `${Number((massG / 1000).toFixed(1))} kg`;
 
     const ecologicalStandouts: EcologicalStandoutItem[] = [];
+    const ecoMsg = cardsMsg.ecological_insights;
 
     if (eco.tinyWonder) {
       ecologicalStandouts.push({
         categoryId: 'tiny_wonder',
-        categoryLabel: 'Tiny Wonder',
+        categoryLabel: ecoMsg.tinyWonderCategory,
         attributeLabel: formatMassGramsAttr(eco.tinyWonder.massG),
         isTied: false,
         hasInferredData: eco.tinyWonder.hasInferredData,
@@ -1074,7 +1275,7 @@ export function buildWrappedStoryDeck(
     if (eco.giant) {
       ecologicalStandouts.push({
         categoryId: 'giant',
-        categoryLabel: 'Giant',
+        categoryLabel: ecoMsg.giantCategory,
         attributeLabel: formatMassKgAttr(eco.giant.massG),
         isTied: false,
         hasInferredData: eco.giant.hasInferredData,
@@ -1085,11 +1286,11 @@ export function buildWrappedStoryDeck(
     if (eco.traveler) {
       ecologicalStandouts.push({
         categoryId: 'traveler',
-        categoryLabel: 'Traveler',
+        categoryLabel: ecoMsg.travelerCategory,
         attributeLabel:
           eco.traveler.featuredSpecies.migrationStatus === 'migratory'
-            ? 'Migratory'
-            : 'Partially Migratory',
+            ? ecoMsg.migratoryAttribute
+            : ecoMsg.partiallyMigratoryAttribute,
         isTied: false,
         hasInferredData: eco.traveler.hasInferredFeatured,
         species: [toStandoutSpecies(eco.traveler.featuredSpecies)]
@@ -1097,10 +1298,17 @@ export function buildWrappedStoryDeck(
     }
 
     if (eco.conservationWatch) {
+      const statusCode = eco.conservationWatch.featuredSpecies
+        .normalizedCategory as keyof typeof ecoMsg.conservationLabels;
+      const statusLabel =
+        statusCode && ecoMsg.conservationLabels[statusCode]
+          ? ecoMsg.conservationLabels[statusCode]
+          : eco.conservationWatch.statusLabel;
+
       ecologicalStandouts.push({
         categoryId: 'conservation_watch',
-        categoryLabel: 'Conservation Watch',
-        attributeLabel: eco.conservationWatch.statusLabel,
+        categoryLabel: ecoMsg.conservationWatchCategory,
+        attributeLabel: statusLabel,
         isTied: false,
         hasInferredData: false,
         species: [toStandoutSpecies(eco.conservationWatch.featuredSpecies)]
@@ -1108,7 +1316,7 @@ export function buildWrappedStoryDeck(
     }
 
     const contextNote = eco.hasAnyInferredHighlight
-      ? '*Inferred trait (Huashu).'
+      ? ecoMsg.inferredFootnote
       : null;
 
     rawCards.push({
@@ -1116,8 +1324,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'bonus',
       layoutArchetype: 'ecological_insights',
-      eyebrow: 'ECOLOGICAL HIGHLIGHTS',
-      title: 'The Standouts',
+      eyebrow: ecoMsg.eyebrow,
+      title: ecoMsg.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'feather_wing',
@@ -1125,11 +1333,11 @@ export function buildWrappedStoryDeck(
       status: safe.ecologicalInsights.status,
       isTiedLeader: ecologicalStandouts.some((item) => item.isTied),
       heroStat: {
-        value: `${ecologicalStandouts.length}`,
+        value: `${formatNumber(ecologicalStandouts.length, locale)}`,
         unitLabel:
           ecologicalStandouts.length === 1
-            ? 'Standout Species'
-            : 'Standout Categories',
+            ? ecoMsg.standoutCategoriesUnitSingular
+            : ecoMsg.standoutCategoriesUnitPlural,
         supportingLine: ''
       },
       supportingPills: [],
@@ -1155,11 +1363,13 @@ export function buildWrappedStoryDeck(
 
     const firstDateLabel = formatMonthDay(
       first.firstObservedMonth,
-      first.firstObservedDayOfMonth
+      first.firstObservedDayOfMonth,
+      locale
     );
     const lastDateLabel = formatMonthDay(
       last.firstObservedMonth,
-      last.firstObservedDayOfMonth
+      last.firstObservedDayOfMonth,
+      locale
     );
 
     const firstSticker = resolveBirdSticker(
@@ -1193,10 +1403,12 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'achievement',
       layoutArchetype: 'lifer_bookends',
-      eyebrow: 'LIFER JOURNEY',
-      title: 'LIFERS',
+      eyebrow: cardsMsg.first_and_final_lifer.eyebrow,
+      title: cardsMsg.first_and_final_lifer.title,
       narrative: isBaseline
-        ? `Earliest and latest species recorded in your inaugural exported year (${safe.targetYear}).`
+        ? formatTemplate(cardsMsg.first_and_final_lifer.inauguralYearBaselineTemplate, {
+            year: safe.targetYear
+          })
         : '',
       backgroundHex: '#174B3A',
       motifId: 'footprints_sprouts',
@@ -1204,14 +1416,14 @@ export function buildWrappedStoryDeck(
       status: safe.personalDiscoveries.status,
       isTiedLeader: disc.firstLifers.length > 1 || disc.lastLifers.length > 1,
       heroStat: {
-        value: formatNumber(disc.newSpeciesCount),
-        unitLabel: 'New Species Recorded',
+        value: formatNumber(disc.newSpeciesCount, locale),
+        unitLabel: cardsMsg.first_and_final_lifer.unitLabel,
         supportingLine: ''
       },
       supportingPills: [],
       spotlightPair: [
         {
-          badge: 'FIRST LIFER OF THE YEAR',
+          badge: cardsMsg.first_and_final_lifer.firstLiferBadge,
           title: first.commonName,
           subtitle: first.speciesBinomial,
           locationLine: firstLocationLine,
@@ -1220,7 +1432,7 @@ export function buildWrappedStoryDeck(
           sticker: firstSticker
         },
         {
-          badge: 'LAST LIFER OF THE YEAR',
+          badge: cardsMsg.first_and_final_lifer.finalLiferBadge,
           title: last.commonName,
           subtitle: last.speciesBinomial,
           locationLine: lastLocationLine,
@@ -1243,18 +1455,22 @@ export function buildWrappedStoryDeck(
     disc.newSpeciesCount >= 1 &&
     disc.peakLiferCount > 0
   ) {
-    const peakMonthsLabel = formatMonthsList(disc.peakLiferMonths);
+    const peakMonthsLabel = formatMonthsList(disc.peakLiferMonths, locale);
     const isTied = disc.peakLiferMonths.length > 1;
     const maxLiferMonthCount = Math.max(1, disc.peakLiferCount);
 
     const liferBars: MonthlyBarItem[] = disc.monthlyLiferBreakdown.map((m) => {
-      const monthFullName = getFullMonthName(m.month);
+      const monthFullName = getFullMonthName(m.month, locale);
       return {
         month: m.month,
         monthFullName,
         primaryValue: m.lifersCount,
         secondaryValue: m.cumulativeLifersCount,
-        tooltipText: `${monthFullName}: +${m.lifersCount} lifers (${m.cumulativeLifersCount} cumulative)`,
+        tooltipText: formatTemplate(cardsMsg.peak_discovery_month.tooltipTemplate, {
+          month: monthFullName,
+          count: m.lifersCount,
+          cumulative: m.cumulativeLifersCount
+        }),
         heightPct:
           m.lifersCount === 0
             ? 6
@@ -1267,13 +1483,22 @@ export function buildWrappedStoryDeck(
       };
     });
 
+    const liferWord =
+      disc.peakLiferCount === 1
+        ? cardsMsg.peak_discovery_month.liferSingular
+        : cardsMsg.peak_discovery_month.liferPlural;
+    const totalLiferWord =
+      disc.newSpeciesCount === 1
+        ? cardsMsg.peak_discovery_month.liferSingular.toLowerCase()
+        : cardsMsg.peak_discovery_month.liferPlural.toLowerCase();
+
     rawCards.push({
       cardId: 'peak_discovery_month',
       targetYear: safe.targetYear,
       group: 'achievement',
       layoutArchetype: 'bar_chart',
-      eyebrow: 'LIFER PROGRESSION',
-      title: 'Peak Discovery Month',
+      eyebrow: cardsMsg.peak_discovery_month.eyebrow,
+      title: cardsMsg.peak_discovery_month.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'footprints_sprouts',
@@ -1282,12 +1507,22 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: peakMonthsLabel,
-        unitLabel: `${formatNumber(disc.peakLiferCount)} ${disc.peakLiferCount === 1 ? 'Lifer' : 'Lifers'} Added`,
-        supportingLine: `${formatNumber(disc.newSpeciesCount)} total ${disc.newSpeciesCount === 1 ? 'lifer' : 'lifers'} recorded`
+        unitLabel: formatTemplate(cardsMsg.peak_discovery_month.unitLabelTemplate, {
+          count: formatNumber(disc.peakLiferCount, locale),
+          liferLabel: liferWord,
+          lifersLabel: liferWord
+        }),
+        supportingLine: formatTemplate(cardsMsg.peak_discovery_month.supportingTemplate, {
+          count: formatNumber(disc.newSpeciesCount, locale),
+          total: formatNumber(disc.newSpeciesCount, locale),
+          liferLabel: totalLiferWord,
+          lifersLabel: totalLiferWord
+        })
       },
       supportingPills: [],
       monthlyChart: {
-        chartTitle: 'Monthly Lifers Added (January–December)',
+        chartHeading: cardsMsg.peak_discovery_month.chartHeading,
+        chartTitle: cardsMsg.peak_discovery_month.chartTitle,
         bars: liferBars
       },
       contextNote: null
@@ -1330,25 +1565,66 @@ export function buildWrappedStoryDeck(
         if (idx > 0 && !isTiedWithPrevious) {
           currentRank = idx + 1;
         }
+        const chkWord =
+          c.checklistsCount === 1
+            ? cardsMsg.where_you_looked_up.checklistSingular
+            : cardsMsg.where_you_looked_up.checklistPlural;
+        const liferWord =
+          c.lifersCount === 1
+            ? cardsMsg.where_you_looked_up.liferSingular
+            : cardsMsg.where_you_looked_up.liferPlural;
         return {
           rank: currentRank,
           isTiedWithPrevious,
           flagEmoji: getCountryFlagEmoji(c.countryCode),
           primaryLabel: c.countryName,
-          secondaryLabel: `${formatNumber(c.checklistsCount)} ${c.checklistsCount === 1 ? 'checklist' : 'checklists'}`,
-          metricBadge: `${formatNumber(c.uniqueSpeciesCount)} species`,
-          subMetricBadge: `${formatNumber(c.lifersCount)} ${c.lifersCount === 1 ? 'lifer' : 'lifers'}`
+          secondaryLabel: formatTemplate(cardsMsg.where_you_looked_up.checklistsBadgeTemplate, {
+            count: formatNumber(c.checklistsCount, locale),
+            checklistsLabel: chkWord
+          }),
+          metricBadge: formatTemplate(cardsMsg.where_you_looked_up.speciesBadgeTemplate, {
+            count: formatNumber(c.uniqueSpeciesCount, locale)
+          }),
+          subMetricBadge: formatTemplate(cardsMsg.where_you_looked_up.lifersBadgeTemplate, {
+            count: formatNumber(c.lifersCount, locale),
+            lifersLabel: liferWord
+          })
         };
       }
     );
+
+    const locWord =
+      locVal.uniqueLocationsCount === 1
+        ? cardsMsg.where_you_looked_up.locationSingular
+        : cardsMsg.where_you_looked_up.locationPlural;
+    const regWord =
+      regionsCount === 1
+        ? cardsMsg.where_you_looked_up.regionSingular
+        : cardsMsg.where_you_looked_up.regionPlural;
+    const countryWord =
+      countriesCount === 1
+        ? cardsMsg.where_you_looked_up.countrySingular
+        : cardsMsg.where_you_looked_up.countryPlural;
+
+    const unitLabel =
+      countriesCount > 0
+        ? formatTemplate(cardsMsg.where_you_looked_up.unitLabelFullTemplate, {
+            regionsCount: formatNumber(regionsCount, locale),
+            regionsLabel: regWord,
+            countriesCount: formatNumber(countriesCount, locale),
+            countriesLabel: countryWord
+          })
+        : formatTemplate(cardsMsg.where_you_looked_up.unitLabelFallbackTemplate, {
+            year: safe.targetYear
+          });
 
     rawCards.push({
       cardId: 'where_you_looked_up',
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'world_map_footprint',
-      eyebrow: 'BIRDING FOOTPRINT',
-      title: 'Where You Looked Up',
+      eyebrow: cardsMsg.where_you_looked_up.eyebrow,
+      title: cardsMsg.where_you_looked_up.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'topographic_lines',
@@ -1356,11 +1632,8 @@ export function buildWrappedStoryDeck(
       status: safe.geographicSummary.locations.status,
       isTiedLeader: false,
       heroStat: {
-        value: `${formatNumber(locVal.uniqueLocationsCount)} ${locVal.uniqueLocationsCount === 1 ? 'location' : 'locations'}.`,
-        unitLabel:
-          countriesCount > 0
-            ? `${formatNumber(regionsCount)} ${regionsCount === 1 ? 'region' : 'regions'}. ${formatNumber(countriesCount)} ${countriesCount === 1 ? 'country' : 'countries'}.`
-            : `Recorded in ${safe.targetYear}.`,
+        value: `${formatNumber(locVal.uniqueLocationsCount, locale)} ${locWord}.`,
+        unitLabel,
         supportingLine: ''
       },
       supportingPills: [],
@@ -1387,12 +1660,13 @@ export function buildWrappedStoryDeck(
       patch.locationName ??
       regionDisplay ??
       patch.countryName ??
-      'Favorite Birding Patch';
+      cardsMsg.favorite_patch.fallbackPatchName;
     const visitRangeLabel = formatDateRangeWithDays(
       patch.firstVisitMonth,
       patch.firstVisitDayOfMonth,
       patch.lastVisitMonth,
-      patch.lastVisitDayOfMonth
+      patch.lastVisitDayOfMonth,
+      locale
     );
 
     const topSp = patch.topSpecies;
@@ -1408,13 +1682,26 @@ export function buildWrappedStoryDeck(
       patch.visitDaysCount > 0 ? patch.visitDaysCount : patch.checklistsCount;
     const checklistsCount = patch.checklistsCount;
 
+    const visitWord =
+      visitCount === 1
+        ? cardsMsg.favorite_patch.visitSingular
+        : cardsMsg.favorite_patch.visitPlural;
+    const visitCountWord =
+      visitCount === 1
+        ? cardsMsg.favorite_patch.visitCountSingular
+        : cardsMsg.favorite_patch.visitCountPlural;
+    const chkWord =
+      checklistsCount === 1
+        ? cardsMsg.favorite_patch.checklistSingular
+        : cardsMsg.favorite_patch.checklistPlural;
+
     rawCards.push({
       cardId: 'favorite_patch',
       targetYear: safe.targetYear,
       group: 'bonus',
       layoutArchetype: 'location_protagonist',
-      eyebrow: 'MOST VISITED LOCATION',
-      title: 'Favorite Patch',
+      eyebrow: cardsMsg.favorite_patch.eyebrow,
+      title: cardsMsg.favorite_patch.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'topographic_lines',
@@ -1423,7 +1710,11 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: patchName,
-        unitLabel: `${formatNumber(visitCount)} ${visitCount === 1 ? 'Visit' : 'Visits'} in ${safe.targetYear}`,
+        unitLabel: formatTemplate(cardsMsg.favorite_patch.unitLabelTemplate, {
+          count: formatNumber(visitCount, locale),
+          visitLabel: visitWord,
+          year: safe.targetYear
+        }),
         supportingLine: visitRangeLabel
       },
       supportingPills: [],
@@ -1434,16 +1725,19 @@ export function buildWrappedStoryDeck(
         countryCode: patch.countryCode,
         countryName: patch.countryName,
         flagEmoji,
-        dateRangeOrDateLabel: `Visited ${visitRangeLabel}`,
-        primaryBadgeLabel: 'Total Visits',
-        primaryBadgeValue: `${formatNumber(visitCount)} ${visitCount === 1 ? 'visit' : 'visits'}`,
-        secondaryBadgeLabel: 'Checklists',
-        secondaryBadgeValue: `${formatNumber(checklistsCount)} ${checklistsCount === 1 ? 'checklist' : 'checklists'}`
+        dateRangeOrDateLabel: formatTemplate(cardsMsg.favorite_patch.visitedDateRangeTemplate, {
+          dateRange: visitRangeLabel,
+          range: visitRangeLabel
+        }),
+        primaryBadgeLabel: cardsMsg.favorite_patch.primaryBadgeLabel,
+        primaryBadgeValue: `${formatNumber(visitCount, locale)} ${visitCountWord}`,
+        secondaryBadgeLabel: cardsMsg.favorite_patch.secondaryBadgeLabel,
+        secondaryBadgeValue: `${formatNumber(checklistsCount, locale)} ${chkWord}`
       },
       spotlightPair: topSp
         ? [
             {
-              badge: 'MOST OBSERVED SPECIES',
+              badge: cardsMsg.favorite_patch.mostFrequentSpeciesBadge,
               title: topSp.commonName,
               subtitle: topSp.speciesBinomial,
               metricValue: '',
@@ -1473,18 +1767,21 @@ export function buildWrappedStoryDeck(
       hotspot.locationName ??
       regionDisplay ??
       hotspot.countryName ??
-      'Richest Birding Hotspot';
+      cardsMsg.richest_hotspot.fallbackHotspotName;
     const visitRangeLabel = formatDateRangeWithDays(
       hotspot.firstVisitMonth,
       hotspot.firstVisitDayOfMonth,
       hotspot.lastVisitMonth,
-      hotspot.lastVisitDayOfMonth
+      hotspot.lastVisitDayOfMonth,
+      locale
     );
 
     const topSpeciesNodes: StorySpotlightNode[] = hotspot.topThreeSpecies
       .slice(0, 3)
       .map((sp, idx) => ({
-        badge: `TOP SPECIES #${idx + 1}`,
+        badge: formatTemplate(cardsMsg.richest_hotspot.topSpeciesRankBadgeTemplate, {
+          rank: idx + 1
+        }),
         title: sp.commonName,
         subtitle: sp.speciesBinomial,
         metricValue: '',
@@ -1498,8 +1795,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'bonus',
       layoutArchetype: 'location_protagonist',
-      eyebrow: 'BIODIVERSITY HOTSPOT',
-      title: 'Richest Birding Hotspot',
+      eyebrow: cardsMsg.richest_hotspot.eyebrow,
+      title: cardsMsg.richest_hotspot.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'topographic_lines',
@@ -1508,7 +1805,9 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: hotspotName,
-        unitLabel: `${formatNumber(hotspot.uniqueSpeciesCount)} Distinct Species Recorded`,
+        unitLabel: formatTemplate(cardsMsg.richest_hotspot.unitLabelTemplate, {
+          count: formatNumber(hotspot.uniqueSpeciesCount, locale)
+        }),
         supportingLine: ''
       },
       supportingPills: [],
@@ -1519,9 +1818,14 @@ export function buildWrappedStoryDeck(
         countryCode: hotspot.countryCode,
         countryName: hotspot.countryName,
         flagEmoji,
-        dateRangeOrDateLabel: `Visited ${visitRangeLabel}`,
-        primaryBadgeLabel: 'Distinct Species Recorded',
-        primaryBadgeValue: `${formatNumber(hotspot.uniqueSpeciesCount)} species`
+        dateRangeOrDateLabel: formatTemplate(cardsMsg.richest_hotspot.visitedDateRangeTemplate, {
+          dateRange: visitRangeLabel,
+          range: visitRangeLabel
+        }),
+        primaryBadgeLabel: cardsMsg.richest_hotspot.primaryBadgeLabel,
+        primaryBadgeValue: formatTemplate(cardsMsg.richest_hotspot.speciesBadgeTemplate, {
+          count: formatNumber(hotspot.uniqueSpeciesCount, locale)
+        })
       },
       spotlightPair: topSpeciesNodes.length > 0 ? topSpeciesNodes : undefined,
       sticker: leadSticker,
@@ -1537,7 +1841,7 @@ export function buildWrappedStoryDeck(
     temp &&
     temp.peakChecklistsMonth !== null
   ) {
-    const peakMonthsLabel = formatMonthsList(temp.tiedPeakChecklistsMonths);
+    const peakMonthsLabel = formatMonthsList(temp.tiedPeakChecklistsMonths, locale);
     const isTied = temp.tiedPeakChecklistsMonths.length > 1;
     const peakEntry =
       temp.monthlyBreakdown.find(
@@ -1549,13 +1853,17 @@ export function buildWrappedStoryDeck(
     );
 
     const bars: MonthlyBarItem[] = temp.monthlyBreakdown.map((m) => {
-      const monthFullName = getFullMonthName(m.month);
+      const monthFullName = getFullMonthName(m.month, locale);
       return {
         month: m.month,
         monthFullName,
         primaryValue: m.checklistsCount,
         secondaryValue: m.uniqueSpeciesCount,
-        tooltipText: `${monthFullName}: ${m.checklistsCount} checklists, ${m.uniqueSpeciesCount} species`,
+        tooltipText: formatTemplate(cardsMsg.most_active_month.tooltipTemplate, {
+          month: monthFullName,
+          checklists: m.checklistsCount,
+          species: m.uniqueSpeciesCount
+        }),
         heightPct:
           m.checklistsCount === 0
             ? 6
@@ -1574,8 +1882,8 @@ export function buildWrappedStoryDeck(
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'bar_chart',
-      eyebrow: 'SEASONAL RHYTHM',
-      title: 'Most Active Month',
+      eyebrow: cardsMsg.most_active_month.eyebrow,
+      title: cardsMsg.most_active_month.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'celestial_cycles',
@@ -1584,12 +1892,17 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: peakMonthsLabel,
-        unitLabel: `${formatNumber(peakEntry?.checklistsCount ?? 0)} Checklists Submitted`,
-        supportingLine: `${formatNumber(peakEntry?.uniqueSpeciesCount ?? 0)} distinct species recorded`
+        unitLabel: formatTemplate(cardsMsg.most_active_month.unitLabelTemplate, {
+          count: formatNumber(peakEntry?.checklistsCount ?? 0, locale)
+        }),
+        supportingLine: formatTemplate(cardsMsg.most_active_month.supportingTemplate, {
+          count: formatNumber(peakEntry?.uniqueSpeciesCount ?? 0, locale)
+        })
       },
       supportingPills: [],
       monthlyChart: {
-        chartTitle: 'Monthly Checklists (January–December)',
+        chartHeading: cardsMsg.most_active_month.chartHeading,
+        chartTitle: cardsMsg.most_active_month.chartTitle,
         bars
       },
       contextNote: null
@@ -1607,17 +1920,17 @@ export function buildWrappedStoryDeck(
     const bigDay = dailyVal.bigDayBySpecies;
     const tiedDays = dailyVal.tiedBigDaysBySpecies;
     const isTied = tiedDays.length > 1;
-    const dateLabel = formatMonthDay(bigDay.month, bigDay.dayOfMonth);
+    const dateLabel = formatMonthDay(bigDay.month, bigDay.dayOfMonth, locale);
     const tiedDatesLabel = isTied
       ? tiedDays
           .slice(0, 3)
-          .map((d) => formatMonthDay(d.month, d.dayOfMonth))
+          .map((d) => formatMonthDay(d.month, d.dayOfMonth, locale))
           .join(', ')
       : dateLabel;
 
     const topSp = bigDay.topSpeciesByIndividualsOnDay;
     const tiedSpOnDay = bigDay.tiedTopSpeciesByIndividualsOnDay;
-    const tiedSpDisplay = formatTiedSpeciesNames(tiedSpOnDay);
+    const tiedSpDisplay = formatTiedSpeciesNames(tiedSpOnDay, locale);
     const sticker = topSp
       ? resolveBirdSticker(
           topSp.speciesBinomial,
@@ -1635,13 +1948,22 @@ export function buildWrappedStoryDeck(
       bigDay.countryName ??
       null;
 
+    const chkWord =
+      bigDay.checklistsCount === 1
+        ? cardsMsg.peak_species_day.checklistSingular
+        : cardsMsg.peak_species_day.checklistPlural;
+    const liferWord =
+      bigDay.lifersCountOnDay === 1
+        ? cardsMsg.peak_species_day.newLiferSingular
+        : cardsMsg.peak_species_day.newLiferPlural;
+
     rawCards.push({
       cardId: 'peak_species_day',
       targetYear: safe.targetYear,
       group: 'bonus',
       layoutArchetype: 'illustrated_spotlight',
-      eyebrow: 'THE BIG DAY',
-      title: 'Peak Species Day',
+      eyebrow: cardsMsg.peak_species_day.eyebrow,
+      title: cardsMsg.peak_species_day.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'botanical_seeds',
@@ -1649,11 +1971,20 @@ export function buildWrappedStoryDeck(
       status: safe.dailyRecords.status,
       isTiedLeader: isTied,
       heroStat: {
-        value: `${formatNumber(bigDay.uniqueSpeciesCount)} species`,
-        unitLabel: `Recorded on ${tiedDatesLabel}`,
+        value: formatTemplate(cardsMsg.peak_species_day.heroValueTemplate, {
+          count: formatNumber(bigDay.uniqueSpeciesCount, locale)
+        }),
+        unitLabel: formatTemplate(cardsMsg.peak_species_day.unitLabelTemplate, {
+          date: tiedDatesLabel
+        }),
         supportingLine: topSp
           ? ''
-          : `Across ${formatNumber(bigDay.checklistsCount)} ${bigDay.checklistsCount === 1 ? 'checklist' : 'checklists'} · ${formatNumber(bigDay.lifersCountOnDay)} ${bigDay.lifersCountOnDay === 1 ? 'lifer' : 'lifers'} recorded`
+          : formatTemplate(cardsMsg.peak_species_day.supportingTemplate, {
+              checklists: formatNumber(bigDay.checklistsCount, locale),
+              checklistsLabel: chkWord,
+              lifers: formatNumber(bigDay.lifersCountOnDay, locale),
+              lifersLabel: liferWord
+            })
       },
       supportingPills: [],
       locationShowcase: bigDayHotspotName
@@ -1666,10 +1997,15 @@ export function buildWrappedStoryDeck(
             flagEmoji: bigDayFlagEmoji,
             dateRangeOrDateLabel:
               bigDay.locationNames.length > 1
-                ? `${bigDay.locationNames.length} hotspots · ${dateLabel}`
+                ? formatTemplate(cardsMsg.peak_species_day.multipleHotspotsTemplate, {
+                    count: bigDay.locationNames.length,
+                    date: dateLabel
+                  })
                 : dateLabel,
-            primaryBadgeLabel: 'Peak Species',
-            primaryBadgeValue: `${formatNumber(bigDay.uniqueSpeciesCount)} species`
+            primaryBadgeLabel: cardsMsg.peak_species_day.primaryBadgeLabel,
+            primaryBadgeValue: formatTemplate(cardsMsg.peak_species_day.heroValueTemplate, {
+              count: formatNumber(bigDay.uniqueSpeciesCount, locale)
+            })
           }
         : undefined,
       spotlightPair: topSp
@@ -1677,27 +2013,30 @@ export function buildWrappedStoryDeck(
             {
               badge:
                 tiedSpOnDay.length > 1
-                  ? `MOST ABUNDANT THAT DAY (${tiedSpOnDay.length} TIED)`
-                  : 'MOST ABUNDANT SPECIES THAT DAY',
+                  ? formatTemplate(cardsMsg.peak_species_day.mostAbundantDayTiedBadgeTemplate, {
+                      count: tiedSpOnDay.length
+                    })
+                  : cardsMsg.peak_species_day.mostAbundantDayBadge,
               title: tiedSpDisplay.commonNamesLine,
               subtitle: tiedSpDisplay.scientificNamesLine,
               metricValue:
                 topSp.quantifiedIndividualsSum > 0
-                  ? formatNumber(topSp.quantifiedIndividualsSum)
-                  : `${topSp.checklistsCountOnDay} lists`,
+                  ? formatNumber(topSp.quantifiedIndividualsSum, locale)
+                  : formatTemplate(cardsMsg.peak_species_day.presenceListsTemplate, {
+                      count: topSp.checklistsCountOnDay
+                    }),
               metricLabel:
                 topSp.quantifiedIndividualsSum > 0
-                  ? 'individuals'
-                  : 'presence records',
+                  ? cardsMsg.peak_species_day.individualsMetricLabel
+                  : cardsMsg.peak_species_day.presenceRecordsMetricLabel,
               sticker
             },
             {
-              badge: 'LIFERS ON PEAK DAY',
-              title: `${formatNumber(bigDay.lifersCountOnDay)} ${bigDay.lifersCountOnDay === 1 ? 'New Lifer' : 'New Lifers'}`,
-              subtitle: 'First-ever life-list observations',
-              metricValue: formatNumber(bigDay.checklistsCount),
-              metricLabel:
-                bigDay.checklistsCount === 1 ? 'checklist' : 'checklists'
+              badge: cardsMsg.peak_species_day.lifersOnPeakDayBadge,
+              title: `${formatNumber(bigDay.lifersCountOnDay, locale)} ${liferWord}`,
+              subtitle: cardsMsg.peak_species_day.firstEverLifeObsSubtitle,
+              metricValue: formatNumber(bigDay.checklistsCount, locale),
+              metricLabel: chkWord
             }
           ]
         : undefined,
@@ -1717,22 +2056,27 @@ export function buildWrappedStoryDeck(
     const prodDay = dailyVal.mostProductiveDayByIndividuals;
     const tiedDays = dailyVal.tiedMostProductiveDaysByIndividuals;
     const isTied = tiedDays.length > 1;
-    const dateLabel = formatMonthDay(prodDay.month, prodDay.dayOfMonth);
+    const dateLabel = formatMonthDay(prodDay.month, prodDay.dayOfMonth, locale);
     const regionDisplay = formatIsoRegionDisplay(prodDay.stateProvinceCode);
     const flagEmoji = getCountryFlagEmoji(prodDay.countryCode);
     const hotspotName =
       prodDay.primaryLocationName ??
       regionDisplay ??
       prodDay.countryName ??
-      'Recorded Birding Location';
+      cardsMsg.most_productive_day.fallbackLocationName;
+
+    const chkWord =
+      prodDay.checklistsCount === 1
+        ? cardsMsg.most_productive_day.checklistSingular
+        : cardsMsg.most_productive_day.checklistPlural;
 
     rawCards.push({
       cardId: 'most_productive_day',
       targetYear: safe.targetYear,
       group: 'bonus',
       layoutArchetype: 'location_protagonist',
-      eyebrow: 'HIGH-COUNT DAY',
-      title: 'Most Productive Day',
+      eyebrow: cardsMsg.most_productive_day.eyebrow,
+      title: cardsMsg.most_productive_day.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'leaves_branch',
@@ -1740,9 +2084,17 @@ export function buildWrappedStoryDeck(
       status: safe.dailyRecords.status,
       isTiedLeader: isTied,
       heroStat: {
-        value: `${formatNumber(prodDay.quantifiedIndividualsSum)} birds`,
-        unitLabel: `Tallied on ${dateLabel}`,
-        supportingLine: `${formatNumber(prodDay.uniqueSpeciesCount)} species across ${formatNumber(prodDay.checklistsCount)} ${prodDay.checklistsCount === 1 ? 'checklist' : 'checklists'}`
+        value: formatTemplate(cardsMsg.most_productive_day.heroValueTemplate, {
+          count: formatNumber(prodDay.quantifiedIndividualsSum, locale)
+        }),
+        unitLabel: formatTemplate(cardsMsg.most_productive_day.unitLabelTemplate, {
+          date: dateLabel
+        }),
+        supportingLine: formatTemplate(cardsMsg.most_productive_day.supportingTemplate, {
+          species: formatNumber(prodDay.uniqueSpeciesCount, locale),
+          checklists: formatNumber(prodDay.checklistsCount, locale),
+          checklistsLabel: chkWord
+        })
       },
       supportingPills: [],
       locationShowcase: {
@@ -1753,10 +2105,16 @@ export function buildWrappedStoryDeck(
         countryName: prodDay.countryName,
         flagEmoji,
         dateRangeOrDateLabel: dateLabel,
-        primaryBadgeLabel: 'Daily Total',
-        primaryBadgeValue: `${formatNumber(prodDay.quantifiedIndividualsSum)} birds`,
-        secondaryBadgeLabel: 'Diversity That Day',
-        secondaryBadgeValue: `${formatNumber(prodDay.uniqueSpeciesCount)} species · ${formatNumber(prodDay.checklistsCount)} ${prodDay.checklistsCount === 1 ? 'checklist' : 'checklists'}`
+        primaryBadgeLabel: cardsMsg.most_productive_day.primaryBadgeLabel,
+        primaryBadgeValue: formatTemplate(cardsMsg.most_productive_day.heroValueTemplate, {
+          count: formatNumber(prodDay.quantifiedIndividualsSum, locale)
+        }),
+        secondaryBadgeLabel: cardsMsg.most_productive_day.secondaryBadgeLabel,
+        secondaryBadgeValue: formatTemplate(cardsMsg.most_productive_day.secondaryBadgeValueTemplate, {
+          species: formatNumber(prodDay.uniqueSpeciesCount, locale),
+          checklists: formatNumber(prodDay.checklistsCount, locale),
+          checklistsLabel: chkWord
+        })
       },
       contextNote: null
     });
@@ -1773,18 +2131,18 @@ export function buildWrappedStoryDeck(
     const earlyChk = diurn.earliestChecklists[0]!;
     const isTied = diurn.earliestChecklists.length > 1;
     const clockStr = formatMinutesAsClock(earlyChk.startTimeMinutes);
-    const dateLabel = formatMonthDay(earlyChk.month, earlyChk.dayOfMonth);
+    const dateLabel = formatMonthDay(earlyChk.month, earlyChk.dayOfMonth, locale);
     const regionDisplay = formatIsoRegionDisplay(earlyChk.stateProvinceCode);
     const flagEmoji = getCountryFlagEmoji(earlyChk.countryCode);
     const hotspotName =
       earlyChk.locationName ??
       regionDisplay ??
       earlyChk.countryName ??
-      'Morning Birding Site';
+      cardsMsg.early_birder.fallbackLocationName;
 
     const topSp = earlyChk.topSpeciesByIndividuals;
     const tiedSp = earlyChk.tiedTopSpeciesByIndividuals;
-    const tiedSpDisplay = formatTiedSpeciesNames(tiedSp);
+    const tiedSpDisplay = formatTiedSpeciesNames(tiedSp, locale);
     const sticker = topSp
       ? resolveBirdSticker(
           topSp.speciesBinomial,
@@ -1796,10 +2154,25 @@ export function buildWrappedStoryDeck(
     const earlyQuantifiedSum = earlyChk.quantifiedIndividualsSum ?? 0;
     const individualsLabel =
       earlyQuantifiedSum > 0
-        ? `${formatNumber(earlyQuantifiedSum)} individuals`
+        ? locale === 'es-419'
+          ? `${formatNumber(earlyQuantifiedSum, locale)} individuos`
+          : `${formatNumber(earlyQuantifiedSum, locale)} individuals`
         : earlyChk.xCountSpeciesCount > 0
-          ? "Presence-only ('X') checklist"
-          : '0 individuals';
+          ? locale === 'es-419'
+            ? 'Lista con registros de presencia'
+            : 'Checklist with presence-only records'
+          : locale === 'es-419'
+            ? '0 individuos'
+            : '0 individuals';
+
+    const earlySpeciesDisplay =
+      earlyChk.uniqueSpeciesCount === 1
+        ? locale === 'es-419'
+          ? '1 especie'
+          : '1 species'
+        : locale === 'es-419'
+          ? `${formatNumber(earlyChk.uniqueSpeciesCount, locale)} especies`
+          : `${formatNumber(earlyChk.uniqueSpeciesCount, locale)} species`;
 
     const topSpCount = topSp?.quantifiedIndividualsCount ?? 0;
 
@@ -1809,8 +2182,8 @@ export function buildWrappedStoryDeck(
       group: 'bonus',
       layoutArchetype: 'diurnal_extreme',
       diurnalTheme: 'dawn',
-      eyebrow: 'FIRST LIGHT IN THE FIELD',
-      title: 'Early Birder',
+      eyebrow: cardsMsg.early_birder.eyebrow,
+      title: cardsMsg.early_birder.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'celestial_cycles',
@@ -1819,8 +2192,13 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: clockStr,
-        unitLabel: `Earliest Checklist Start · ${dateLabel}`,
-        supportingLine: `${formatNumber(earlyChk.uniqueSpeciesCount)} species · ${individualsLabel}`
+        unitLabel: formatTemplate(cardsMsg.early_birder.unitLabelTemplate, {
+          date: dateLabel
+        }),
+        supportingLine: formatTemplate(cardsMsg.early_birder.supportingTemplate, {
+          species: earlySpeciesDisplay,
+          individualsLabel
+        })
       },
       supportingPills: [],
       locationShowcase: {
@@ -1830,10 +2208,13 @@ export function buildWrappedStoryDeck(
         countryCode: earlyChk.countryCode,
         countryName: earlyChk.countryName,
         flagEmoji,
-        dateRangeOrDateLabel: `${dateLabel} at ${clockStr}`,
-        primaryBadgeLabel: 'Checklist Diversity',
-        primaryBadgeValue: `${formatNumber(earlyChk.uniqueSpeciesCount)} species`,
-        secondaryBadgeLabel: 'Checklist Abundance',
+        dateRangeOrDateLabel: formatTemplate(cardsMsg.early_birder.locationDateAtTimeTemplate, {
+          date: dateLabel,
+          time: clockStr
+        }),
+        primaryBadgeLabel: cardsMsg.early_birder.primaryBadgeLabel,
+        primaryBadgeValue: earlySpeciesDisplay,
+        secondaryBadgeLabel: cardsMsg.early_birder.secondaryBadgeLabel,
         secondaryBadgeValue: individualsLabel
       },
       spotlightPair: topSp
@@ -1841,23 +2222,34 @@ export function buildWrappedStoryDeck(
             {
               badge:
                 tiedSp.length > 1
-                  ? `TOP SPECIES ON THIS CHECKLIST (${tiedSp.length} TIED)`
-                  : 'MOST ABUNDANT SPECIES ON THIS CHECKLIST',
+                  ? formatTemplate(cardsMsg.early_birder.topSpeciesTiedBadgeTemplate, {
+                      count: tiedSp.length
+                    })
+                  : cardsMsg.early_birder.topSpeciesBadge,
               title: tiedSpDisplay.commonNamesLine,
               subtitle: tiedSpDisplay.scientificNamesLine,
               metricValue:
-                topSpCount > 0 ? formatNumber(topSpCount) : 'Present (X)',
-              metricLabel: topSpCount > 0 ? 'individuals' : 'presence record',
+                topSpCount > 0
+                  ? formatNumber(topSpCount, locale)
+                  : 'X',
+              metricLabel:
+                topSpCount > 0
+                  ? locale === 'es-419'
+                    ? 'individuos'
+                    : 'individuals'
+                  : locale === 'es-419'
+                    ? 'registro de presencia'
+                    : 'presence record',
               sticker
             },
             {
-              badge: 'DAWN CHECKLIST LOCATION',
+              badge: cardsMsg.early_birder.dawnLocationBadge,
               title: hotspotName,
               subtitle: [earlyChk.county, regionDisplay, earlyChk.countryName]
                 .filter(Boolean)
                 .join(' · '),
               metricValue: flagEmoji || (earlyChk.countryCode ?? ''),
-              metricLabel: earlyChk.countryName ?? 'Country'
+              metricLabel: earlyChk.countryName ?? cardsMsg.early_birder.countryMetricLabel
             }
           ]
         : undefined,
@@ -1877,18 +2269,18 @@ export function buildWrappedStoryDeck(
     const lateChk = diurn.latestChecklists[0]!;
     const isTied = diurn.latestChecklists.length > 1;
     const clockStr = formatMinutesAsClock(lateChk.startTimeMinutes);
-    const dateLabel = formatMonthDay(lateChk.month, lateChk.dayOfMonth);
+    const dateLabel = formatMonthDay(lateChk.month, lateChk.dayOfMonth, locale);
     const regionDisplay = formatIsoRegionDisplay(lateChk.stateProvinceCode);
     const flagEmoji = getCountryFlagEmoji(lateChk.countryCode);
     const hotspotName =
       lateChk.locationName ??
       regionDisplay ??
       lateChk.countryName ??
-      'Nocturnal Birding Site';
+      cardsMsg.night_owl.fallbackLocationName;
 
     const topSp = lateChk.topSpeciesByIndividuals;
     const tiedSp = lateChk.tiedTopSpeciesByIndividuals;
-    const tiedSpDisplay = formatTiedSpeciesNames(tiedSp);
+    const tiedSpDisplay = formatTiedSpeciesNames(tiedSp, locale);
     const sticker = topSp
       ? resolveBirdSticker(
           topSp.speciesBinomial,
@@ -1900,10 +2292,25 @@ export function buildWrappedStoryDeck(
     const lateQuantifiedSum = lateChk.quantifiedIndividualsSum ?? 0;
     const individualsLabel =
       lateQuantifiedSum > 0
-        ? `${formatNumber(lateQuantifiedSum)} individuals`
+        ? locale === 'es-419'
+          ? `${formatNumber(lateQuantifiedSum, locale)} individuos`
+          : `${formatNumber(lateQuantifiedSum, locale)} individuals`
         : lateChk.xCountSpeciesCount > 0
-          ? "Presence-only ('X') checklist"
-          : '0 individuals';
+          ? locale === 'es-419'
+            ? 'Lista con registros de presencia'
+            : 'Checklist with presence-only records'
+          : locale === 'es-419'
+            ? '0 individuos'
+            : '0 individuals';
+
+    const lateSpeciesDisplay =
+      lateChk.uniqueSpeciesCount === 1
+        ? locale === 'es-419'
+          ? '1 especie'
+          : '1 species'
+        : locale === 'es-419'
+          ? `${formatNumber(lateChk.uniqueSpeciesCount, locale)} especies`
+          : `${formatNumber(lateChk.uniqueSpeciesCount, locale)} species`;
 
     const topSpCount = topSp?.quantifiedIndividualsCount ?? 0;
 
@@ -1913,8 +2320,8 @@ export function buildWrappedStoryDeck(
       group: 'bonus',
       layoutArchetype: 'diurnal_extreme',
       diurnalTheme: 'night',
-      eyebrow: 'AFTER DARK IN THE FIELD',
-      title: 'Night Owl',
+      eyebrow: cardsMsg.night_owl.eyebrow,
+      title: cardsMsg.night_owl.title,
       narrative: '',
       backgroundHex: '#174B3A',
       motifId: 'celestial_cycles',
@@ -1923,8 +2330,13 @@ export function buildWrappedStoryDeck(
       isTiedLeader: isTied,
       heroStat: {
         value: clockStr,
-        unitLabel: `Latest Checklist Start · ${dateLabel}`,
-        supportingLine: `${formatNumber(lateChk.uniqueSpeciesCount)} species · ${individualsLabel}`
+        unitLabel: formatTemplate(cardsMsg.night_owl.unitLabelTemplate, {
+          date: dateLabel
+        }),
+        supportingLine: formatTemplate(cardsMsg.night_owl.supportingTemplate, {
+          species: lateSpeciesDisplay,
+          individualsLabel
+        })
       },
       supportingPills: [],
       locationShowcase: {
@@ -1934,10 +2346,13 @@ export function buildWrappedStoryDeck(
         countryCode: lateChk.countryCode,
         countryName: lateChk.countryName,
         flagEmoji,
-        dateRangeOrDateLabel: `${dateLabel} at ${clockStr}`,
-        primaryBadgeLabel: 'Checklist Diversity',
-        primaryBadgeValue: `${formatNumber(lateChk.uniqueSpeciesCount)} species`,
-        secondaryBadgeLabel: 'Checklist Abundance',
+        dateRangeOrDateLabel: formatTemplate(cardsMsg.night_owl.locationDateAtTimeTemplate, {
+          date: dateLabel,
+          time: clockStr
+        }),
+        primaryBadgeLabel: cardsMsg.night_owl.primaryBadgeLabel,
+        primaryBadgeValue: lateSpeciesDisplay,
+        secondaryBadgeLabel: cardsMsg.night_owl.secondaryBadgeLabel,
         secondaryBadgeValue: individualsLabel
       },
       spotlightPair: topSp
@@ -1945,23 +2360,34 @@ export function buildWrappedStoryDeck(
             {
               badge:
                 tiedSp.length > 1
-                  ? `TOP SPECIES ON THIS CHECKLIST (${tiedSp.length} TIED)`
-                  : 'MOST ABUNDANT SPECIES ON THIS CHECKLIST',
+                  ? formatTemplate(cardsMsg.night_owl.topSpeciesTiedBadgeTemplate, {
+                      count: tiedSp.length
+                    })
+                  : cardsMsg.night_owl.topSpeciesBadge,
               title: tiedSpDisplay.commonNamesLine,
               subtitle: tiedSpDisplay.scientificNamesLine,
               metricValue:
-                topSpCount > 0 ? formatNumber(topSpCount) : 'Present (X)',
-              metricLabel: topSpCount > 0 ? 'individuals' : 'presence record',
+                topSpCount > 0
+                  ? formatNumber(topSpCount, locale)
+                  : 'X',
+              metricLabel:
+                topSpCount > 0
+                  ? locale === 'es-419'
+                    ? 'individuos'
+                    : 'individuals'
+                  : locale === 'es-419'
+                    ? 'registro de presencia'
+                    : 'presence record',
               sticker
             },
             {
-              badge: 'NOCTURNAL CHECKLIST LOCATION',
+              badge: cardsMsg.night_owl.nocturnalLocationBadge,
               title: hotspotName,
               subtitle: [lateChk.county, regionDisplay, lateChk.countryName]
                 .filter(Boolean)
                 .join(' · '),
               metricValue: flagEmoji || (lateChk.countryCode ?? ''),
-              metricLabel: lateChk.countryName ?? 'Country'
+              metricLabel: lateChk.countryName ?? cardsMsg.night_owl.countryMetricLabel
             }
           ]
         : undefined,
@@ -1974,14 +2400,14 @@ export function buildWrappedStoryDeck(
   // 20. Birding Personality (birding_personality)
   // ===========================================================================
   if (chk && chk.totalChecklists > 0) {
-    const persona = resolveBirdingPersona(safe);
+    const persona = resolveBirdingPersona(safe, locale);
     rawCards.push({
       cardId: 'birding_personality',
       targetYear: safe.targetYear,
       group: 'core',
       layoutArchetype: 'badge_persona',
       personalityId: persona.personalityId,
-      eyebrow: 'YOUR BIRDING SIGNATURE',
+      eyebrow: getMessages(locale).personalities.cardEyebrow,
       title: persona.personaTitle,
       narrative: persona.narrative,
       backgroundHex: '#174B3A',
@@ -2008,6 +2434,7 @@ export function buildWrappedStoryDeck(
   const totalSteps = rawCards.length;
   const cards: WrappedStoryCard[] = rawCards.map((c, idx) => ({
     ...c,
+    locale: c.locale ?? locale,
     stepNumber: idx + 1,
     totalSteps
   }));
@@ -2018,6 +2445,8 @@ export function buildWrappedStoryDeck(
     temporalContext: safe.temporalContext,
     temporalContextBadge,
     includeLocationNames,
+    locale,
+    speciesNamePreference,
     cards,
     shareSafeMetrics: safe
   };

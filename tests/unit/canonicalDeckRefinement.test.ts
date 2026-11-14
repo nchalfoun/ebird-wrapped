@@ -174,7 +174,7 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       'The Beginning',
       'Active Days',
       'Lifers',
-      'Most Seen',
+      'Most Numerous Species',
       'Distinct Species',
       'Species / Active Day',
       'The Final Chapter'
@@ -246,6 +246,109 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
     expect(c4NoStickersHtml).toContain('font-size: 10.5px');
     expect(c4NoStickersHtml).toContain('font-size: 13.5px');
 
+    // Card 1: Most numerous species allows natural 2-line wrap without sticker overlap (no whitespace-nowrap)
+    const c4Short = {
+      ...c4!,
+      spotlightPair: [
+        c4!.spotlightPair![0]!,
+        { ...c4!.spotlightPair![1]!, title: 'Chingolo' },
+        c4!.spotlightPair![2]!
+      ]
+    };
+    const c4ShortHtml = renderStoryCardBody(c4Short);
+    const c4ShortRow2 = c4ShortHtml.slice(
+      c4ShortHtml.indexOf('data-feathers-row="2"'),
+      c4ShortHtml.indexOf('data-feathers-row="3"')
+    );
+    expect(c4ShortRow2).toContain('Chingolo');
+    expect(c4ShortRow2).toContain('canonical-line-clamp');
+    expect(c4ShortRow2).not.toContain('whitespace-nowrap');
+    expect(c4ShortRow2).toContain('-webkit-line-clamp: 2;');
+    expect(c4ShortRow2).toContain('font-size: 15px;');
+
+    const c4Long = {
+      ...c4!,
+      spotlightPair: [
+        c4!.spotlightPair![0]!,
+        { ...c4!.spotlightPair![1]!, title: 'Tordo renegrido' },
+        c4!.spotlightPair![2]!
+      ]
+    };
+    const c4LongHtml = renderStoryCardBody(c4Long);
+    const c4LongRow2 = c4LongHtml.slice(
+      c4LongHtml.indexOf('data-feathers-row="2"'),
+      c4LongHtml.indexOf('data-feathers-row="3"')
+    );
+    expect(c4LongRow2).toContain('Tordo renegrido');
+    expect(c4LongRow2).toContain('canonical-line-clamp');
+    expect(c4LongRow2).not.toContain('whitespace-nowrap');
+    expect(c4LongRow2).toContain('-webkit-line-clamp: 2;');
+    expect(c4LongRow2).toContain('font-size: 14px;');
+
+    // Card 1: Alternative state when no individuals were counted (in es-419 and en)
+    const c4ZeroEs = {
+      ...c4!,
+      locale: 'es-419' as const,
+      spotlightPair: [
+        c4!.spotlightPair![0]!,
+        {
+          ...c4!.spotlightPair![1]!,
+          metricValue: '0',
+          title: 'Especie más numerosa',
+          sticker: undefined
+        },
+        c4!.spotlightPair![2]!
+      ]
+    };
+    const c4ZeroEsHtml = renderStoryCardBody(c4ZeroEs);
+    const c4ZeroEsRow2 = c4ZeroEsHtml.slice(
+      c4ZeroEsHtml.indexOf('data-feathers-row="2"'),
+      c4ZeroEsHtml.indexOf('data-feathers-row="3"')
+    );
+    expect(c4ZeroEsRow2).toContain('Sin conteos de individuos');
+    expect(c4ZeroEsRow2).not.toContain('tabular-nums');
+    expect(c4ZeroEsRow2).not.toMatch(/>\s*0\s*</);
+    expect(c4ZeroEsRow2).not.toContain('text-[12px] leading-[14px]');
+    expect(c4ZeroEsHtml).toContain('data-feathers-row="1"');
+    expect(c4ZeroEsHtml).toContain('data-feathers-row="3"');
+
+    const c4ZeroEn = {
+      ...c4!,
+      locale: 'en' as const,
+      spotlightPair: [
+        c4!.spotlightPair![0]!,
+        {
+          ...c4!.spotlightPair![1]!,
+          metricValue: '0',
+          title: 'Most Numerous Species',
+          sticker: undefined
+        },
+        c4!.spotlightPair![2]!
+      ]
+    };
+    const c4ZeroEnHtml = renderStoryCardBody(c4ZeroEn);
+    const c4ZeroEnRow2 = c4ZeroEnHtml.slice(
+      c4ZeroEnHtml.indexOf('data-feathers-row="2"'),
+      c4ZeroEnHtml.indexOf('data-feathers-row="3"')
+    );
+    expect(c4ZeroEnRow2).toContain('No individuals counted');
+    expect(c4ZeroEnRow2).not.toContain('tabular-nums');
+    expect(c4ZeroEnRow2).not.toMatch(/>\s*0\s*</);
+    expect(c4ZeroEnRow2).not.toContain('text-[12px] leading-[14px]');
+    expect(c4ZeroEnHtml).toContain('data-feathers-row="1"');
+    expect(c4ZeroEnHtml).toContain('data-feathers-row="3"');
+
+    // When there are counted individuals, numeric value and unit continue to render normally
+    expect(c4Html).toContain('data-feathers-row="2"');
+    const c4NormalRow2 = c4Html.slice(
+      c4Html.indexOf('data-feathers-row="2"'),
+      c4Html.indexOf('data-feathers-row="3"')
+    );
+    expect(c4NormalRow2).toContain('tabular-nums');
+    expect(c4NormalRow2).toContain('individuals');
+    expect(c4NormalRow2).not.toContain('No individuals counted');
+    expect(c4NormalRow2).not.toContain('Sin conteos de individuos');
+
     // Decision 3b: Cards 5 & 15 anchor stickers beside named species + Card 15 compact 2-pill secondary row
     const c5 = byId.get('every_bird_counted');
     if (c5 && c5.spotlightPair?.[0] && c5.sticker?.imageUrl) {
@@ -255,14 +358,21 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       const stickerIdx = c5Html.indexOf('data-die-cut="true"');
       expect(speciesIdx).toBeGreaterThan(heroIdx);
       expect(stickerIdx).toBeGreaterThan(speciesIdx);
+      expect(c5Html).not.toContain('MOST OBSERVED SPECIES BY INDIVIDUAL COUNT');
+      expect(c5Html).not.toContain('ESPECIE MÁS OBSERVADA POR CONTEO DE INDIVIDUOS');
+      expect(c5Html).not.toContain('individuals counted ·');
+      expect(c5Html).not.toContain('individuos contados ·');
     }
 
     const c15 = byId.get('peak_species_day');
     if (c15 && c15.spotlightPair?.[0] && c15.spotlightPair?.[1]) {
       const c15Html = renderStoryCardBody(c15);
       expect(c15Html).not.toContain('LIFERS ON PEAK DAY');
-      expect(c15Html).toContain('New Lifer');
+      expect(c15Html).toContain('Lifer');
       expect(c15Html).toContain('checklist');
+      expect(c15Html).toContain('MOST NUMEROUS SPECIES');
+      expect(c15Html).not.toContain('THAT DAY');
+
       if (c15.sticker?.imageUrl) {
         const speciesIdx = c15Html.indexOf(c15.spotlightPair[0].title);
         const stickerIdx = c15Html.indexOf('data-die-cut="true"');
@@ -291,12 +401,13 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(c13Html).not.toContain('Top Species at This Hotspot');
     }
 
-    // Card 12: Favorite Patch removes redundant "AT THIS PATCH" suffix
+    // Card 13: Favorite Patch uses 'MOST RECORDED SPECIES' based on checklist count
     const c12Fav = byId.get('favorite_patch');
     if (c12Fav) {
       const c12FavHtml = renderStoryCardBody(c12Fav);
-      expect(c12FavHtml).toContain('MOST OBSERVED SPECIES');
-      expect(c12FavHtml).not.toContain('MOST OBSERVED SPECIES AT THIS PATCH');
+      expect(c12FavHtml).toContain('MOST RECORDED SPECIES');
+      expect(c12FavHtml).not.toContain('MOST OBSERVED SPECIES');
+      expect(c12FavHtml).not.toContain('AT THIS PATCH');
     }
 
     // Card 3: Equal-width centered orange label pills and single-line spotlight headings
@@ -304,6 +415,18 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
     if (c3.spotlightPair?.some((n) => n.badge === 'FARTHEST DISTANCE IN ONE OUTING')) {
       expect(c3Html).toContain('FARTHEST DISTANCE IN ONE OUTING');
       expect(c3Html).toContain('whitespace-nowrap');
+    }
+
+    // Card 7: Biggest Flock appends localized unit ('individuals' / 'individuos') immediately after dynamic count
+    const c7Flock = byId.get('biggest_flock');
+    if (c7Flock) {
+      const c7EnHtml = renderStoryCardBody(c7Flock);
+      expect(c7EnHtml).toContain(c7Flock.heroStat.value);
+      expect(c7EnHtml).toContain('individuals');
+
+      const c7EsHtml = renderStoryCardBody({ ...c7Flock, locale: 'es-419' });
+      expect(c7EsHtml).toContain(c7Flock.heroStat.value);
+      expect(c7EsHtml).toContain('individuos');
     }
 
     // Card 8: Uniform-width Species and Checklists pills with increased vertical pill gap
@@ -347,7 +470,7 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
     // Card 15: Peak Species Day includes supporting location context
     if (c15 && c15.locationShowcase) {
       const c15Html = renderStoryCardBody(c15);
-      expect(c15Html).toContain('Peak Day Location');
+      expect(c15Html).toContain('Location');
       expect(c15Html).toContain(c15.locationShowcase.hotspotName);
     }
 
@@ -364,6 +487,9 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
           `${card.locationShowcase.flagEmoji} ${card.locationShowcase.hotspotName}`
         );
       }
+      expect(html).toContain('MOST NUMEROUS SPECIES');
+      expect(html).not.toContain('MOST ABUNDANT');
+      expect(html).not.toContain('IN THIS CHECKLIST');
     }
 
     // Decision 4: Card 19 finale avoids duplicating numbers between tagline and reflective narrative

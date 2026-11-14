@@ -6,8 +6,8 @@ import type {
   StorySpotlightNode,
   WrappedStoryCard
 } from '../../types/story';
+import { getMessages, type SupportedLocale } from '../../i18n';
 import {
-  CANONICAL_STORY_FOOTER,
   renderCanonicalCardHeader,
   type CanonicalCardTheme
 } from './canonicalTopThreePrototype';
@@ -122,14 +122,18 @@ function renderCanonicalHeader(
   return renderCanonicalCardHeader(card, theme);
 }
 
-function renderCanonicalFooter(theme: CanonicalDeckTheme): string {
+function renderCanonicalFooter(
+  theme: CanonicalDeckTheme,
+  locale?: SupportedLocale
+): string {
+  const footerMsg = getMessages(locale).cardFooter;
   return `
     <footer class="relative z-10 mt-[6px] pt-[6px] border-t ${theme.dividerClass} flex flex-col gap-[2px] text-center">
       <p class="text-[8.5px] leading-[11px] font-medium ${theme.inkMuted}">
-        ${escapeHtml(CANONICAL_STORY_FOOTER.disclaimer)}
+        ${escapeHtml(footerMsg.disclaimer)}
       </p>
       <p class="text-[9.5px] leading-[12px] font-bold tracking-[0.01em] ${theme.inkSecondary}">
-        ${escapeHtml(CANONICAL_STORY_FOOTER.url)}
+        ${escapeHtml(footerMsg.websiteUrl)}
       </p>
     </footer>
   `;
@@ -173,7 +177,7 @@ function renderCanonicalShell(
       </div>
 
       ${renderMicroCaveatLine(microCaveat, theme)}
-      ${renderCanonicalFooter(theme)}
+      ${renderCanonicalFooter(theme, card.locale)}
     </article>
   `;
 }
@@ -246,6 +250,8 @@ function renderSpotlightCard(
     fallbackSticker?: StickerResolution;
     metricPillClass?: string;
     fullWidthBadge?: boolean;
+    hideBadge?: boolean;
+    hideMetricPill?: boolean;
   }
 ): string {
   const effectiveSticker = node.sticker ?? opts?.fallbackSticker;
@@ -257,16 +263,25 @@ function renderSpotlightCard(
     : '';
   const padClass = opts?.compact
     ? 'px-[12px] py-[8px]'
-    : 'px-[12px] py-[10px]';
+    : opts?.hideBadge && opts?.hideMetricPill
+      ? 'px-[16px] py-[16px]'
+      : opts?.hideBadge
+        ? 'px-[14px] py-[13px]'
+        : 'px-[12px] py-[10px]';
   const titlePx = node.title.length > 26 ? 13 : 14;
+
+  const badgeHtml =
+    node.badge && !opts?.hideBadge
+      ? `<p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
+          ${escapeHtml(node.badge)}
+        </p>`
+      : '';
 
   if (stickerHtml) {
     return `
       <div class="flex items-center justify-between gap-[6px]">
-        <div class="flex-1 min-w-0 rounded-[16px] ${theme.surfaceTileClass} ${padClass} text-left flex flex-col gap-[3px]">
-          <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
-            ${escapeHtml(node.badge)}
-          </p>
+        <div class="flex-1 min-w-0 rounded-[16px] ${theme.surfaceTileClass} ${padClass} text-left flex flex-col justify-center gap-[3px]">
+          ${badgeHtml}
           <p
             class="canonical-line-clamp font-extrabold ${theme.inkPrimary}"
             style="font-size: ${titlePx}px; line-height: 1.18; -webkit-line-clamp: 2;"
@@ -284,7 +299,7 @@ function renderSpotlightCard(
               : ''
           }
           ${
-            node.metricValue
+            node.metricValue && !opts?.hideMetricPill
               ? `<div class="pt-[2px]">
                   <span class="inline-flex items-baseline gap-[5px] rounded-full ${theme.metricChipClass} px-[9px] py-[2px]">
                     <span class="text-[11px] leading-[14px] font-black tabular-nums">${escapeHtml(node.metricValue)}</span>
@@ -306,9 +321,7 @@ function renderSpotlightCard(
   if (opts?.fullWidthBadge) {
     return `
       <div class="rounded-[16px] ${theme.surfaceTileClass} ${padClass} flex flex-col gap-[3px]">
-        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] whitespace-nowrap ${theme.accentInk}">
-          ${escapeHtml(node.badge)}
-        </p>
+        ${badgeHtml}
         <div class="flex items-center justify-between gap-[8px]">
           <div class="min-w-0 flex-1 flex flex-col gap-[2px] text-left">
             <p
@@ -350,9 +363,7 @@ function renderSpotlightCard(
   return `
     <div class="rounded-[16px] ${theme.surfaceTileClass} ${padClass} flex items-center justify-between gap-[8px]">
       <div class="min-w-0 flex-1 flex flex-col gap-[2px] text-left">
-        <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
-          ${escapeHtml(node.badge)}
-        </p>
+        ${badgeHtml}
         <p
           class="canonical-line-clamp font-extrabold ${theme.inkPrimary}"
           style="font-size: ${titlePx}px; line-height: 1.18; -webkit-line-clamp: 2;"
@@ -396,16 +407,23 @@ function renderTimeWellSpent(
   theme: CanonicalDeckTheme
 ): string {
   const [leftPart, rightPart] = card.heroStat.value.split(' / ');
-  const activeSpanMatch = card.narrative.match(/active from ([^.]+)\./i);
-  const activeSpanLabel = activeSpanMatch?.[1]?.trim() ?? '';
+  const activeSpanMatchEn = card.narrative.match(/active from ([^.]+)\./i);
+  const activeSpanMatchEs = card.narrative.match(/con actividad de ([^.]+)\./i);
+  const activePillText =
+    card.heroStat.supportingLine?.trim() ||
+    (activeSpanMatchEn?.[1]
+      ? `Active ${activeSpanMatchEn[1].trim()}`
+      : activeSpanMatchEs?.[1]
+        ? `Actividad de ${activeSpanMatchEs[1].trim()}`
+        : '');
 
   const body = `
     <div class="my-auto flex flex-col gap-[16px] py-[4px] text-left">
       <div class="flex flex-col gap-[6px]">
         ${renderTitle(card.title, theme, 22)}
         ${
-          activeSpanLabel
-            ? `<p class="inline-block self-start rounded-full ${theme.pillChipClass} px-[10px] py-[3px] text-[10.5px] leading-[13px] font-bold">Active ${escapeHtml(activeSpanLabel)}</p>`
+          activePillText
+            ? `<p class="inline-block self-start rounded-full ${theme.pillChipClass} px-[10px] py-[3px] text-[10.5px] leading-[13px] font-bold">${escapeHtml(activePillText)}</p>`
             : ''
         }
       </div>
@@ -640,6 +658,9 @@ function renderYourYearInFeathers(
     : '';
   const centerCountValue = centerNode?.metricValue ?? '0';
   const centerCountPx = centerCountValue.length > 6 ? 27 : 31;
+  const rawMetricDigits = centerCountValue.replace(/\D/g, '');
+  const hasCountedIndividuals =
+    rawMetricDigits.length > 0 && parseInt(rawMetricDigits, 10) > 0;
   const centerSpeciesName = centerNode?.title ?? '';
   const centerSpeciesPx =
     centerSpeciesName.length > 24
@@ -647,7 +668,6 @@ function renderYourYearInFeathers(
       : centerSpeciesName.length > 14
         ? 14
         : 15;
-  const centerSpeciesSingleLine = centerSpeciesName.length <= 20;
   const centerScientificName =
     centerNode?.subtitle ?? centerNode?.sticker?.resolvedScientificName ?? '';
 
@@ -693,8 +713,8 @@ function renderYourYearInFeathers(
                   </p>
                   <div class="flex-1 flex flex-col items-start justify-center min-w-0 w-full">
                     <p
-                      class="${centerSpeciesSingleLine ? 'whitespace-nowrap tracking-[-0.025em]' : 'canonical-line-clamp'} font-extrabold ${theme.inkPrimary}"
-                      style="font-size: ${centerSpeciesPx}px; line-height: 1.18;${centerSpeciesSingleLine ? '' : ' -webkit-line-clamp: 2;'}"
+                      class="canonical-line-clamp font-extrabold tracking-[-0.025em] ${theme.inkPrimary}"
+                      style="font-size: ${centerSpeciesPx}px; line-height: 1.18; -webkit-line-clamp: 2;"
                     >
                       ${escapeHtml(centerSpeciesName)}
                     </p>
@@ -709,15 +729,24 @@ function renderYourYearInFeathers(
                 </div>
                 ${centerStickerHtml}
                 <div class="min-w-0 flex flex-col items-end justify-center text-right">
-                  <span
-                    class="font-black ${theme.heroInk} tabular-nums tracking-[-0.035em]"
-                    style="font-size: ${centerCountPx}px; line-height: 0.96;"
-                  >
-                    ${escapeHtml(centerCountValue)}
-                  </span>
-                  <span class="text-[12px] leading-[14px] font-bold ${theme.inkMuted} mt-[2px]">
-                    individuals
-                  </span>
+                  ${
+                    hasCountedIndividuals
+                      ? `<span
+                          class="font-black ${theme.heroInk} tabular-nums tracking-[-0.035em]"
+                          style="font-size: ${centerCountPx}px; line-height: 0.96;"
+                        >
+                          ${escapeHtml(centerCountValue)}
+                        </span>
+                        <span class="text-[12px] leading-[14px] font-bold ${theme.inkMuted} mt-[2px]">
+                          ${escapeHtml(getMessages(card.locale).storyCards.your_year_in_feathers.individualsUnitLabel)}
+                        </span>`
+                      : `<span
+                          class="font-bold ${theme.inkSecondary} text-right text-[11px] leading-[13.5px] tracking-[-0.01em]"
+                          style="max-width: 110px;"
+                        >
+                          ${escapeHtml(getMessages(card.locale).storyCards.your_year_in_feathers.noIndividualsCounted)}
+                        </span>`
+                  }
                 </div>
               </div>`
             : ''
@@ -761,14 +790,16 @@ function renderEveryBirdCounted(
   const speciesSection = topSpeciesNode
     ? renderSpotlightCard(topSpeciesNode, theme, {
         stickerSizeClass: 'w-[128px] h-[128px]',
-        fallbackSticker: card.sticker
+        fallbackSticker: card.sticker,
+        hideBadge: true,
+        hideMetricPill: true
       })
     : card.sticker
       ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, 'w-[132px] h-[132px]')}</div>`
       : '';
 
   const body = `
-    <div class="my-auto flex flex-col gap-[16px] py-[4px] text-left">
+    <div class="my-auto flex flex-col gap-[20px] py-[8px] text-left">
       ${renderTitle(card.title, theme, 21)}
 
       <div class="flex flex-col gap-[4px]">
@@ -827,21 +858,28 @@ function renderBiggestFlock(
   const countLen = card.heroStat.value.length;
   const countPx = countLen > 5 ? 46 : 56;
   const commonPx = commonLine.length > 26 ? 13 : 15;
+  const unitText =
+    getMessages(card.locale).storyCards.biggest_flock.unitLabelIndividuals;
 
   const body = `
     <div class="my-auto flex flex-col gap-[14px] py-[4px] text-left">
       <div class="flex flex-col gap-[3px]">
         <p class="text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.09em] ${theme.accentInk}">
-          Single-checklist record
+          ${escapeHtml(card.eyebrow)}
         </p>
         ${renderTitle(card.title, theme, 22)}
       </div>
 
       <div class="flex items-center justify-between gap-[8px]">
         <div class="min-w-0 flex-1 flex flex-col gap-[4px]">
-          <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${countPx}px; line-height: 0.9;">
-            ${escapeHtml(card.heroStat.value)}
-          </p>
+          <div class="flex items-baseline gap-x-[6px] gap-y-[2px] flex-wrap">
+            <span class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${countPx}px; line-height: 0.9;">
+              ${escapeHtml(card.heroStat.value)}
+            </span>
+            <span class="text-[13px] leading-[17px] font-bold ${theme.accentInk} lowercase">
+              ${escapeHtml(unitText)}
+            </span>
+          </div>
           <p
             class="canonical-line-clamp font-extrabold ${theme.inkPrimary} pt-[3px]"
             style="font-size: ${commonPx}px; line-height: 1.18; -webkit-line-clamp: 3;"
@@ -882,7 +920,7 @@ function renderFamilyDiversity(
   theme: CanonicalDeckTheme
 ): string {
   const familyNumberOnly = card.heroStat.value.replace(
-    /\s+famil(y|ies)$/i,
+    /\s+(famil(y|ies)|familias)$/i,
     ''
   );
   const entries = card.rankedList ?? [];
@@ -1014,9 +1052,12 @@ function renderMonthlyBarChartCard(
   const boxSurfaceClass = isDiscovery
     ? 'bg-[#102E24]/92 border border-[#174B3A]/30'
     : 'bg-[#0F3124]/92 border border-[#FDF5E8]/20';
-  const chartHeading = isDiscovery
-    ? 'Lifers by Month'
-    : 'Checklists by Month';
+  const cardMessages = getMessages(card.locale);
+  const chartHeading =
+    chart?.chartHeading ??
+    (isDiscovery
+      ? cardMessages.storyCards.peak_discovery_month.chartHeading
+      : cardMessages.storyCards.most_active_month.chartHeading);
 
   const chartHtml = chart
     ? `
@@ -1299,7 +1340,7 @@ function renderRichestHotspot(
       ? `
       <div class="flex flex-col gap-[5px]">
         <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
-          Top Species
+          ${escapeHtml(getMessages(card.locale).storyCards.richest_hotspot.topSpeciesBadge ?? (card.locale === 'es-419' ? 'Especies Destacadas' : 'Top Species'))}
         </p>
         <div class="flex flex-col gap-[5px]">
           ${topSpeciesNodes
@@ -1339,7 +1380,7 @@ function renderRichestHotspot(
                 ${escapeHtml(speciesNum)}
               </span>
               <span class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.05em] whitespace-nowrap ${theme.accentInk}">
-                Distinct Species Recorded
+                ${escapeHtml(loc?.primaryBadgeLabel ?? (card.locale === 'es-419' ? 'Especies Distintas Registradas' : 'Distinct Species Recorded'))}
               </span>
             </div>
 
@@ -1385,9 +1426,9 @@ function renderPeakSpeciesDay(
   const heroLen = card.heroStat.value.length;
   const heroPx = heroLen > 11 ? 42 : 48;
 
-  // Extract New Lifers & Checklists cleanly into a compact 2-pill row
+  // Extract Lifers & Checklists cleanly into a compact 2-pill row
   let liferValue = '';
-  let liferLabel = 'New Lifers';
+  let liferLabel = 'Lifers';
   let checklistsValue = '';
   let checklistsLabel = 'Checklists';
 
@@ -1440,7 +1481,7 @@ function renderPeakSpeciesDay(
     ? `
       <div class="rounded-[14px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex flex-col gap-[2px] text-left">
         <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
-          Peak Day Location
+          ${card.locale === 'es-419' ? 'Lugar' : 'Location'}
         </p>
         <p class="canonical-line-clamp text-[12px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.2; -webkit-line-clamp: 2;">
           ${escapeHtml(locFlagPrefix)}${escapeHtml(loc.hotspotName)}
@@ -1742,6 +1783,12 @@ function renderBirdingPersonality(
     `
     : '';
 
+  const personaTitleHtml =
+    card.personalityId === 'dawn_dusk_sentinel' &&
+    (card.locale === 'es-419' || card.title.includes('El Guardián del'))
+      ? 'El Guardián del<br>Alba y el Ocaso'
+      : escapeHtml(card.title);
+
   const body = `
     <div class="my-auto flex flex-col items-center gap-[11px] py-[2px] text-center">
       ${renderPersonaBadgeIllustration(card)}
@@ -1755,7 +1802,7 @@ function renderBirdingPersonality(
           class="canonical-line-clamp font-black tracking-[-0.03em] ${theme.heroInk}"
           style="font-size: 28px; line-height: 1.05; -webkit-line-clamp: 2;"
         >
-          ${escapeHtml(card.title)}
+          ${personaTitleHtml}
         </h2>
         <p class="inline-block rounded-full ${theme.pillChipClass} px-[13px] py-[4.5px] text-[10.5px] leading-[14px] font-bold">
           ${escapeHtml(card.heroStat.unitLabel)}

@@ -14,7 +14,6 @@ import {
 } from '../../src/modules/13-privacy-analytics/privacyAnalytics';
 import {
   mountConsentUi,
-  renderAnalyticsPreferencesDialogHtml,
   renderConsentBannerHtml
 } from '../../src/modules/10-story-player/consentUi';
 import { renderInfoPage } from '../../src/modules/10-story-player/infoPages';
@@ -464,7 +463,8 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
     it('renders a non-blocking consent banner only while pending without preselecting acceptance', () => {
       const pendingHtml = renderConsentBannerHtml('pending');
       expect(pendingHtml).toContain('id="analytics-consent-banner"');
-      expect(pendingHtml).toContain('anonymous usage analytics');
+      expect(pendingHtml).toContain('usage analytics');
+      expect(pendingHtml).not.toContain('anonymous usage analytics');
       expect(pendingHtml).toContain('never transmitted');
       expect(pendingHtml).toContain('id="analytics-consent-accept-btn"');
       expect(pendingHtml).toContain('id="analytics-consent-decline-btn"');
@@ -474,23 +474,30 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
       expect(renderConsentBannerHtml('declined')).toBe('');
     });
 
-    it('renders privacy preferences controls in the preferences dialog, global footer, and Terms page', () => {
-      const dialogHtml = renderAnalyticsPreferencesDialogHtml('declined');
-      expect(dialogHtml).toContain('<dialog');
-      expect(dialogHtml).toContain('id="analytics-preferences-dialog"');
-      expect(dialogHtml).toContain('Declined (analytics disabled)');
-      expect(dialogHtml).toContain('id="analytics-pref-decline-btn"');
-      expect(dialogHtml).toContain('id="analytics-pref-accept-btn"');
-
+    it('renders privacy preferences controls exclusively in Terms & Conditions without standalone footer button or duplicate dialog', () => {
       const footerHtml = renderGlobalFooter({ tone: 'landing' });
-      expect(footerHtml).toContain('data-analytics-preferences="true"');
-      expect(footerHtml).toContain('Privacy &amp; Analytics');
+      expect(footerHtml).not.toContain('data-analytics-preferences="true"');
+      expect(footerHtml).not.toContain('Privacy &amp; Analytics');
+      expect(footerHtml).not.toContain('Bird stickers');
 
       const infoContainer = {
         innerHTML: '',
         querySelector: () => null,
         querySelectorAll: () => []
       } as unknown as HTMLElement;
+
+      // Pending state
+      renderInfoPage(infoContainer, {
+        page: 'terms',
+        hasActiveSession: false,
+        analyticsConsentState: 'pending',
+        onGoHome: () => {},
+        onResumeSession: () => {},
+        onNavigatePage: () => {}
+      });
+      expect(infoContainer.innerHTML).toContain('Not yet decided');
+
+      // Granted state
       renderInfoPage(infoContainer, {
         page: 'terms',
         hasActiveSession: false,
@@ -499,10 +506,33 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
         onResumeSession: () => {},
         onNavigatePage: () => {}
       });
-      expect(infoContainer.innerHTML).toContain('Anonymous Usage Analytics');
-      expect(infoContainer.innerHTML).toContain('Accepted (anonymous analytics enabled)');
+      expect(infoContainer.innerHTML).toContain('Usage Analytics &amp; Privacy');
+      expect(infoContainer.innerHTML).not.toContain('Your Analytics Preference');
+      expect(infoContainer.innerHTML).toContain(
+        'With your consent, eBird Wrapped uses Google Analytics 4'
+      );
+      expect(infoContainer.innerHTML).toContain(
+        'never transmitted to Google Analytics'
+      );
+      expect(infoContainer.innerHTML).toContain(
+        'Optional usage analytics help improve eBird Wrapped'
+      );
+      expect(infoContainer.innerHTML).toContain('Contact &amp; Links');
+      expect(infoContainer.innerHTML).toContain('Accepted (usage analytics enabled)');
+      expect(infoContainer.innerHTML).not.toContain('anonymous');
       expect(infoContainer.innerHTML).toContain('id="info-analytics-decline-btn"');
       expect(infoContainer.innerHTML).toContain('id="info-analytics-accept-btn"');
+
+      // Declined state
+      renderInfoPage(infoContainer, {
+        page: 'terms',
+        hasActiveSession: false,
+        analyticsConsentState: 'declined',
+        onGoHome: () => {},
+        onResumeSession: () => {},
+        onNavigatePage: () => {}
+      });
+      expect(infoContainer.innerHTML).toContain('Declined (usage analytics disabled)');
     });
 
     it('maps every StoryCardId to an allowlisted StoryCardType', () => {
@@ -575,7 +605,7 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
         },
         querySelector: (sel: string) => {
           if (sel === '#analytics-preferences-dialog') return dialogStub;
-          if (sel.startsWith('#')) return makeButton(sel);
+          if (sel.startsWith('#') || sel.includes('data-consent-learn-more')) return makeButton(sel);
           return null;
         },
         remove: vi.fn()
@@ -604,14 +634,22 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
       });
 
       const onConsentUpdated = vi.fn();
+      const onLearnMore = vi.fn();
       const controller = mountConsentUi({
         mountParent,
         analyticsService: manager,
-        onConsentUpdated
+        onConsentUpdated,
+        onLearnMore
       });
 
       expect(hostHtml).toContain('id="analytics-consent-banner"');
       expect(initializeSpy).not.toHaveBeenCalled();
+
+      // Click Learn More on banner delegates to onLearnMore
+      clickHandlers
+        .get('a[data-consent-learn-more="terms"]')
+        ?.forEach((fn) => fn({ preventDefault: () => {} }));
+      expect(onLearnMore).toHaveBeenCalledTimes(1);
 
       // Click Accept on banner
       clickHandlers.get('#analytics-consent-accept-btn')?.forEach((fn) => fn());
@@ -620,13 +658,16 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
       expect(onConsentUpdated).toHaveBeenCalledTimes(1);
       expect(hostHtml).not.toContain('id="analytics-consent-banner"');
 
-      // Open preferences dialog and click Decline
+      // Calling openPreferences redirects to Terms (onLearnMore)
       controller.openPreferences();
-      expect(dialogStub.showModal).toHaveBeenCalledTimes(1);
-      clickHandlers.get('#analytics-pref-decline-btn')?.forEach((fn) => fn());
+      expect(onLearnMore).toHaveBeenCalledTimes(2);
+
+      // Later user declines via manager / Terms controls
+      manager.declineConsent();
       expect(manager.getConsentState()).toBe('declined');
       expect(disableSpy).toHaveBeenCalledTimes(1);
-      expect(dialogStub.close).toHaveBeenCalled();
+      controller.sync();
+      expect(hostHtml).not.toContain('id="analytics-consent-banner"');
 
       controller.destroy();
     });

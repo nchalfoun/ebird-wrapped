@@ -1,5 +1,10 @@
 import { APP_CONFIG } from '../../config/constants';
-import { getMessages } from '../../i18n';
+import { formatTemplate, getMessages, type SupportedLocale } from '../../i18n';
+import {
+  getUserPreferences,
+  subscribeUserPreferences,
+  type SpeciesNamePreference
+} from '../../preferences';
 import {
   detectFileFormat,
   FileImportError,
@@ -11,6 +16,15 @@ import {
 } from '../02-zip-csv-parser/zipCsvParser';
 import { DataValidationError } from '../03-data-validator/dataValidator';
 import { loadHuashuTraitsCatalog } from '../07-taxonomy-resolver/huashuTraits';
+import {
+  prefetchTaxonomyCatalogs,
+  waitForTaxonomyCatalogs,
+  getTaxonomyResolversSync,
+  loadTaxonomyCatalogs,
+  loadRegionalSpeciesNames,
+  requiresRegionalDelta,
+  waitForSpeciesNamePreferenceCatalog
+} from '../07-taxonomy-resolver';
 import { evaluateWrappedMetrics } from '../08-metrics-engine/metricsEngine';
 import { buildWrappedStoryDeck } from '../09-story-selector/storySelector';
 import {
@@ -19,6 +33,7 @@ import {
   type ExportCardResult
 } from '../11-story-exporter/storyExporter';
 import { hydrateCanonicalDieCutStickers } from '../12-sticker-resolver/dieCutSticker';
+import { loadStickerManifest } from '../12-sticker-resolver/stickerResolver';
 import { analytics } from '../13-privacy-analytics/privacyAnalytics';
 import { processCsvDataset, type ProcessedDataset } from '../pipeline';
 import {
@@ -30,9 +45,14 @@ import {
   type RenderStoryCardOptions
 } from './canonicalDeckCards';
 import { mountConsentUi, type ConsentUiController } from './consentUi';
-import { renderInfoPage, renderNestHomeIcon } from './infoPages';
+import {
+  renderInfoPage,
+  renderNestHomeIcon,
+  type RegionalCatalogLoadState
+} from './infoPages';
 import { renderLandingPage } from './landingPage';
 import { renderPersonalityGalleryHtml } from './personalityPreview';
+import { renderDevLocalizationBar } from './devLocalizationBar';
 import {
   bindGlobalFooterLinks,
   renderGlobalFooter,
@@ -44,6 +64,7 @@ import type {
   StoryCardType,
   UploadErrorCategory
 } from '../../types/analytics';
+import type { AnnualWrappedMetrics } from '../../types/metrics';
 import type {
   StoryCardId,
   WrappedStoryCard,
@@ -57,6 +78,21 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function syncDocumentMetaDescription(description: string): void {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') {
+    return;
+  }
+  const meta = document.querySelector('meta[name="description"]');
+  if (meta) {
+    meta.setAttribute('content', description);
+  } else if (document.head && typeof document.createElement === 'function') {
+    const newMeta = document.createElement('meta');
+    newMeta.name = 'description';
+    newMeta.content = description;
+    document.head.appendChild(newMeta);
+  }
 }
 
 export type AppView =
@@ -97,6 +133,7 @@ export function resolveViewFromHash(
 export interface StoryPlayerState {
   dataset: ProcessedDataset | null;
   selectedYear: number | null;
+  metrics: AnnualWrappedMetrics | null;
   currentCardIndex: number;
   deck: WrappedStoryDeck | null;
   activeView: AppView;
@@ -446,9 +483,54 @@ export function getStoryCardAnalyticsType(cardId: StoryCardId): StoryCardType {
  * or null when the action needs no floating confirmation pill.
  */
 export function getShareCompletionStatusMessage(
-  method: ExportCardResult['method']
+  method: ExportCardResult['method'],
+  locale?: SupportedLocale
 ): string | null {
-  return method === 'download_fallback' ? 'Story card saved as PNG' : null;
+  if (method !== 'download_fallback') {
+    return null;
+  }
+  const messages = getMessages(locale);
+  return messages.player.shareSuccessToast;
+}
+
+export interface RecomputeStoryPlayerDeckOptions {
+  readonly resetCardIndex?: boolean;
+  readonly preferences?: ReturnType<typeof getUserPreferences>;
+}
+
+/**
+ * Recomputes the presentation deck for the player state.
+ * Reuses cached annual metrics when only presentation preferences (interface language
+ * or species name preference) change. Only evaluates metrics when missing or when
+ * the target birding year changes.
+ */
+export function recomputeStoryPlayerDeck(
+  state: StoryPlayerState,
+  options: RecomputeStoryPlayerDeckOptions = {}
+): void {
+  if (!state.dataset || state.selectedYear === null) {
+    state.deck = null;
+    state.metrics = null;
+    return;
+  }
+  if (!state.metrics || state.metrics.targetYear !== state.selectedYear) {
+    state.metrics = evaluateWrappedMetrics(state.dataset, state.selectedYear);
+  }
+  const prefs = options.preferences ?? getUserPreferences();
+  const resolvers = getTaxonomyResolversSync();
+  state.deck = buildWrappedStoryDeck(state.metrics, {
+    includeLocationNames: true,
+    locale: prefs.interfaceLocale,
+    speciesNamePreference: prefs.speciesNamePreference,
+    speciesNameResolver: resolvers.speciesResolver,
+    familyNameResolver: resolvers.familyResolver
+  });
+  if (
+    options.resetCardIndex ||
+    state.currentCardIndex >= state.deck.cards.length
+  ) {
+    state.currentCardIndex = 0;
+  }
 }
 
 export interface MountWrappedAppOptions {
@@ -465,11 +547,90 @@ export interface MountWrappedAppOptions {
 export function mountWrappedApp(
   root: HTMLElement,
   options: MountWrappedAppOptions = {}
-): void {
+): () => void {
   const analyticsService = options.analyticsService ?? analytics;
-  const uiMessages = getMessages();
+  const initialPrefs = getUserPreferences();
+  let regionalCatalogLoadState: RegionalCatalogLoadState = 'idle';
+
+  function isRegionalCatalogReady(pref: SpeciesNamePreference): boolean {
+    if (!requiresRegionalDelta(pref)) {
+      return true;
+    }
+    const resolver = getTaxonomyResolversSync().speciesResolver as {
+      hasRegionalCatalog?: (p: SpeciesNamePreference) => boolean;
+    };
+    return typeof resolver.hasRegionalCatalog === 'function'
+      ? resolver.hasRegionalCatalog(pref)
+      : false;
+  }
+
+  function ensureRegionalCatalogLoaded(
+    pref: SpeciesNamePreference,
+    notifyWhileLoading = false
+  ): void {
+    if (!requiresRegionalDelta(pref) || isRegionalCatalogReady(pref)) {
+      if (regionalCatalogLoadState !== 'idle') {
+        regionalCatalogLoadState = 'idle';
+        if (notifyWhileLoading && state.activeView === 'how-it-works') {
+          render();
+        }
+      }
+      return;
+    }
+    regionalCatalogLoadState = 'loading';
+    if (notifyWhileLoading && state.activeView === 'how-it-works') {
+      render();
+    }
+    void loadRegionalSpeciesNames(pref).then((ok) => {
+      if (getUserPreferences().speciesNamePreference !== pref) {
+        return;
+      }
+      regionalCatalogLoadState = ok ? 'idle' : 'error';
+      if (ok && state.dataset && state.selectedYear !== null) {
+        recomputeDeck(false);
+      }
+      if (ok || state.activeView === 'how-it-works') {
+        render();
+      }
+    });
+  }
+
+  let hasInitiatedTaxonomyWarmup = false;
+  function triggerTaxonomyWarmup(): void {
+    if (hasInitiatedTaxonomyWarmup) {
+      return;
+    }
+    hasInitiatedTaxonomyWarmup = true;
+    prefetchTaxonomyCatalogs();
+    void loadTaxonomyCatalogs().then((loaded) => {
+      if (loaded.isLoaded && state.deck && state.metrics) {
+        recomputeDeck(false);
+        render();
+      }
+    });
+    const currentPref = getUserPreferences().speciesNamePreference;
+    if (requiresRegionalDelta(currentPref)) {
+      void loadRegionalSpeciesNames(currentPref).then((ok) => {
+        if (getUserPreferences().speciesNamePreference !== currentPref) {
+          return;
+        }
+        regionalCatalogLoadState = ok ? 'idle' : 'error';
+        if (ok && state.dataset && state.selectedYear !== null) {
+          recomputeDeck(false);
+        }
+        if (ok || state.activeView === 'how-it-works') {
+          render();
+        }
+      });
+    }
+  }
+  const initialMessages = getMessages(initialPrefs.interfaceLocale);
   if (typeof document !== 'undefined') {
-    document.title = uiMessages.document.title;
+    document.title = initialMessages.document.title;
+    if (document.documentElement) {
+      document.documentElement.lang = initialPrefs.interfaceLocale;
+    }
+    syncDocumentMetaDescription(initialMessages.document.description);
   }
 
   const initialHash =
@@ -479,6 +640,7 @@ export function mountWrappedApp(
   const state: StoryPlayerState = {
     dataset: null,
     selectedYear: null,
+    metrics: null,
     currentCardIndex: 0,
     deck: null,
     activeView: initialView,
@@ -497,37 +659,38 @@ export function mountWrappedApp(
   let consentUi: ConsentUiController | null = null;
 
   function getPageViewParams(view: AppView): AnalyticsEventMap['page_view'] {
+    const activeMessages = getMessages(getUserPreferences().interfaceLocale);
     switch (view) {
       case 'story':
         return {
           page_path: '/ebirdwrapped/stories',
-          page_title: `Stories — ${APP_CONFIG.appName}`
+          page_title: `Stories · ${APP_CONFIG.appName}`
         };
       case 'about':
         return {
           page_path: '/ebirdwrapped',
-          page_title: `${uiMessages.infoPages.about.title} — ${APP_CONFIG.appName}`
+          page_title: `${activeMessages.infoPages.about.title} · ${APP_CONFIG.appName}`
         };
       case 'how-it-works':
         return {
           page_path: '/ebirdwrapped',
-          page_title: `${uiMessages.infoPages.howItWorks.title} — ${APP_CONFIG.appName}`
+          page_title: `${activeMessages.infoPages.howItWorks.title} · ${APP_CONFIG.appName}`
         };
       case 'terms':
         return {
           page_path: '/ebirdwrapped',
-          page_title: `${uiMessages.infoPages.terms.title} — ${APP_CONFIG.appName}`
+          page_title: `${activeMessages.infoPages.terms.title} · ${APP_CONFIG.appName}`
         };
       case 'preview-personalities':
         return {
           page_path: '/ebirdwrapped',
-          page_title: `Card 20 Personality Badges Preview — ${APP_CONFIG.appName}`
+          page_title: `Card 20 Personality Badges Preview · ${APP_CONFIG.appName}`
         };
       case 'landing':
       default:
         return {
           page_path: '/ebirdwrapped',
-          page_title: uiMessages.document.title
+          page_title: activeMessages.document.title
         };
     }
   }
@@ -639,6 +802,10 @@ export function mountWrappedApp(
   function navigateToView(view: AppView): void {
     const didChangeView = state.activeView !== view;
     state.activeView = view;
+    if (view === 'how-it-works') {
+      triggerTaxonomyWarmup();
+      ensureRegionalCatalogLoaded(getUserPreferences().speciesNamePreference, false);
+    }
     if (typeof window !== 'undefined' && typeof history !== 'undefined') {
       const targetHash = isInfoPageId(view) ? `#/${view}` : '';
       if (window.location.hash !== targetHash) {
@@ -666,23 +833,11 @@ export function mountWrappedApp(
   }
 
   function recomputeDeck(resetCardIndex = false): void {
-    if (!state.dataset || state.selectedYear === null) {
-      state.deck = null;
-      return;
-    }
-    const metrics = evaluateWrappedMetrics(state.dataset, state.selectedYear);
-    state.deck = buildWrappedStoryDeck(metrics, {
-      includeLocationNames: true
-    });
-    if (
-      resetCardIndex ||
-      state.currentCardIndex >= state.deck.cards.length
-    ) {
-      state.currentCardIndex = 0;
-    }
+    recomputeStoryPlayerDeck(state, { resetCardIndex });
   }
 
   async function handleFileSelection(file: File): Promise<void> {
+    triggerTaxonomyWarmup();
     state.isLoading = true;
     state.errorMessage = null;
     render();
@@ -699,6 +854,11 @@ export function mountWrappedApp(
     try {
       const imported = validateImportFile(file);
       const huashuLoadPromise = loadHuashuTraitsCatalog();
+      const stickerManifestPromise = loadStickerManifest();
+      const taxonomyCatalogsPromise = Promise.all([
+        waitForTaxonomyCatalogs(3000),
+        waitForSpeciesNamePreferenceCatalog(getUserPreferences().speciesNamePreference, 3000)
+      ]);
 
       let dataset: ProcessedDataset;
       if (imported.format === 'zip') {
@@ -712,7 +872,7 @@ export function mountWrappedApp(
         dataset = processCsvDataset(csvText, imported.fileName);
       }
 
-      await huashuLoadPromise;
+      await Promise.all([huashuLoadPromise, stickerManifestPromise, taxonomyCatalogsPromise]);
 
       analyticsService.trackEvent('upload_completed', {
         file_format: imported.format
@@ -721,6 +881,7 @@ export function mountWrappedApp(
       // Selecting a new file replaces any existing session cleanly.
       state.dataset = dataset;
       state.selectedYear = dataset.defaultTargetYear;
+      state.metrics = evaluateWrappedMetrics(state.dataset, state.selectedYear);
       state.currentCardIndex = 0;
       deckGenerationId += 1;
       viewedStoryKeys.clear();
@@ -743,10 +904,41 @@ export function mountWrappedApp(
       analyticsService.trackEvent('upload_failed', {
         error_category: errorCategory
       });
-      state.errorMessage =
-        err instanceof Error
-          ? err.message
-          : uiMessages.landing.uploadFallbackError;
+      const activeMessages = getMessages(getUserPreferences().interfaceLocale);
+      if (err instanceof FileImportError) {
+        if (err.errorCategory === 'empty_file') {
+          state.errorMessage = formatTemplate(activeMessages.errors.fileEmptyTemplate, {
+            fileName: file.name
+          });
+        } else if (err.errorCategory === 'file_too_large') {
+          const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+          state.errorMessage = formatTemplate(activeMessages.errors.fileTooLargeTemplate, {
+            fileName: file.name,
+            sizeMb
+          });
+        } else if (err.errorCategory === 'unsupported_format') {
+          state.errorMessage = formatTemplate(activeMessages.errors.unsupportedFormatTemplate, {
+            fileName: file.name
+          });
+        } else {
+          state.errorMessage = err.message;
+        }
+      } else if (err instanceof ZipCsvParseError) {
+        if (err.errorCategory === 'invalid_zip') {
+          if (err.message.includes('not contain a valid eBird .csv file')) {
+            state.errorMessage = activeMessages.errors.zipNoCsv;
+          } else {
+            state.errorMessage = activeMessages.errors.zipCorrupted;
+          }
+        } else {
+          state.errorMessage = err.message;
+        }
+      } else {
+        state.errorMessage =
+          err instanceof Error
+            ? err.message
+            : activeMessages.landing.uploadFallbackError;
+      }
     } finally {
       state.isLoading = false;
       render();
@@ -757,40 +949,80 @@ export function mountWrappedApp(
     }
   }
 
+  function updateDevToolbar(): void {
+    if (import.meta.env.DEV) {
+      renderDevLocalizationBar({
+        activeView: state.activeView,
+        hasActiveDeck: Boolean(state.deck),
+        onNavigateView: (view) => navigateToView(view),
+        onLoadDemoFile: (demoFile) => {
+          void handleFileSelection(demoFile);
+        }
+      });
+    }
+  }
+
   function render(): void {
     stageResizeObserver?.disconnect();
     stageResizeObserver = null;
 
+    const currentPrefs = getUserPreferences();
+    const currentLocale = currentPrefs.interfaceLocale;
+    const uiMessages = getMessages(currentLocale);
+
+    if (typeof document !== 'undefined') {
+      if (document.documentElement) {
+        document.documentElement.lang = currentLocale;
+      }
+      syncDocumentMetaDescription(uiMessages.document.description);
+    }
+
     if (state.activeView === 'preview-personalities') {
       if (typeof document !== 'undefined') {
-        document.title = 'Card 20 Personality Badges Preview — eBird Wrapped';
+        document.title =
+          currentLocale === 'es-419'
+            ? 'Card 20: Distintivos de Personalidad Pajarera · eBird Wrapped'
+            : 'Card 20 Personality Badges Preview · eBird Wrapped';
+        if (document.body) {
+          document.body.classList.remove('story-mode', 'landing-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
+          document.body.classList.add('preview-mode');
+        }
       }
-      document.body.classList.remove('story-mode', 'landing-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
-      document.body.classList.add('preview-mode');
-      root.innerHTML = renderPersonalityGalleryHtml();
+      root.innerHTML = renderPersonalityGalleryHtml(currentLocale);
       root.querySelector('#preview-back-home-btn')?.addEventListener('click', (e) => {
         e.preventDefault();
         navigateToView('landing');
       });
+      updateDevToolbar();
       return;
     }
 
     if (isInfoPageId(state.activeView)) {
+      const priorFocusedId =
+        typeof document !== 'undefined'
+          ? ((document.activeElement as HTMLElement | null)?.id ?? null)
+          : null;
+
       if (typeof document !== 'undefined') {
         const pageTitleMap: Record<InfoPageId, string> = {
           about: uiMessages.infoPages.about.title,
           'how-it-works': uiMessages.infoPages.howItWorks.title,
           terms: uiMessages.infoPages.terms.title
         };
-        document.title = `${pageTitleMap[state.activeView]} — ${APP_CONFIG.appName}`;
+        document.title = `${pageTitleMap[state.activeView]} · ${APP_CONFIG.appName}`;
+        if (document.body) {
+          document.body.classList.remove('story-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
+          document.body.classList.add('landing-mode');
+        }
       }
-      document.body.classList.remove('story-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
-      document.body.classList.add('landing-mode');
       renderInfoPage(root, {
         page: state.activeView,
         hasActiveSession: Boolean(state.deck),
         sessionYear: state.selectedYear,
         analyticsConsentState: analyticsService.getConsentState(),
+        locale: currentLocale,
+        speciesNamePreference: currentPrefs.speciesNamePreference,
+        regionalCatalogLoadState,
         onGoHome: () => navigateToView('landing'),
         onResumeSession: () => {
           if (state.deck) {
@@ -800,6 +1032,12 @@ export function mountWrappedApp(
           }
         },
         onNavigatePage: handleNavigateInfoPage,
+        onRetryRegionalCatalog: () => {
+          ensureRegionalCatalogLoaded(
+            getUserPreferences().speciesNamePreference,
+            true
+          );
+        },
         onOpenAnalyticsPreferences: () => consentUi?.openPreferences(),
         onGrantAnalyticsConsent: () => {
           analyticsService.grantConsent();
@@ -819,6 +1057,15 @@ export function mountWrappedApp(
           });
         }
       });
+      if (
+        priorFocusedId === 'interface-language-select' ||
+        priorFocusedId === 'common-name-language-select'
+      ) {
+        root
+          .querySelector<HTMLElement>(`#${priorFocusedId}`)
+          ?.focus?.({ preventScroll: true });
+      }
+      updateDevToolbar();
       return;
     }
 
@@ -832,13 +1079,16 @@ export function mountWrappedApp(
       !state.dataset ||
       state.selectedYear === null
     ) {
-      document.body.classList.remove('story-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
-      document.body.classList.add('landing-mode');
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.remove('story-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
+        document.body.classList.add('landing-mode');
+      }
       renderLandingPage(root, {
         isLoading: state.isLoading,
         errorMessage: state.errorMessage,
         hasActiveSession: Boolean(state.deck),
         activeSessionYear: state.selectedYear,
+        locale: currentLocale,
         onFileSelected: (file) => {
           void handleFileSelection(file);
         },
@@ -848,16 +1098,22 @@ export function mountWrappedApp(
           }
         },
         onNavigateInfoPage: handleNavigateInfoPage,
-        onOpenAnalyticsPreferences: () => consentUi?.openPreferences()
+        onOpenAnalyticsPreferences: () => consentUi?.openPreferences(),
+        onPrepareCatalogs: triggerTaxonomyWarmup
       });
+      updateDevToolbar();
       return;
     }
 
-    document.body.classList.remove('landing-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
-    document.body.classList.add('story-mode');
-    if (typeof document !== 'undefined' && document.documentElement) {
-      document.documentElement.removeAttribute('data-theme');
-      document.body.removeAttribute('data-theme');
+    if (typeof document !== 'undefined') {
+      if (document.body) {
+        document.body.classList.remove('landing-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
+        document.body.classList.add('story-mode');
+        document.body.removeAttribute('data-theme');
+      }
+      if (document.documentElement) {
+        document.documentElement.removeAttribute('data-theme');
+      }
     }
 
     const deck = state.deck;
@@ -892,7 +1148,7 @@ export function mountWrappedApp(
           type="button"
           data-card-index="${idx}"
           data-progress-state="${segmentState}"
-          aria-label="Go to story ${idx + 1} of ${totalCards}: ${escapeHtml(c.title)}"
+          aria-label="${escapeHtml(formatTemplate(uiMessages.player.progressSegmentAriaTemplate, { idx: idx + 1, total: totalCards, title: c.title }))}"
           aria-current="${idx === state.currentCardIndex ? 'step' : 'false'}"
           class="flex-1 min-h-6 py-2 flex items-center cursor-pointer"
         >
@@ -907,10 +1163,10 @@ export function mountWrappedApp(
         class="story-player-viewport relative flex flex-col bg-[#F3F2E9] text-[#202B27] select-none"
         data-story-theme="${escapeHtml(activeTheme.tone)}"
         data-story-light="${activeTheme.isLight ? 'true' : 'false'}"
-        aria-label="eBird Wrapped Story Player"
+        aria-label="${escapeHtml(uiMessages.player.viewportAriaLabel)}"
       >
         <p id="story-position-status" class="sr-only" aria-live="polite">
-          Story ${state.currentCardIndex + 1} of ${totalCards}: ${escapeHtml(activeCard.title)}
+          ${escapeHtml(formatTemplate(uiMessages.player.livePositionTemplate, { current: state.currentCardIndex + 1, total: totalCards, title: activeCard.title }))}
         </p>
 
         <!-- Top global navigation: Segmented 19-story progress bar + Return to Home -->
@@ -918,7 +1174,7 @@ export function mountWrappedApp(
           id="story-top-nav"
           class="relative z-20 w-full shrink-0 px-3 sm:px-5 lg:px-6 pt-1.5 sm:pt-2.5 pb-1 space-y-0.5"
         >
-          <nav aria-label="Story progress" class="flex items-center gap-[3px] sm:gap-1">
+          <nav aria-label="${escapeHtml(uiMessages.player.progressNavAriaLabel)}" class="flex items-center gap-[3px] sm:gap-1">
             ${progressSegmentsHtml}
           </nav>
 
@@ -932,8 +1188,8 @@ export function mountWrappedApp(
             <button
               type="button"
               id="home-btn"
-              aria-label="Return to Home"
-              title="Return to Home"
+              aria-label="${escapeHtml(uiMessages.player.homeAriaLabel)}"
+              title="${escapeHtml(uiMessages.player.homeTitle)}"
               class="inline-flex items-center justify-center min-w-11 min-h-11 w-11 h-11 rounded-full bg-[#FDF5E8]/92 border border-[#174B3A]/20 text-[#174B3A] shadow-sm hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer"
             >
               ${renderNestHomeIcon('w-6 h-6')}
@@ -945,14 +1201,14 @@ export function mountWrappedApp(
         <div
           id="story-layer-content"
           tabindex="-1"
-          aria-label="Story navigation area. Tap left side for previous story, right side for next story, or use Left and Right arrow keys."
+          aria-label="${escapeHtml(uiMessages.player.stageAriaLabel)}"
           class="story-interactive-stage relative z-10 flex-1 min-h-0 w-full flex items-center justify-center px-3 sm:px-5 md:px-6 pt-1 pb-2"
         >
           <div class="story-stage-row flex items-center justify-center max-w-full">
             <div class="story-player-card-stage relative shrink-0">
               <section
                 aria-live="polite"
-                aria-label="Current story card"
+                aria-label="${escapeHtml(uiMessages.player.cardAriaLabel)}"
                 class="canonical-card-viewport-box"
               >
                 ${renderStoryCardBody(activeCard, {
@@ -966,7 +1222,7 @@ export function mountWrappedApp(
                 id="share-story-btn"
                 data-no-story-tap="true"
                 ${state.isExporting ? 'disabled aria-busy="true"' : ''}
-                aria-label="Share current story card"
+                aria-label="${escapeHtml(uiMessages.player.shareAriaLabel)}"
                 class="absolute canonical-share-btn px-5 font-extrabold shadow-xl ring-2 ring-[#FDF5E8]/90 left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center gap-1.5 min-w-11 min-h-11 rounded-full bg-[#154D38] hover:bg-[#1D6147] text-[#F3F2E9] text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap"
               >
                 <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -974,7 +1230,7 @@ export function mountWrappedApp(
                   <polyline points="16 6 12 2 8 6" stroke-linecap="round" stroke-linejoin="round" />
                   <line x1="12" y1="2" x2="12" y2="15" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>${state.isExporting ? 'Saving…' : 'Share'}</span>
+                <span>${state.isExporting ? escapeHtml(uiMessages.player.shareSavingLabel) : escapeHtml(uiMessages.player.shareLabel)}</span>
               </button>
             </div>
           </div>
@@ -1019,7 +1275,7 @@ export function mountWrappedApp(
             </button>
           </div>
           <div class="pt-3">
-            ${renderGlobalFooter({ tone: 'dialog' })}
+            ${renderGlobalFooter({ tone: 'dialog', locale: currentLocale })}
           </div>
         </dialog>
       </main>
@@ -1124,7 +1380,7 @@ export function mountWrappedApp(
                 card_format: '9:16'
               });
             }
-            setTransientShareStatus(getShareCompletionStatusMessage(res.method));
+            setTransientShareStatus(getShareCompletionStatusMessage(res.method, currentLocale));
           })
           .catch((err) => {
             state.isExporting = false;
@@ -1133,7 +1389,7 @@ export function mountWrappedApp(
               return;
             }
             console.error('[eBird Wrapped Share Export]', err);
-            setTransientShareStatus('Could not export story card image');
+            setTransientShareStatus(uiMessages.player.shareErrorToast);
           });
       });
 
@@ -1353,6 +1609,7 @@ export function mountWrappedApp(
         });
         stageResizeObserver.observe(storyLayer);
       }
+      updateDevToolbar();
     }
   }
 
@@ -1456,7 +1713,46 @@ export function mountWrappedApp(
     });
   }
 
+  const unsubscribePrefs = subscribeUserPreferences((prefs) => {
+    if (typeof document !== 'undefined') {
+      if (document.documentElement) {
+        document.documentElement.lang = prefs.interfaceLocale;
+      }
+      const msgs = getMessages(prefs.interfaceLocale);
+      syncDocumentMetaDescription(msgs.document.description);
+    }
+    consentUi?.sync();
+    if (state.dataset && state.selectedYear !== null) {
+      recomputeDeck(false);
+    }
+    if (
+      !requiresRegionalDelta(prefs.speciesNamePreference) ||
+      isRegionalCatalogReady(prefs.speciesNamePreference)
+    ) {
+      regionalCatalogLoadState = 'idle';
+      render();
+    } else {
+      regionalCatalogLoadState = 'loading';
+      render();
+      ensureRegionalCatalogLoaded(prefs.speciesNamePreference, false);
+    }
+  });
+
+  if (initialView === 'how-it-works') {
+    triggerTaxonomyWarmup();
+    if (requiresRegionalDelta(initialPrefs.speciesNamePreference)) {
+      ensureRegionalCatalogLoaded(initialPrefs.speciesNamePreference, false);
+    }
+  }
   render();
   trackCurrentPageView();
   trackCurrentStoryIfNeeded();
+
+  return () => {
+    unsubscribePrefs();
+    if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+      const devBar = document.getElementById('ebird-dev-qa-bar');
+      devBar?.remove();
+    }
+  };
 }

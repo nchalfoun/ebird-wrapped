@@ -38,6 +38,7 @@ export interface LandingPageOptions {
   onResumeSession?: () => void;
   onNavigateInfoPage?: (page: InfoPageId) => void;
   onOpenAnalyticsPreferences?: () => void;
+  onPrepareCatalogs?: () => void;
 }
 
 function renderSceneHtml(
@@ -106,7 +107,8 @@ export function renderLandingPage(
     onFileSelected,
     onResumeSession,
     onNavigateInfoPage,
-    onOpenAnalyticsPreferences
+    onOpenAnalyticsPreferences,
+    onPrepareCatalogs
   } = options;
 
   const theme = getActiveTheme(themeId);
@@ -321,13 +323,31 @@ export function renderLandingPage(
   const fileInput = container.querySelector<HTMLInputElement>('#ebird-file-input');
   const landingMain = container.querySelector<HTMLElement>('#landing-container');
 
+  // Intent-based catalog warmup: triggers early download when user engages with upload area
+  if (onPrepareCatalogs && !isLoading) {
+    const triggerWarmup = () => {
+      onPrepareCatalogs();
+    };
+
+    ctaButton?.addEventListener('pointerenter', triggerWarmup, { passive: true });
+    ctaButton?.addEventListener('focus', triggerWarmup, { passive: true });
+    ctaButton?.addEventListener('touchstart', triggerWarmup, { passive: true });
+
+    landingMain?.addEventListener('dragenter', triggerWarmup, { passive: true });
+    landingMain?.addEventListener('dragover', triggerWarmup, { passive: true });
+
+    fileInput?.addEventListener('focus', triggerWarmup, { passive: true });
+  }
+
   if (ctaButton && fileInput && !isLoading) {
     ctaButton.addEventListener('click', (e) => {
+      onPrepareCatalogs?.();
       e.preventDefault();
       fileInput.click();
     });
 
     fileInput.addEventListener('change', () => {
+      onPrepareCatalogs?.();
       const selected = fileInput.files?.[0];
       if (selected) {
         onFileSelected(selected);
@@ -337,9 +357,9 @@ export function renderLandingPage(
 
   // Drag and drop interaction on the landing surface
   if (landingMain && !isLoading) {
-    const preventDefaults = (e: DragEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
+    const preventDefaults = (e?: DragEvent) => {
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
     };
 
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
@@ -347,6 +367,7 @@ export function renderLandingPage(
     });
 
     landingMain.addEventListener('dragover', () => {
+      onPrepareCatalogs?.();
       ctaButton?.classList.add('scale-[1.03]', 'ring-4', 'ring-[#438222]/40');
     });
 
@@ -358,6 +379,7 @@ export function renderLandingPage(
 
     landingMain.addEventListener('drop', (e: DragEvent) => {
       ctaButton?.classList.remove('scale-[1.03]', 'ring-4', 'ring-[#438222]/40');
+      onPrepareCatalogs?.();
       const droppedFile = e.dataTransfer?.files?.[0];
       if (droppedFile) {
         onFileSelected(droppedFile);

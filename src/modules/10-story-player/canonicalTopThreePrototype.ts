@@ -1,4 +1,5 @@
 import { APP_CONFIG } from '../../config/constants';
+import { getMessages } from '../../i18n';
 import type { StickerResolution, WrappedStoryCard } from '../../types/story';
 
 export const CANONICAL_CARD_WIDTH_PX = 360;
@@ -112,7 +113,7 @@ export function getTopThreeContentGuardrails(
   const narrativeFontPx = card.narrative.length > 95 ? 10.5 : 11;
 
   const entries = (card.rankedList ?? []).map((entry) => {
-    const primaryThreshold = entry.isTiedWithPrevious ? 18 : 22;
+    const primaryThreshold = 22;
     const primaryFontPx =
       entry.primaryLabel.length > primaryThreshold ? 12 : 13.5;
     const secondaryFontPx = entry.secondaryLabel.length > 26 ? 9.5 : 10;
@@ -265,12 +266,7 @@ export function renderCanonicalTopThreeCard(
                   <div class="flex items-baseline gap-[6px] min-w-0">
                     <span class="text-[13.5px] leading-[16px] font-black shrink-0 ${
                       idx === 0 ? 'text-[#E85A2A]' : 'text-[#438222]'
-                    } tabular-nums">#${entry.rank}</span>
-                    ${
-                      entry.isTiedWithPrevious
-                        ? `<span class="shrink-0 text-[8.5px] leading-[11px] uppercase tracking-[0.06em] font-extrabold text-[#D6882B]">Tied</span>`
-                        : ''
-                    }
+                    } tabular-nums">#${idx + 1}</span>
                     <p
                       class="canonical-line-clamp min-w-0 font-extrabold ${theme.inkPrimary}"
                       style="font-size: ${entryGuard.primaryFontPx}px; line-height: 1.18; -webkit-line-clamp: 2;"
@@ -308,10 +304,10 @@ export function renderCanonicalTopThreeCard(
 
       <footer class="relative z-10 mt-[6px] pt-[6px] border-t ${theme.dividerClass} flex flex-col gap-[2px] text-center">
         <p class="text-[8.5px] leading-[11px] font-medium ${theme.inkMuted}">
-          ${escapeHtml(CANONICAL_STORY_FOOTER.disclaimer)}
+          ${escapeHtml(getMessages(card.locale).cardFooter.disclaimer)}
         </p>
         <p class="text-[9.5px] leading-[12px] font-bold tracking-[0.01em] ${theme.inkSecondary}">
-          ${escapeHtml(CANONICAL_STORY_FOOTER.url)}
+          ${escapeHtml(getMessages(card.locale).cardFooter.websiteUrl)}
         </p>
       </footer>
     </article>

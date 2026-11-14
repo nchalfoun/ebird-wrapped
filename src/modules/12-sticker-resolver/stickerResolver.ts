@@ -1,4 +1,3 @@
-import stickerManifestJson from '../../../public/data/sticker-manifest.json';
 import type { StickerResolution } from '../../types/story';
 
 export interface HuashuManifestSpeciesEntry {
@@ -35,8 +34,207 @@ export interface HuashuStickerManifestSchema {
   readonly ebirdCodeMap: Readonly<Record<string, string>>;
 }
 
-export const HUASHU_MANIFEST =
-  stickerManifestJson as unknown as HuashuStickerManifestSchema;
+export let HUASHU_MANIFEST: HuashuStickerManifestSchema | null = null;
+
+let cachedManifest: HuashuStickerManifestSchema | null = null;
+let pendingManifestPromise: Promise<HuashuStickerManifestSchema | null> | null = null;
+let autoDiskSyncEnabled = true;
+
+let SPECIES_BY_LOWER_SCI: ReadonlyMap<string, HuashuManifestSpeciesEntry> = new Map();
+let CROSSWALK_BY_LOWER_SCI: ReadonlyMap<string, string> = new Map();
+let SPECIES_BY_LOWER_COMMON: ReadonlyMap<string, HuashuManifestSpeciesEntry> = new Map();
+
+function applyManifest(payload: HuashuStickerManifestSchema): void {
+  cachedManifest = payload;
+  HUASHU_MANIFEST = payload;
+  SPECIES_BY_LOWER_SCI = new Map(
+    Object.values(payload.species || {}).map((entry) => [
+      entry.scientificName.toLowerCase(),
+      entry
+    ])
+  );
+  CROSSWALK_BY_LOWER_SCI = new Map(
+    Object.entries(payload.crosswalk || {}).map(([fromSci, toSci]) => [
+      fromSci.toLowerCase(),
+      toSci
+    ])
+  );
+  SPECIES_BY_LOWER_COMMON = new Map(
+    Object.values(payload.species || {}).map((entry) => [
+      entry.commonNameEn.toLowerCase(),
+      entry
+    ])
+  );
+}
+
+export function getStickerManifestAssetUrl(): string {
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : './';
+  const cleanBase = base.endsWith('/') ? base : `${base}/`;
+  return `${cleanBase}data/sticker-manifest.json`;
+}
+
+export function isStickerManifestLoaded(): boolean {
+  return cachedManifest !== null;
+}
+
+export function getCachedStickerManifest(): HuashuStickerManifestSchema | null {
+  return cachedManifest;
+}
+
+export function setAutoDiskSyncEnabledForTesting(enabled: boolean): void {
+  autoDiskSyncEnabled = enabled;
+}
+
+export function setStickerManifest(
+  input: HuashuStickerManifestSchema | null
+): HuashuStickerManifestSchema | null {
+  if (input === null) {
+    cachedManifest = null;
+    HUASHU_MANIFEST = null;
+    pendingManifestPromise = null;
+    SPECIES_BY_LOWER_SCI = new Map();
+    CROSSWALK_BY_LOWER_SCI = new Map();
+    SPECIES_BY_LOWER_COMMON = new Map();
+    return null;
+  }
+  applyManifest(input);
+  pendingManifestPromise = null;
+  return cachedManifest;
+}
+
+export function clearStickerManifestCache(): void {
+  setStickerManifest(null);
+}
+
+/**
+ * Loads `public/data/sticker-manifest.json` on demand via `fetch` (or disk in Node) and caches it in memory.
+ * Deduplicates concurrent network requests using a shared singleton promise.
+ * Never throws if the asset is unavailable; returns `null` so deck rendering gracefully falls back to unmatched.
+ */
+export async function loadStickerManifest(
+  fetchImpl?: typeof fetch
+): Promise<HuashuStickerManifestSchema | null> {
+  if (cachedManifest) {
+    return cachedManifest;
+  }
+  if (pendingManifestPromise) {
+    return pendingManifestPromise;
+  }
+
+  pendingManifestPromise = (async (): Promise<HuashuStickerManifestSchema | null> => {
+    try {
+      // 1. If custom fetchImpl provided (e.g. mock fetch in unit tests), use it directly
+      if (fetchImpl) {
+        const assetUrl = getStickerManifestAssetUrl();
+        const response = await fetchImpl(assetUrl);
+        if (!response.ok) {
+          return null;
+        }
+        const payload = (await response.json()) as HuashuStickerManifestSchema;
+        if (!payload || !payload.species) {
+          return null;
+        }
+        applyManifest(payload);
+        return cachedManifest;
+      }
+
+      // 2. If running under Node.js (Vitest test runners) without custom fetch, load directly from disk
+      if (typeof window === 'undefined' && typeof process !== 'undefined') {
+        const nodeProcess = (globalThis as unknown as {
+          process?: {
+            getBuiltinModule?: (m: string) => unknown;
+            cwd?: () => string;
+          };
+        }).process;
+        if (nodeProcess && typeof nodeProcess.getBuiltinModule === 'function') {
+          try {
+            const fsModule = nodeProcess.getBuiltinModule('node:fs') as {
+              existsSync: (p: string) => boolean;
+              promises?: { readFile: (p: string, enc: string) => Promise<string> };
+            };
+            const pathModule = nodeProcess.getBuiltinModule('node:path') as {
+              resolve: (...args: string[]) => string;
+            };
+            if (fsModule && pathModule && fsModule.promises) {
+              const cwd = typeof nodeProcess.cwd === 'function' ? nodeProcess.cwd() : '.';
+              const manifestPath = pathModule.resolve(cwd, 'public/data/sticker-manifest.json');
+              if (fsModule.existsSync(manifestPath)) {
+                const raw = await fsModule.promises.readFile(manifestPath, 'utf8');
+                const payload = JSON.parse(raw) as HuashuStickerManifestSchema;
+                applyManifest(payload);
+                return cachedManifest;
+              }
+            }
+          } catch {
+            // Fall through to activeFetch
+          }
+        }
+      }
+
+      // 3. Browser runtime: use global fetch
+      if (typeof fetch === 'function') {
+        const assetUrl = getStickerManifestAssetUrl();
+        const response = await fetch(assetUrl);
+        if (!response.ok) {
+          return null;
+        }
+        const payload = (await response.json()) as HuashuStickerManifestSchema;
+        if (!payload || !payload.species) {
+          return null;
+        }
+        applyManifest(payload);
+        return cachedManifest;
+      }
+
+      return null;
+    } catch {
+      return null;
+    } finally {
+      pendingManifestPromise = null;
+    }
+  })();
+
+  return pendingManifestPromise;
+}
+
+function ensureManifestLoadedSyncInNode(): void {
+  if (cachedManifest || !autoDiskSyncEnabled) {
+    return;
+  }
+  if (typeof window === 'undefined' && typeof process !== 'undefined') {
+    try {
+      const nodeProcess = (globalThis as unknown as {
+        process?: {
+          getBuiltinModule?: (m: string) => unknown;
+          cwd?: () => string;
+        };
+      }).process;
+      if (nodeProcess && typeof nodeProcess.getBuiltinModule === 'function') {
+        const fsModule = nodeProcess.getBuiltinModule('node:fs') as {
+          existsSync: (p: string) => boolean;
+          readFileSync: (p: string, enc: string) => string;
+        };
+        const pathModule = nodeProcess.getBuiltinModule('node:path') as {
+          resolve: (...args: string[]) => string;
+        };
+        if (fsModule && pathModule) {
+          const cwd = typeof nodeProcess.cwd === 'function' ? nodeProcess.cwd() : '.';
+          const manifestPath = pathModule.resolve(cwd, 'public/data/sticker-manifest.json');
+          if (fsModule.existsSync(manifestPath)) {
+            const raw = fsModule.readFileSync(manifestPath, 'utf8');
+            const payload = JSON.parse(raw) as HuashuStickerManifestSchema;
+            applyManifest(payload);
+          }
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+}
 
 export const HUASHU_ATTRIBUTION = {
   creditText: 'Bird stickers: huashu-bird-sticker by Huashu, CC BY 4.0',
@@ -51,37 +249,19 @@ export function getStickerCatalogStats(): {
   readonly crosswalkSynonymsCount: number;
   readonly attributionText: string;
 } {
+  ensureManifestLoadedSyncInNode();
+  const manifest = cachedManifest;
   return {
-    catalogedSpeciesCount: Object.keys(HUASHU_MANIFEST.species).length,
-    bundledProtagonistStickersCount:
-      HUASHU_MANIFEST.metadata.bundledProtagonistStickersCount,
-    crosswalkSynonymsCount: Object.keys(HUASHU_MANIFEST.crosswalk).length,
+    catalogedSpeciesCount: manifest ? Object.keys(manifest.species).length : 0,
+    bundledProtagonistStickersCount: manifest
+      ? manifest.metadata.bundledProtagonistStickersCount
+      : 0,
+    crosswalkSynonymsCount: manifest
+      ? Object.keys(manifest.crosswalk).length
+      : 0,
     attributionText: HUASHU_ATTRIBUTION.creditText
   };
 }
-
-const SPECIES_BY_LOWER_SCI: ReadonlyMap<string, HuashuManifestSpeciesEntry> =
-  new Map(
-    Object.values(HUASHU_MANIFEST.species).map((entry) => [
-      entry.scientificName.toLowerCase(),
-      entry
-    ])
-  );
-
-const CROSSWALK_BY_LOWER_SCI: ReadonlyMap<string, string> = new Map(
-  Object.entries(HUASHU_MANIFEST.crosswalk).map(([fromSci, toSci]) => [
-    fromSci.toLowerCase(),
-    toSci
-  ])
-);
-
-const SPECIES_BY_LOWER_COMMON: ReadonlyMap<string, HuashuManifestSpeciesEntry> =
-  new Map(
-    Object.values(HUASHU_MANIFEST.species).map((entry) => [
-      entry.commonNameEn.toLowerCase(),
-      entry
-    ])
-  );
 
 function escapeAttr(text: string): string {
   return text
@@ -131,6 +311,7 @@ export function resolveBirdSticker(
   _familyLabel: string | null = null,
   ebirdCode: string | null = null
 ): StickerResolution {
+  ensureManifestLoadedSyncInNode();
   const normalizedInputSci = speciesBinomial
     .trim()
     .split(/\s+/)
@@ -159,8 +340,8 @@ export function resolveBirdSticker(
   }
 
   // 3. Priority 3: Taxonomic eBird species code
-  if (!matchedEntry && ebirdCode) {
-    const mappedSciFromCode = HUASHU_MANIFEST.ebirdCodeMap[ebirdCode.trim()];
+  if (!matchedEntry && ebirdCode && cachedManifest) {
+    const mappedSciFromCode = cachedManifest.ebirdCodeMap?.[ebirdCode.trim()];
     if (mappedSciFromCode) {
       matchedEntry = SPECIES_BY_LOWER_SCI.get(mappedSciFromCode.toLowerCase());
       if (matchedEntry) {

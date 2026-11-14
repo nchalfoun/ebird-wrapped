@@ -178,7 +178,7 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     expect(yearInFeathers.supportingPills[1]?.value).toMatch(/^\d+\.\d{2}$/);
     expect(yearInFeathers.spotlightPair?.map((s) => s.badge)).toEqual([
       'The Beginning',
-      'Most Seen',
+      'Most Numerous Species',
       'The Final Chapter'
     ]);
     expect(yearInFeathers.spotlightPair?.[0]?.title).toBe('Great Kiskadee');
@@ -358,7 +358,7 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     expect(favPatch.locationShowcase?.primaryBadgeValue).toBe('2 visits');
     expect(favPatch.locationShowcase?.secondaryBadgeLabel).toBe('Checklists');
     expect(favPatch.locationShowcase?.secondaryBadgeValue).toBe('5 checklists');
-    expect(favPatch.spotlightPair?.[0]?.badge).toBe('MOST OBSERVED SPECIES');
+    expect(favPatch.spotlightPair?.[0]?.badge).toBe('MOST RECORDED SPECIES');
   });
 
   it('orders the 20-card story deck according to the canonical sticker-alternating narrative progression without omissions or duplicates', () => {
@@ -408,5 +408,119 @@ describe('Consolidated 19-Card Story Selector, Huashu Bird Sticker Resolver & Ge
     const nightIdx = deck.cards.findIndex((c) => c.cardId === 'night_owl');
     expect(earlyIdx).toBeGreaterThan(-1);
     expect(nightIdx).toBe(earlyIdx + 1);
+  });
+
+  it('builds a fully localized Spanish (Latin America) story deck when locale is "es-419"', () => {
+    const dataset = processCsvDataset(
+      syntheticEnCsvText,
+      'synthetic-export-en.csv'
+    );
+    const metrics2025 = evaluateWrappedMetrics(dataset, 2025, 2025);
+    const esDeck = buildWrappedStoryDeck(metrics2025, { locale: 'es-419' });
+    const enDeck = buildWrappedStoryDeck(metrics2025, { locale: 'en' });
+
+    // Deck size, order and card IDs are identical
+    expect(esDeck.cards.length).toBe(enDeck.cards.length);
+    expect(esDeck.cards.map((c) => c.cardId)).toEqual(enDeck.cards.map((c) => c.cardId));
+
+    // Card 1: your_year_in_feathers
+    const c1 = esDeck.cards.find((c) => c.cardId === 'your_year_in_feathers')!;
+    expect(c1.eyebrow).toBe('COLECCIÓN DE ESPECIES');
+    expect(c1.title).toBe('Tu Año entre Plumas');
+    expect(c1.heroStat.unitLabel).toBe('Especies Distintas');
+    expect(c1.supportingPills.map((p) => p.label)).toEqual([
+      'Días Activos',
+      'Especies / Día Activo',
+      'Lifers'
+    ]);
+    expect(c1.spotlightPair?.[0]?.badge).toBe('El Comienzo');
+    expect(c1.spotlightPair?.[1]?.badge).toBe('Especie Más Numerosa');
+    expect(c1.spotlightPair?.[2]?.badge).toBe('El Capítulo Final');
+
+    // Card 2: time_well_spent
+    const c2 = esDeck.cards.find((c) => c.cardId === 'time_well_spent')!;
+    expect(c2.eyebrow).toBe('DÍAS EN EL CAMPO');
+    expect(c2.title).toBe('Tiempo al Aire Libre');
+    expect(c2.heroStat.unitLabel).toContain('Días Activos de Pajareo');
+    expect(c2.supportingPills.map((p) => p.label)).toEqual([
+      'Listas Enviadas',
+      'Especies Distintas',
+      'Individuos Contados'
+    ]);
+
+    // Card 3: unbroken_momentum
+    const c3 = esDeck.cards.find((c) => c.cardId === 'unbroken_momentum');
+    if (c3) {
+      expect(c3.eyebrow).toBe('RACHA DE DEDICACIÓN');
+      expect(c3.title).toBe('Racha Imparable');
+      expect(c3.heroStat.unitLabel).toBe('Racha Consecutiva Más Larga');
+      expect(c3.heroStat.value).toContain('días');
+    }
+
+    // Card 4: every_bird_counted
+    const c4 = esDeck.cards.find((c) => c.cardId === 'every_bird_counted');
+    if (c4) {
+      expect(c4.eyebrow).toBe('EL GRAN CONTEO Y ESPECIE MÁS OBSERVADA');
+      expect(c4.title).toBe('Todas las Aves Cuentan');
+      expect(c4.heroStat.unitLabel).toBe('Individuos Contados');
+    }
+
+    // Card 6: top_three_frequent
+    const c6 = esDeck.cards.find((c) => c.cardId === 'top_three_frequent');
+    if (c6) {
+      expect(c6.eyebrow).toBe('COMPAÑERAS MÁS FRECUENTES');
+      expect(c6.title).toBe('Las 3 Especies Más Observadas');
+      expect(c6.heroStat.unitLabel).toContain('Frecuencia');
+      expect(c6.rankedList?.[0]?.metricBadge).toMatch(/lista/);
+    }
+
+    // Card 6 in canonical sequence: hours_and_trails (Tu Dedicación y Esfuerzo)
+    const cHours = esDeck.cards.find((c) => c.cardId === 'hours_and_trails');
+    if (cHours && cHours.spotlightPair?.[0]) {
+      expect(cHours.spotlightPair[0].metricValue).toMatch(/^\d[\d,.]*\s+min$/);
+      expect(cHours.spotlightPair[0].metricValue).not.toContain('{count}');
+      expect(cHours.spotlightPair[0].metricValue).not.toContain('{minutes}');
+    }
+
+    // Card 13: favorite_patch
+    const c13 = esDeck.cards.find((c) => c.cardId === 'favorite_patch');
+    if (c13) {
+      expect(c13.spotlightPair?.[0]?.badge).toBe('ESPECIE MÁS REGISTRADA');
+    }
+
+    // Card 17: peak_species_day
+    const c17 = esDeck.cards.find((c) => c.cardId === 'peak_species_day');
+    if (c17) {
+      expect(c17.spotlightPair?.[0]?.badge).toBe('ESPECIE MÁS NUMEROSA');
+      expect(c17.spotlightPair?.[0]?.badge).not.toContain('ESE DÍA');
+    }
+
+    // Card 18: early_birder
+    const c18 = esDeck.cards.find((c) => c.cardId === 'early_birder');
+    if (c18) {
+      expect(c18.spotlightPair?.[0]?.badge).toBe('ESPECIE MÁS NUMEROSA');
+      expect(c18.spotlightPair?.[0]?.badge).not.toContain('EN ESTA LISTA');
+    }
+
+    // Card 19: night_owl
+    const c19 = esDeck.cards.find((c) => c.cardId === 'night_owl');
+    if (c19) {
+      expect(c19.spotlightPair?.[0]?.badge).toBe('ESPECIE MÁS NUMEROSA');
+      expect(c19.spotlightPair?.[0]?.badge).not.toContain('EN ESTA LISTA');
+    }
+
+    // Card 20: birding_personality
+    const c20 = esDeck.cards.find((c) => c.cardId === 'birding_personality')!;
+    expect(c20.eyebrow).toBe('TU SELLO PAJARERO');
+    // Title is one of the 6 Spanish archetypes
+    expect([
+      'El Explorador de Horizontes',
+      'El Explorador de Nuevas Especies',
+      'El Guardián de su Territorio',
+      'El Pajarero Imparable',
+      'El Guardián del Alba y el Ocaso',
+      'El Observador Sensible'
+    ]).toContain(c20.title);
+    expect(c20.narrative).toBeTruthy();
   });
 });

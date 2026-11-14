@@ -3,6 +3,7 @@ import {
   getCachedHuashuTraitsCatalog,
   type HuashuTraitsCatalog
 } from '../07-taxonomy-resolver/huashuTraits';
+import { getTaxonomyResolversSync } from '../07-taxonomy-resolver/taxonomyCatalogLoader';
 import { evaluateEcologicalInsights } from './ecologicalInsights';
 import type {
   CanonicalProtocolType,
@@ -792,6 +793,135 @@ export function toShareSafeMetrics(
     if (cloned.effortSummary.distance.value?.farthestDistanceRecord) {
       cloned.effortSummary.distance.value.farthestDistanceRecord.locationName =
         null;
+    }
+  }
+
+  // Presentation-layer taxonomic species name resolution (Etapa 2)
+  const resolver =
+    options?.speciesNameResolver ?? getTaxonomyResolversSync().speciesResolver;
+  const preference = options?.speciesNamePreference ?? 'en';
+
+  const localizeSpecies = (
+    item:
+      | {
+          speciesBinomial?: string | null;
+          commonName: string;
+          commonNameRaw?: string;
+          scientificNameRaw?: string;
+          resolvedScientificName?: string;
+          ebirdCode?: string | null;
+        }
+      | null
+      | undefined
+  ): void => {
+    if (!item) return;
+    const res = resolver.resolveSpeciesName(
+      {
+        speciesBinomial: item.speciesBinomial ?? null,
+        normalizedScientificName:
+          item.resolvedScientificName ??
+          item.scientificNameRaw ??
+          item.speciesBinomial ??
+          '',
+        commonNameRaw: item.commonNameRaw ?? item.commonName ?? '',
+        ebirdCode:
+          (item as unknown as { ebirdCode?: string | null }).ebirdCode ?? null
+      },
+      preference
+    );
+    item.commonName = res.displayName;
+  };
+
+  if (cloned.taxonomicDiversity.value) {
+    localizeSpecies(cloned.taxonomicDiversity.value.firstObservation);
+    localizeSpecies(cloned.taxonomicDiversity.value.lastObservation);
+  }
+
+  if (cloned.topBirdsByChecklists.value) {
+    localizeSpecies(cloned.topBirdsByChecklists.value.birdOfTheYear);
+    cloned.topBirdsByChecklists.value.tiedBirdsOfTheYear.forEach(localizeSpecies);
+    cloned.topBirdsByChecklists.value.rankings.forEach(localizeSpecies);
+  }
+
+  if (cloned.topBirdsByIndividuals.value) {
+    localizeSpecies(cloned.topBirdsByIndividuals.value.mostSeenBird);
+    cloned.topBirdsByIndividuals.value.tiedMostSeenBirds.forEach(localizeSpecies);
+    cloned.topBirdsByIndividuals.value.rankings.forEach(localizeSpecies);
+  }
+
+  if (cloned.topSingleFlockRecords.value) {
+    cloned.topSingleFlockRecords.value.records.forEach(localizeSpecies);
+    cloned.topSingleFlockRecords.value.tiedBiggestFlocks.forEach(localizeSpecies);
+  }
+
+  if (cloned.personalDiscoveries.value) {
+    localizeSpecies(cloned.personalDiscoveries.value.firstLifer);
+    cloned.personalDiscoveries.value.firstLifers.forEach(localizeSpecies);
+    localizeSpecies(cloned.personalDiscoveries.value.lastLifer);
+    cloned.personalDiscoveries.value.lastLifers.forEach(localizeSpecies);
+    cloned.personalDiscoveries.value.discoveries.forEach(localizeSpecies);
+  }
+
+  if (cloned.dailyRecords.value) {
+    if (cloned.dailyRecords.value.bigDayBySpecies) {
+      localizeSpecies(
+        cloned.dailyRecords.value.bigDayBySpecies.topSpeciesByIndividualsOnDay
+      );
+      cloned.dailyRecords.value.bigDayBySpecies.tiedTopSpeciesByIndividualsOnDay.forEach(
+        localizeSpecies
+      );
+    }
+    for (const b of cloned.dailyRecords.value.tiedBigDaysBySpecies) {
+      localizeSpecies(b.topSpeciesByIndividualsOnDay);
+      b.tiedTopSpeciesByIndividualsOnDay.forEach(localizeSpecies);
+    }
+  }
+
+  if (cloned.diurnalRhythm.value) {
+    for (const c of cloned.diurnalRhythm.value.earliestChecklists) {
+      localizeSpecies(c.topSpeciesByIndividuals);
+      c.tiedTopSpeciesByIndividuals.forEach(localizeSpecies);
+    }
+    for (const c of cloned.diurnalRhythm.value.latestChecklists) {
+      localizeSpecies(c.topSpeciesByIndividuals);
+      c.tiedTopSpeciesByIndividuals.forEach(localizeSpecies);
+    }
+  }
+
+  if (cloned.geographicSummary.locations.value) {
+    const loc = cloned.geographicSummary.locations.value;
+    if (loc.mostVisitedLocation) {
+      localizeSpecies(loc.mostVisitedLocation.topSpecies);
+    }
+    for (const item of loc.tiedMostVisitedLocations) {
+      localizeSpecies(item.topSpecies);
+    }
+    if (loc.mostDiverseLocation) {
+      loc.mostDiverseLocation.topThreeSpecies.forEach(localizeSpecies);
+    }
+    for (const item of loc.tiedMostDiverseLocations) {
+      item.topThreeSpecies.forEach(localizeSpecies);
+    }
+    for (const item of loc.topLocationsByVisits) {
+      localizeSpecies(item.topSpecies);
+    }
+    for (const item of loc.topLocationsBySpecies) {
+      item.topThreeSpecies.forEach(localizeSpecies);
+    }
+  }
+
+  if (cloned.ecologicalInsights.value) {
+    const eco = cloned.ecologicalInsights.value;
+    eco.tinyWonder?.species?.forEach(localizeSpecies);
+    eco.giant?.species?.forEach(localizeSpecies);
+    if (eco.traveler?.featuredSpecies) {
+      localizeSpecies(eco.traveler.featuredSpecies);
+    }
+    if (eco.predator?.featuredSpecies) {
+      localizeSpecies(eco.predator.featuredSpecies);
+    }
+    if (eco.conservationWatch?.featuredSpecies) {
+      localizeSpecies(eco.conservationWatch.featuredSpecies);
     }
   }
 

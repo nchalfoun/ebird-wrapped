@@ -6,6 +6,8 @@ import type {
   YearTemporalContext
 } from './metrics';
 import type { TaxonResolutionConfidence } from './data-spec';
+import type { SupportedLocale } from '../i18n';
+import type { SpeciesNamePreference } from '../preferences';
 
 /**
  * 20-Card Consolidated Story Catalog identifiers in canonical presentation order.
@@ -143,6 +145,7 @@ export interface MonthlyBarItem {
 }
 
 export interface StoryMonthlyChart {
+  readonly chartHeading?: string;
   readonly chartTitle: string;
   readonly bars: readonly MonthlyBarItem[];
 }
@@ -202,6 +205,7 @@ export interface WrappedStoryCard {
   readonly eyebrow: string;
   readonly title: string;
   readonly narrative: string;
+  readonly locale?: SupportedLocale;
   /** Shared background across all story cards: Forest Green (#174B3A) */
   readonly backgroundHex: '#174B3A';
   readonly motifId: NaturalMotifId;
@@ -239,6 +243,8 @@ export interface WrappedStoryDeck {
   readonly temporalContext: YearTemporalContext;
   readonly temporalContextBadge: string;
   readonly includeLocationNames: boolean;
+  readonly locale?: SupportedLocale;
+  readonly speciesNamePreference?: SpeciesNamePreference;
   readonly cards: readonly WrappedStoryCard[];
   readonly shareSafeMetrics: ShareSafeAnnualWrappedMetrics;
 }

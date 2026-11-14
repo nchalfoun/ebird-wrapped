@@ -122,9 +122,11 @@ async function fetchImageAsDataUrl(url: string, useCors = false): Promise<string
  * Share taps run synchronously within iOS Safari's transient activation window.
  */
 export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<void> {
+  const seenUrls = new Set<string>();
   const urls: Array<{ url: string; cdnUrl?: string }> = [];
   const collectSticker = (imageUrl?: string | null, assetPath?: string) => {
-    if (!imageUrl) return;
+    if (!imageUrl || seenUrls.has(imageUrl)) return;
+    seenUrls.add(imageUrl);
     const rawAsset = (assetPath || '').replace(/^public\//, '').replace(/^\/+/, '');
     const cdnUrl = rawAsset
       ? `https://raw.githubusercontent.com/alchaincyf/huashu-bird-sticker/main/${rawAsset}`
@@ -145,9 +147,12 @@ export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<vo
 
   await Promise.all(
     urls.map(async ({ url, cdnUrl }) => {
-      await resolveDieCutStickerDataUrl(url, cdnUrl);
+      const bakedDataUrl = await resolveDieCutStickerDataUrl(url, cdnUrl);
       const resolvedUrl =
         typeof window !== 'undefined' ? new URL(url, window.location.href).href : url;
+      if (bakedDataUrl) {
+        inlinedImageCache.set(resolvedUrl, bakedDataUrl);
+      }
       const localDataUrl = await fetchImageAsDataUrl(resolvedUrl);
       if (!localDataUrl && cdnUrl) {
         const remoteDataUrl = await fetchImageAsDataUrl(cdnUrl, true);
@@ -165,7 +170,20 @@ async function inlineCardImages(container: HTMLElement): Promise<void> {
     images.map(async (img) => {
       img.removeAttribute('loading');
       img.removeAttribute('decoding');
+      img.removeAttribute('onerror');
+      img.onerror = null;
+      if (img.style.display === 'none') {
+        img.style.display = '';
+      }
+
+      const currentSrc = img.src || '';
       const originalSrc = img.getAttribute('src');
+
+      if (currentSrc.startsWith('data:') && (!originalSrc || !originalSrc.startsWith('data:'))) {
+        img.setAttribute('src', currentSrc);
+        return;
+      }
+
       if (!originalSrc || originalSrc.startsWith('data:')) {
         return;
       }
@@ -443,6 +461,30 @@ export function buildStandaloneExportSvgMarkup(
   const { baseWidth, isCanonical } = getExportBaseDimensions(cardElement);
   const scale = baseWidth > 0 && targetWidth > 0 ? targetWidth / baseWidth : 1;
   const clone = cardElement.cloneNode(true) as HTMLElement;
+  if (typeof clone.querySelectorAll === 'function') {
+    const cloneImages = Array.from(clone.querySelectorAll('img'));
+    for (const img of cloneImages) {
+      if (typeof img.removeAttribute === 'function') {
+        img.removeAttribute('onerror');
+        img.removeAttribute('loading');
+        img.removeAttribute('decoding');
+      }
+      if (img.style && img.style.display === 'none') {
+        img.style.display = '';
+      }
+      const currentSrc = (img as HTMLImageElement).src;
+      const attrSrc =
+        typeof img.getAttribute === 'function' ? img.getAttribute('src') : null;
+      if (
+        currentSrc &&
+        currentSrc.startsWith('data:') &&
+        (!attrSrc || !attrSrc.startsWith('data:')) &&
+        typeof img.setAttribute === 'function'
+      ) {
+        img.setAttribute('src', currentSrc);
+      }
+    }
+  }
   scaleInlineStylesForExport(clone, scale);
   clone.style.width = `${targetWidth}px`;
   clone.style.height = `${targetHeight}px`;
@@ -610,7 +652,7 @@ export async function shareOrDownloadStoryCard(
       try {
         await navigator.share({
           files: [shareFile],
-          title: `${APP_CONFIG.appName} ${card.targetYear} — ${card.title}`
+          title: `${APP_CONFIG.appName} ${card.targetYear} · ${card.title}`
         });
         return { method: 'web_share', fileName };
       } catch (err) {

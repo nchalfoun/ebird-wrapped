@@ -3,6 +3,7 @@ import {
   getMessages,
   type SupportedLocale
 } from '../../i18n';
+import { getUserPreferences } from '../../preferences';
 import type {
   AnalyticsConsentState,
   IAnalyticsService
@@ -85,90 +86,6 @@ export function renderConsentBannerHtml(
   `;
 }
 
-/**
- * Renders the native `<dialog>` used to review or change analytics consent at any time.
- */
-export function renderAnalyticsPreferencesDialogHtml(
-  consentState: AnalyticsConsentState,
-  locale?: SupportedLocale
-): string {
-  const copy = getMessages(locale).analyticsConsent;
-  const statusText = getConsentStatusText(consentState, locale);
-  const isGranted = consentState === 'granted';
-  const isDeclined = consentState === 'declined';
-
-  return `
-    <dialog
-      id="analytics-preferences-dialog"
-      aria-labelledby="analytics-preferences-title"
-      closedby="any"
-      class="m-auto w-[min(92vw,26rem)] rounded-3xl bg-[#FDF5E8] text-[#202B27] border border-[#174B3A]/20 p-5 shadow-2xl"
-    >
-      <div class="flex items-center justify-between gap-3 pb-3 border-b border-[#174B3A]/15">
-        <h2
-          id="analytics-preferences-title"
-          class="text-base font-extrabold text-[#174B3A]"
-        >
-          ${escapeHtml(copy.dialogTitle)}
-        </h2>
-        <button
-          type="button"
-          id="close-analytics-preferences-btn"
-          aria-label="${escapeHtml(copy.dialogCloseAriaLabel)}"
-          class="inline-flex items-center justify-center min-w-11 min-h-11 rounded-full border border-[#174B3A]/20 text-[#174B3A] hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors cursor-pointer"
-        >
-          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round" />
-            <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="pt-3.5 space-y-3 text-xs leading-relaxed text-[#32453F]">
-        <div class="rounded-xl bg-[#F3F2E9] border border-[#174B3A]/15 px-3.5 py-2.5">
-          <span class="font-bold text-[#174B3A]">${escapeHtml(copy.statusLabelPrefix)}:</span>
-          <span id="analytics-preferences-status" class="ml-1 font-semibold text-[#202B27]">
-            ${escapeHtml(statusText)}
-          </span>
-        </div>
-
-        <p>${escapeHtml(copy.dialogDescription)}</p>
-
-        <p class="font-semibold text-[#174B3A]">
-          ${escapeHtml(copy.dialogPrivacyGuarantee)}
-        </p>
-
-        <div class="flex items-center gap-2.5 pt-1">
-          <button
-            type="button"
-            id="analytics-pref-decline-btn"
-            aria-pressed="${isDeclined ? 'true' : 'false'}"
-            class="flex-1 inline-flex items-center justify-center min-h-11 rounded-full border px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-              isDeclined
-                ? 'border-[#174B3A] bg-[#174B3A]/12 text-[#174B3A]'
-                : 'border-[#174B3A]/35 bg-transparent text-[#174B3A] hover:bg-[#174B3A]/10'
-            }"
-          >
-            ${escapeHtml(copy.declineLabel)}
-          </button>
-          <button
-            type="button"
-            id="analytics-pref-accept-btn"
-            aria-pressed="${isGranted ? 'true' : 'false'}"
-            class="flex-1 inline-flex items-center justify-center min-h-11 rounded-full px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
-              isGranted
-                ? 'bg-[#154D38] text-[#FDF5E8] ring-2 ring-[#E8B85B]'
-                : 'bg-[#154D38] hover:bg-[#1D6147] text-[#FDF5E8]'
-            }"
-          >
-            ${escapeHtml(copy.acceptLabel)}
-          </button>
-        </div>
-      </div>
-    </dialog>
-  `;
-}
-
 export interface ConsentUiMountOptions {
   readonly mountParent: HTMLElement;
   readonly analyticsService: IAnalyticsService;
@@ -202,18 +119,16 @@ export function mountConsentUi(
     mountParent.appendChild(host);
   }
 
-  const renderUi = (reopenDialog = false): void => {
+  const renderUi = (): void => {
     const consentState = analyticsService.getConsentState();
-    host!.innerHTML = `
-      ${renderConsentBannerHtml(consentState, locale)}
-      ${renderAnalyticsPreferencesDialogHtml(consentState, locale)}
-    `;
+    const activeLocale = locale ?? getUserPreferences().interfaceLocale;
+    host!.innerHTML = renderConsentBannerHtml(consentState, activeLocale);
 
     host!
       .querySelector<HTMLButtonElement>('#analytics-consent-accept-btn')
       ?.addEventListener('click', () => {
         analyticsService.grantConsent();
-        renderUi(false);
+        renderUi();
         onConsentUpdated?.();
       });
 
@@ -221,7 +136,7 @@ export function mountConsentUi(
       .querySelector<HTMLButtonElement>('#analytics-consent-decline-btn')
       ?.addEventListener('click', () => {
         analyticsService.declineConsent();
-        renderUi(false);
+        renderUi();
         onConsentUpdated?.();
       });
 
@@ -233,62 +148,9 @@ export function mountConsentUi(
           onLearnMore();
         }
       });
-
-    const dialog = host!.querySelector<HTMLDialogElement>(
-      '#analytics-preferences-dialog'
-    );
-
-    host!
-      .querySelector<HTMLButtonElement>('#close-analytics-preferences-btn')
-      ?.addEventListener('click', () => {
-        dialog?.close();
-      });
-
-    host!
-      .querySelector<HTMLButtonElement>('#analytics-pref-accept-btn')
-      ?.addEventListener('click', () => {
-        analyticsService.grantConsent();
-        dialog?.close();
-        renderUi(false);
-        onConsentUpdated?.();
-      });
-
-    host!
-      .querySelector<HTMLButtonElement>('#analytics-pref-decline-btn')
-      ?.addEventListener('click', () => {
-        analyticsService.declineConsent();
-        dialog?.close();
-        renderUi(false);
-        onConsentUpdated?.();
-      });
-
-    if (dialog) {
-      let pressedOutside = false;
-      const isOutsideDialog = (ev: PointerEvent): boolean => {
-        const rect = dialog.getBoundingClientRect();
-        return (
-          ev.clientX < rect.left ||
-          ev.clientX > rect.right ||
-          ev.clientY < rect.top ||
-          ev.clientY > rect.bottom
-        );
-      };
-      dialog.addEventListener('pointerdown', (ev) => {
-        pressedOutside = isOutsideDialog(ev);
-      });
-      dialog.addEventListener('pointerup', (ev) => {
-        if (pressedOutside && isOutsideDialog(ev)) {
-          dialog.close();
-        }
-      });
-
-      if (reopenDialog && typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      }
-    }
   };
 
-  renderUi(false);
+  renderUi();
 
   const maybeSubscribable = analyticsService as IAnalyticsService & {
     subscribeConsentChange?: (
@@ -298,33 +160,16 @@ export function mountConsentUi(
   const unsubscribe =
     typeof maybeSubscribable.subscribeConsentChange === 'function'
       ? maybeSubscribable.subscribeConsentChange(() => {
-          const existingDialog = host?.querySelector<HTMLDialogElement>(
-            '#analytics-preferences-dialog'
-          );
-          if (!existingDialog?.open) {
-            renderUi(false);
-          }
+          renderUi();
         })
       : null;
 
   return {
     sync: () => {
-      const existingDialog = host?.querySelector<HTMLDialogElement>(
-        '#analytics-preferences-dialog'
-      );
-      if (existingDialog?.open) {
-        return;
-      }
-      renderUi(false);
+      renderUi();
     },
     openPreferences: () => {
-      renderUi(true);
-      const dialog = host?.querySelector<HTMLDialogElement>(
-        '#analytics-preferences-dialog'
-      );
-      if (dialog && !dialog.open && typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      }
+      onLearnMore?.();
     },
     destroy: () => {
       unsubscribe?.();

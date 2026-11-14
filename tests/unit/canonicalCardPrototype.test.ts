@@ -189,7 +189,10 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
     // Preserves full long species names via 2-line wrap rather than single-line CSS truncate
     expect(html).toContain('Northern Rough-winged Swallow');
     expect(html).toContain('White-throated Toucan (Yellow-throated)');
-    expect(html).toContain('Tied');
+    expect(html).not.toContain('Tied');
+    expect(html).toContain('#1');
+    expect(html).toContain('#2');
+    expect(html).toContain('#3');
     expect(html).not.toMatch(/\btruncate\b/);
   });
 
@@ -316,5 +319,87 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
     expect(distSq[4 * w + 6]).toBe(4); // dx = 2 -> distSq = 4
     expect(distSq[2 * w + 2]).toBe(8); // dx = -2, dy = -2 -> distSq = 8
     expect(distSq[0]).toBe(32); // dx = -4, dy = -4 -> distSq = 32
+  });
+
+  it('guarantees both first and final lifer stickers preserve data: URLs and strip onerror handlers during SVG export serialization', () => {
+    const origDoc = globalThis.document;
+    const origSerializer = globalThis.XMLSerializer;
+
+    try {
+      const sticker1Attrs: Record<string, string> = {
+        src: 'data:image/png;base64,STICKER1',
+        'data-die-cut': 'true',
+        class: 'w-full h-full object-contain story-sticker-float',
+        onerror: 'this.style.display="none"'
+      };
+      const sticker2Attrs: Record<string, string> = {
+        src: './stickers/second-lifer.webp', // property was set to data: URL, but attribute was initially relative
+        'data-die-cut': 'true',
+        class: 'w-full h-full object-contain story-sticker-float',
+        onerror: 'this.style.display="none"'
+      };
+
+      const sticker1El = {
+        tagName: 'IMG',
+        src: 'data:image/png;base64,STICKER1',
+        style: { display: '' },
+        getAttribute: (k: string) => sticker1Attrs[k] ?? null,
+        setAttribute: (k: string, v: string) => {
+          sticker1Attrs[k] = v;
+        },
+        removeAttribute: (k: string) => {
+          delete sticker1Attrs[k];
+        }
+      };
+
+      const sticker2El = {
+        tagName: 'IMG',
+        src: 'data:image/png;base64,STICKER2',
+        style: { display: 'none' }, // previously hidden by onerror before hydration
+        getAttribute: (k: string) => sticker2Attrs[k] ?? null,
+        setAttribute: (k: string, v: string) => {
+          sticker2Attrs[k] = v;
+        },
+        removeAttribute: (k: string) => {
+          delete sticker2Attrs[k];
+        }
+      };
+
+      const cloneStyle: Record<string, string> = {};
+      const fakeCardEl = {
+        classList: { contains: (cls: string) => cls === 'canonical-card-canvas' },
+        dataset: { canonicalCanvas: '360x640' },
+        cloneNode: () => ({
+          style: cloneStyle,
+          getAttribute: () => null,
+          setAttribute: () => {},
+          querySelectorAll: (sel: string) => (sel === 'img' ? [sticker1El, sticker2El] : [])
+        })
+      } as unknown as HTMLElement;
+
+      (globalThis as unknown as Record<string, unknown>).document = {
+        createElement: () => ({
+          setAttribute: () => {},
+          appendChild: () => {},
+          style: {}
+        })
+      };
+
+      (globalThis as unknown as Record<string, unknown>).XMLSerializer = class {
+        serializeToString() {
+          return `<img src="${sticker1Attrs.src}" onerror="${sticker1Attrs.onerror ?? ''}" style="display:${sticker1El.style.display}" /><img src="${sticker2Attrs.src}" onerror="${sticker2Attrs.onerror ?? ''}" style="display:${sticker2El.style.display}" />`;
+        }
+      };
+
+      const svg = buildStandaloneExportSvgMarkup(fakeCardEl, '');
+      expect(svg).toContain('src="data:image/png;base64,STICKER1"');
+      expect(svg).toContain('src="data:image/png;base64,STICKER2"');
+      expect(sticker1Attrs.onerror).toBeUndefined();
+      expect(sticker2Attrs.onerror).toBeUndefined();
+      expect(sticker2El.style.display).toBe('');
+    } finally {
+      (globalThis as unknown as Record<string, unknown>).document = origDoc;
+      (globalThis as unknown as Record<string, unknown>).XMLSerializer = origSerializer;
+    }
   });
 });

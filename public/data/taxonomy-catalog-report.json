@@ -1,0 +1,200 @@
+{
+  "reportGeneratedAt": "2026-11-14T02:10:54.647Z",
+  "taxonomyVersion": "v2026",
+  "sources": {
+    "familiesSource": "data/sources/ebird-families-v2026.json",
+    "ebirdTaxonomyEs": "data/sources/ebird-taxonomy-v2026-es.json",
+    "ebirdTaxonomyEn": "data/sources/ebird-taxonomy-v2026-en.json",
+    "ebirdSpanishNamesFleshed": "data/sources/ebird-spanish-names-v2026-fleshed.json",
+    "officialWorkbook": "eBird_Taxonomy_v2026_5-tab_27Oct2026.xlsx",
+    "officialWorkbookUrl": "https://cornell.box.com/shared/static/fjp112mh25nlvbyr1p28r9ya7nriblls.xlsx",
+    "officialWorkbookSha256": "989a1c4e9524c6b0fb3b8a69f99bad98f80706cd183e934bc620c6dd24e70e62"
+  },
+  "hierarchyResolutionStats": {
+    "sourceAr": 1957,
+    "sourceEs": 18128,
+    "sourceParent": 466,
+    "sourceEnFallback": 37
+  },
+  "verificationSummary": {
+    "familiesTotal": 250,
+    "familiesWithSpanish": 250,
+    "familiesWithEnglish": 250,
+    "taxaTotal": 18631,
+    "speciesTotal": 11201,
+    "codeCollisions": 0,
+    "emptyNamesInRawDumps": 0,
+    "speciesCodeValidation": {
+      "workbookTaxa": 18631,
+      "catalogTaxa": 18631,
+      "duplicateCodes": 0,
+      "missingInWorkbook": 0,
+      "missingInCatalog": 0,
+      "scientificNameMismatches": 0,
+      "categoryMismatches": 0,
+      "englishNameWordingDifferences": 0,
+      "globalEsDiffersFromEsEs": 0,
+      "namesWithSurroundingWhitespace": 0
+    }
+  },
+  "coverageByCategory": {
+    "species": {
+      "total": 11201,
+      "hasDirectAr": 1168,
+      "hasDirectEs": 11185,
+      "hasOwnSpanishName": 11185,
+      "requiresParentFallbackEs": 0,
+      "hasDirectEn": 11201,
+      "missingBothEsAndParent": 16,
+      "sameNameAsEn": 16
+    },
+    "slash": {
+      "total": 1066,
+      "hasDirectAr": 64,
+      "hasDirectEs": 1065,
+      "hasOwnSpanishName": 1065,
+      "requiresParentFallbackEs": 0,
+      "hasDirectEn": 1066,
+      "missingBothEsAndParent": 1,
+      "sameNameAsEn": 1
+    },
+    "issf": {
+      "total": 4542,
+      "hasDirectAr": 585,
+      "hasDirectEs": 4082,
+      "hasOwnSpanishName": 4082,
+      "requiresParentFallbackEs": 460,
+      "hasDirectEn": 4542,
+      "missingBothEsAndParent": 0,
+      "sameNameAsEn": 0
+    },
+    "hybrid": {
+      "total": 864,
+      "hasDirectAr": 37,
+      "hasDirectEs": 863,
+      "hasOwnSpanishName": 863,
+      "requiresParentFallbackEs": 1,
+      "hasDirectEn": 864,
+      "missingBothEsAndParent": 0,
+      "sameNameAsEn": 0
+    },
+    "spuh": {
+      "total": 727,
+      "hasDirectAr": 62,
+      "hasDirectEs": 708,
+      "hasOwnSpanishName": 708,
+      "requiresParentFallbackEs": 0,
+      "hasDirectEn": 727,
+      "missingBothEsAndParent": 19,
+      "sameNameAsEn": 19
+    },
+    "domestic": {
+      "total": 25,
+      "hasDirectAr": 19,
+      "hasDirectEs": 25,
+      "hasOwnSpanishName": 25,
+      "requiresParentFallbackEs": 0,
+      "hasDirectEn": 25,
+      "missingBothEsAndParent": 0,
+      "sameNameAsEn": 0
+    },
+    "form": {
+      "total": 164,
+      "hasDirectAr": 18,
+      "hasDirectEs": 158,
+      "hasOwnSpanishName": 158,
+      "requiresParentFallbackEs": 5,
+      "hasDirectEn": 164,
+      "missingBothEsAndParent": 1,
+      "sameNameAsEn": 1
+    },
+    "intergrade": {
+      "total": 42,
+      "hasDirectAr": 4,
+      "hasDirectEs": 42,
+      "hasOwnSpanishName": 42,
+      "requiresParentFallbackEs": 0,
+      "hasDirectEn": 42,
+      "missingBothEsAndParent": 0,
+      "sameNameAsEn": 0
+    }
+  },
+  "regionalDeltas": {
+    "es-BO": {
+      "entries": 4030,
+      "rawBytes": 153177,
+      "gzipBytes": 41823
+    },
+    "es-CL": {
+      "entries": 949,
+      "rawBytes": 33268,
+      "gzipBytes": 10301
+    },
+    "es-CR": {
+      "entries": 3787,
+      "rawBytes": 151060,
+      "gzipBytes": 39935
+    },
+    "es-CU": {
+      "entries": 1112,
+      "rawBytes": 42583,
+      "gzipBytes": 11766
+    },
+    "es-DO": {
+      "entries": 333,
+      "rawBytes": 10020,
+      "gzipBytes": 3812
+    },
+    "es-EC": {
+      "entries": 5055,
+      "rawBytes": 192480,
+      "gzipBytes": 53681
+    },
+    "es-HN": {
+      "entries": 1538,
+      "rawBytes": 60421,
+      "gzipBytes": 16224
+    },
+    "es-MX": {
+      "entries": 2903,
+      "rawBytes": 116819,
+      "gzipBytes": 29942
+    },
+    "es-PA": {
+      "entries": 2208,
+      "rawBytes": 87937,
+      "gzipBytes": 21918
+    },
+    "es-PY": {
+      "entries": 1072,
+      "rawBytes": 37010,
+      "gzipBytes": 11341
+    },
+    "es-PE": {
+      "entries": 3192,
+      "rawBytes": 126239,
+      "gzipBytes": 32958
+    },
+    "es-PR": {
+      "entries": 936,
+      "rawBytes": 35766,
+      "gzipBytes": 10333
+    },
+    "es-UY": {
+      "entries": 2360,
+      "rawBytes": 87525,
+      "gzipBytes": 24390
+    },
+    "es-VE": {
+      "entries": 2590,
+      "rawBytes": 99401,
+      "gzipBytes": 27599
+    }
+  },
+  "qualityInvariants": {
+    "zeroEmptyFamilyTranslations": true,
+    "speciesSpanishCoveragePct": 99.86,
+    "speciesEnglishCoveragePct": 100,
+    "issfParentFallbackCoveragePct": 100
+  }
+}

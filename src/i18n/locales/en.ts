@@ -3,9 +3,9 @@ import type { LocaleMessages } from '../types';
 export const enMessages: LocaleMessages = {
   locale: 'en',
   document: {
-    title: 'eBird Wrapped — Your Year in Birding',
+    title: 'eBird Wrapped',
     description:
-      'Transform your personal eBird export into a playful, visual, and shareable annual birding recap. 100% client-side and privacy-first.'
+      'Turn your eBird observations into a personalized year-in-review story. Explore your birding highlights, species, and milestones, and share your year.'
   },
   landing: {
     pageAriaLabel: 'eBird Wrapped Landing Page',
@@ -21,7 +21,7 @@ export const enMessages: LocaleMessages = {
       'Create your eBird Wrapped by uploading your eBird ZIP or CSV export',
     trustSignals: 'Free · No account required',
     privacyStatement:
-      '100% client-side processing. Your eBird observation export never leaves your browser.',
+      'Your eBird data is processed directly in your browser.',
     supportingBlockAriaLabel: 'Privacy, credits, and legal information',
     resumeSessionTemplate: 'Continue your story →',
     resumeSessionWithYearTemplate: 'Continue your {year} story →',
@@ -50,12 +50,11 @@ export const enMessages: LocaleMessages = {
     about: {
       title: 'About eBird Wrapped',
       paragraphs: [
-        "Hi! I'm Noelia.",
-        'I created eBird Wrapped as a personal project, inspired by two things I enjoy: observing birds and building digital experiences.',
-        "As the year comes to an end, I love looking back at the places I've explored, the species I've encountered, and all the little moments that made each birding adventure special. I wanted a fun and visual way to revisit those memories and share my year in birding — something like a year-end recap, but for birdwatchers.",
-        'So I decided to build it myself.',
-        'What started as a tool to explore my own eBird statistics gradually became something I wanted to share with the birding community. My hope is that other birders will enjoy discovering their own year in birding, celebrating their milestones, and sharing a little piece of their adventures.',
-        "eBird Wrapped is an independent project, built with curiosity, creativity, and a lot of love for birds. It's free to use, and I hope it brings a little extra joy to looking back at your year."
+        'eBird Wrapped was created as a personal project, inspired by two things I love: observing birds and building digital experiences.',
+        "At the end of each year, I enjoy looking back at the places I've explored, the species I've encountered, and the moments that made each birding adventure memorable. I wanted a fun, visual way to revisit those memories and share my year of birding: something like a year-end recap, but for birders.",
+        'So I built it myself.',
+        'What started as a way to explore my own eBird statistics gradually grew into something I wanted to share with the birding community. I hope other birders enjoy discovering their own year of birding, celebrating their milestones, and sharing their discoveries and experiences.',
+        "eBird Wrapped is an independent project, built with curiosity, creativity, and a lot of love for birds. It's free to use, and I hope it makes looking back on your year a little more special."
       ],
       moreAboutMeTitle: 'More about me',
       links: [
@@ -76,53 +75,109 @@ export const enMessages: LocaleMessages = {
     howItWorks: {
       title: 'How It Works',
       intro:
-        'eBird Wrapped transforms your personal eBird observation export into an annual story recap right inside your browser.',
+        'Turn your eBird observations into a visual recap of your birding year. Just download your data, upload it to eBird Wrapped, and discover your year of birding.',
       sections: [
         {
-          title: '1. 100% Local Processing',
+          title: '1. Download Your eBird Data',
           bodyTemplate:
-            'When you upload your official eBird {zipCode} or {csvCode} download, all parsing, checklist deduplication, taxonomy resolution, and metric calculations happen locally in browser memory. Your observation records, coordinates, and checklists never leave your device.'
+            'Go to {downloadLink}, click "Request my observations", and wait for the email from eBird. Once it\'s ready, download your ZIP file.'
         },
         {
-          title: '2. Your Year in Birding',
+          title: '2. Upload Your Data',
           bodyTemplate:
-            'The player inspects your observations for the target year—highlighting active birding days, streaks, distance and hours on trails, species milestones, taxonomic families, lifers, regional diversity, hotspots, and seasonal activity charts.'
+            'Upload your official eBird {zipCode} or {csvCode} export. eBird Wrapped processes your data directly in your browser: your observation records, coordinates, and checklists never leave your device.'
         },
         {
-          title: '3. How to Share Your Wrapped',
+          title: '3. Choose Your Language & Species Names',
           bodyTemplate:
-            'Use the Share control on any story card to export a standalone 9:16 image ready for sharing, without browser navigation chrome or overlays.'
+            'Select your preferred interface language and regional bird names. You can change these preferences at any time.'
+        },
+        {
+          title: '4. Discover Your Year of Birding',
+          bodyTemplate:
+            'Explore your birding highlights, from active days and streaks to species milestones, lifers, hotspots, regional diversity, and seasonal patterns.'
+        },
+        {
+          title: '5. Share Your Wrapped',
+          bodyTemplate:
+            'Use the Share control on any story card to download a standalone 9:16 image, ready to share on social media or with friends.'
         }
-      ]
+      ],
+      ebirdDownloadUrl: 'https://ebird.org/downloadMyData',
+      ebirdDownloadLabel: 'ebird.org/downloadMyData',
+      languagePreferences: {
+        interfaceLanguageLabel: 'Interface Language',
+        interfaceLanguageHint: 'Controls menus, buttons, and story text.',
+        interfaceLanguageOptions: {
+          en: 'English',
+          'es-419': 'Español'
+        },
+        commonNameLanguageLabel: 'Common Name Language',
+        commonNameLanguageHint: 'Controls the common names of birds across your story cards.',
+        commonNameLanguageOptions: {
+          en: 'English',
+          'es-419': 'Spanish (Global)',
+          'es-AR': 'Spanish (Argentina)',
+          'es-BO': 'Spanish (Bolivia)',
+          'es-CL': 'Spanish (Chile)',
+          'es-CR': 'Spanish (Costa Rica)',
+          'es-CU': 'Spanish (Cuba)',
+          'es-DO': 'Spanish (Dominican Republic)',
+          'es-EC': 'Spanish (Ecuador)',
+          'es-ES': 'Spanish (Spain)',
+          'es-HN': 'Spanish (Honduras)',
+          'es-MX': 'Spanish (Mexico)',
+          'es-PA': 'Spanish (Panama)',
+          'es-PY': 'Spanish (Paraguay)',
+          'es-PE': 'Spanish (Peru)',
+          'es-PR': 'Spanish (Puerto Rico)',
+          'es-UY': 'Spanish (Uruguay)',
+          'es-VE': 'Spanish (Venezuela)',
+          scientific: 'Scientific (Latin)'
+        },
+        autoSaveNote: 'Your preferences are saved automatically on this device.',
+        regionalLoadingNote: 'Loading regional bird names…',
+        regionalErrorNote:
+          'Could not load regional bird names. Showing global Spanish names as fallback.',
+        regionalRetryLabel: 'Retry'
+      }
     },
     terms: {
       title: 'Terms & Conditions',
-      intro:
-        'By using eBird Wrapped, you agree to the following simple, transparent terms.',
+      intro: 'By using eBird Wrapped, you agree to the following terms.',
       sections: [
         {
           title: 'Independent Project',
           bodyTemplate:
-            'eBird Wrapped is an independent community project created by Noelia Chalfoun and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.'
+            'eBird Wrapped is an independent personal project created by Noelia Chalfoun. It is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.'
         },
         {
-          title: 'Client-Side Data & Accuracy',
+          title: 'Data Processing and Results Accuracy',
           bodyTemplate:
-            'Your uploaded eBird files remain exclusively on your own device and are never transmitted to any server. Summary statistics depend on the completeness of the exported CSV file you supply and are provided as-is for personal enjoyment.'
-        },
-        {
-          title: 'Anonymous Usage Analytics',
-          bodyTemplate:
-            'With your explicit consent, eBird Wrapped uses Google Analytics 4 (with Google Signals and ad personalization disabled) solely to count anonymous app events such as page views and story card exports. Your personal eBird data—including filenames, species, dates, locations, coordinates, and counts—is never transmitted.'
+            'Your uploaded eBird files are processed locally on your device and are never transmitted to a server. Summary statistics depend on the completeness and accuracy of the eBird data you provide and are presented as-is for personal enjoyment.'
         },
         {
           title: 'Artwork & Credits',
           bodyTemplate:
-            'Species bird stickers belong to the {stickerLink} collection by Huashu and are used in accordance with Creative Commons Attribution 4.0 (CC BY 4.0).'
+            'Bird stickers featuring species illustrations come from the {stickerLink} collection by Huashu and are used in accordance with the Creative Commons Attribution 4.0 International (CC BY 4.0) license.'
         }
       ],
+      usageAnalyticsAndPrivacy: {
+        title: 'Usage Analytics & Privacy',
+        whatWeMeasure:
+          'With your consent, eBird Wrapped uses Google Analytics 4 to measure general app usage, such as page views, upload activity, and story card interactions. Google Signals and advertising personalization are disabled.',
+        whatIsNeverTransmitted:
+          'Your personal eBird data, including uploaded files, filenames, bird species, dates, locations, coordinates, checklist IDs, and observation counts, is never transmitted to Google Analytics.',
+        yourChoice:
+          'Optional usage analytics help improve eBird Wrapped. You can choose whether to allow them and change your preference at any time.'
+      },
       stickerCollectionName: 'huashu-bird-sticker',
-      stickerCollectionUrl: 'https://github.com/alchaincyf/huashu-bird-sticker'
+      stickerCollectionUrl: 'https://github.com/alchaincyf/huashu-bird-sticker',
+      contact: {
+        title: 'Contact & Links',
+        description:
+          'eBird Wrapped is an independent project. You can explore its development and connect with its creator through the following links:'
+      }
     }
   },
   aboutDialog: {
@@ -134,23 +189,449 @@ export const enMessages: LocaleMessages = {
     bannerAriaLabel: 'Analytics consent',
     bannerTitle: 'Help improve eBird Wrapped?',
     bannerDescription:
-      'Optional anonymous usage analytics (Google Analytics 4) help understand which features are used.',
+      'Optional usage analytics (Google Analytics 4) help understand which features are used.',
     bannerPrivacyNote:
-      'Personal eBird data—files, species, dates, locations, or counts—is never transmitted.',
+      'Personal eBird data, such as files, species, dates, locations, or counts, is never transmitted.',
     acceptLabel: 'Accept',
     declineLabel: 'Decline',
     settingsLinkLabel: 'Learn more',
-    dialogTitle: 'Privacy & Analytics Preferences',
-    dialogCloseAriaLabel: 'Close Privacy and Analytics Preferences',
-    dialogDescription:
-      'Optional anonymous usage analytics help improve eBird Wrapped by counting general interactions (such as page views, upload format, and card shares) with Google Signals and ad personalization disabled.',
-    dialogPrivacyGuarantee:
-      'Your personal eBird data—uploaded files, filenames, bird species, dates, locations, coordinates, checklist IDs, and counts—is never transmitted to Google Analytics.',
     statusLabelPrefix: 'Current choice',
-    statusPending: 'Not yet decided (analytics disabled)',
-    statusGranted: 'Accepted (anonymous analytics enabled)',
-    statusDeclined: 'Declined (analytics disabled)',
-    infoCardTitle: 'Your Analytics Preference',
+    statusPending: 'Not yet decided',
+    statusGranted: 'Accepted (usage analytics enabled)',
+    statusDeclined: 'Declined (usage analytics disabled)',
     manageButtonLabel: 'Manage analytics preference'
+  },
+  personalities: {
+    cardEyebrow: 'YOUR BIRDING SIGNATURE',
+    archetypes: {
+      horizon_seeker: {
+        title: 'The Horizon Seeker',
+        subtitle: 'Curious Explorer of New Places',
+        descriptionTemplate:
+          'Curiosity kept calling you to new places in {year}. From one habitat to another, you embraced every opportunity to explore unfamiliar landscapes and discover the birds that make each place unique.',
+        taglineTemplate:
+          '{locations} birding locations across {regionsCount} {regionsLabel} and {countriesCount} {countriesLabel}',
+        regionSingular: 'region',
+        regionPlural: 'regions',
+        countrySingular: 'country',
+        countryPlural: 'countries'
+      },
+      life_list_pioneer: {
+        title: 'The Life-List Pioneer',
+        subtitle: 'Always in Search of Lifers',
+        descriptionTemplate:
+          'Every new species brought a moment of excitement in {year}. Whether exploring familiar places or venturing somewhere new, you were always eager to add another unforgettable encounter to your life list.',
+        taglineTemplate:
+          '{newLifers} lifers ({liferSharePct}% of your {year} species)'
+      },
+      local_guardian: {
+        title: 'The Local Guardian',
+        subtitle: 'Guardian of Your Favorite Birding Spot',
+        descriptionTemplate:
+          'Some places are worth returning to. Throughout {year}, you kept coming back to your favorite birding spots, discovering the seasonal changes, familiar faces, and unexpected surprises that make a place feel like your own.',
+        taglineTemplate:
+          '{topPatchSharePct}% of your checklists logged at {locationName}',
+        fallbackLocationName: 'your favorite patch'
+      },
+      relentless_streaker: {
+        title: 'The Relentless Streaker',
+        subtitle: 'The Joy of Showing Up Every Day',
+        descriptionTemplate:
+          'Birding became part of your everyday rhythm in {year}. Day after day, you made time to step outside, observe, and connect with nature, turning a simple habit into an impressive streak of dedication.',
+        taglineTemplate:
+          '{longestStreak}-day consecutive streak across {activeDays} active days'
+      },
+      dawn_dusk_sentinel: {
+        title: 'The Dawn & Dusk Sentinel',
+        subtitle: 'At Home in the Early and Late Hours',
+        descriptionTemplate:
+          'Your birding days often began before sunrise or stretched well into the evening. In {year}, you found special moments in the quieter hours of the day, when a different cast of birds takes the stage.',
+        taglineTemplate:
+          'Out in the field from {startTime} to {endTime}'
+      },
+      mindful_naturalist: {
+        title: 'The Mindful Naturalist',
+        subtitle: 'Finding Wonder in Every Observation',
+        descriptionTemplate:
+          'You found joy in the little things throughout {year}. From familiar backyard visitors to seasonal surprises, you took the time to notice, appreciate, and enjoy the birds around you, making every observation part of a bigger connection with nature.',
+        taglineTemplate:
+          '{totalSpecies} species observed across {activeDays} active days'
+      }
+    }
+  },
+  player: {
+    viewportAriaLabel: 'eBird Wrapped Story Player',
+    progressNavAriaLabel: 'Story progress',
+    progressSegmentAriaTemplate: 'Go to story {idx} of {total}: {title}',
+    livePositionTemplate: 'Story {current} of {total}: {title}',
+    homeAriaLabel: 'Return to Home',
+    homeTitle: 'Return to Home',
+    stageAriaLabel:
+      'Story navigation area. Tap left side for previous story, right side for next story, or use Left and Right arrow keys.',
+    cardAriaLabel: 'Current story card',
+    shareAriaLabel: 'Share current story card',
+    shareLabel: 'Share',
+    shareSavingLabel: 'Saving…',
+    shareSuccessToast: 'Story card saved as PNG',
+    shareErrorToast: 'Could not export story card image',
+    cardYearAriaTemplate: 'Selected birding year {year}'
+  },
+  cardFooter: {
+    disclaimer: 'eBird Wrapped is an independent project, not affiliated with eBird.',
+    websiteUrl: 'noeliachalfoun.com/ebirdwrapped'
+  },
+  temporal: {
+    inProgressYearBadgeTemplate: '{year} Wrapped · Year in Progress',
+    completedYearBadgeTemplate: '{year} eBird Wrapped',
+    throughoutTheYear: 'Throughout the year',
+    duringTheYear: 'During the year',
+    monthRangeTemplate: '{start} to {end}',
+    dateRangeTemplate: '{start} – {end}',
+    tiedLeader: 'Tied',
+    tiedCountSuffixTemplate: ' · {count} tied',
+    presenceOnlyChecklist: "Presence-only ('X') checklist",
+    zeroIndividuals: '0 individuals',
+    presentX: 'Present (X)',
+    presenceRecord: 'presence record',
+    months: [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December'
+    ]
+  },
+  errors: {
+    pleaseSelectValidFile: 'Please select a valid eBird export file (.zip or .csv).',
+    fileEmptyTemplate: 'The file "{fileName}" is empty (0 bytes).',
+    fileTooLargeTemplate:
+      'The file "{fileName}" ({sizeMb} MB) exceeds the maximum supported in-browser limit of 150 MB.',
+    unsupportedFormatTemplate:
+      'Unsupported file format for "{fileName}". Please upload your official eBird .zip or .csv export.',
+    zipCorrupted: 'The uploaded ZIP archive is corrupted or could not be unpacked.',
+    zipNoCsv: 'The uploaded ZIP archive does not contain a valid eBird .csv file.',
+    zipReadErrorTemplate: 'Could not read "{csvName}" from the ZIP archive.',
+    csvEmpty: 'The CSV file is empty and contains no observation records.',
+    csvNoRows: 'The CSV file contains no readable eBird observation records.',
+    missingRequiredColumnsTemplate: 'Missing required eBird export columns: {cols}'
+  },
+  storyCards: {
+    your_year_in_feathers: {
+      eyebrow: 'SPECIES COLLECTOR',
+      title: 'Your Year in Feathers',
+      unitLabel: 'Distinct Species',
+      firstSpeciesBadgeTemplate: 'FIRST SPECIES OF {year}',
+      mostObservedBadge: 'MOST OBSERVED SPECIES',
+      finalSpeciesBadgeTemplate: 'FINAL SPECIES OF {year}',
+      checklistsMetricLabel: 'checklists',
+      firstObservedDateTemplate: 'first observed {date}',
+      recordedDateTemplate: 'recorded {date}',
+      firstSpeciesFallback: 'First Species',
+      mostSeenSpeciesFallback: 'Most Numerous Species',
+      lastSpeciesFallback: 'Last Species',
+      activeDaysPillLabel: 'Active Days',
+      speciesPerActiveDayPillLabel: 'Species / Active Day',
+      lifersPillLabel: 'Lifers',
+      theBeginningBadge: 'The Beginning',
+      mostSeenBadge: 'Most Numerous Species',
+      theFinalChapterBadge: 'The Final Chapter',
+      firstObservationMetricLabel: 'First Observation',
+      mostSeenIndividualsMetricLabel: 'Individuals Recorded',
+      finalObservationMetricLabel: 'Final Observation',
+      individualsUnitLabel: 'individuals',
+      noIndividualsCounted: 'No individuals counted'
+    },
+    time_well_spent: {
+      eyebrow: 'DAYS IN THE FIELD',
+      title: 'Time Well Spent Outside',
+      narrativeTemplate:
+        'You stepped out to look and listen on {activeDays} of {totalDays} calendar days ({pct}% of {year}), active from {spanLabel}.',
+      unitLabelTemplate: 'Active Birding Days ({pct}% of Year)',
+      activeSpanPillTemplate: 'Active {spanLabel}',
+      checklistsPillLabel: 'Checklists Submitted',
+      distinctSpeciesPillLabel: 'Distinct Species',
+      individualsCountedPillLabel: 'Individuals Counted',
+      presenceExclusionNoteTemplate:
+        "Individuals Counted excludes {count} presence-only ('X') records."
+    },
+    every_bird_counted: {
+      eyebrow: 'THE BIG COUNT & MOST OBSERVED SPECIES',
+      title: 'Every Bird Counted',
+      unitLabel: 'Individuals Counted',
+      mostAbundantBadge: 'MOST NUMEROUS SPECIES',
+      mostSeenByIndividualCountBadge: 'MOST NUMEROUS SPECIES',
+      topSpeciesTiedBadgeTemplate: 'TOP SPECIES ({count} TIED)',
+      individualsRecordedLabel: 'individuals counted',
+      presenceRecordLabel: 'presence record',
+      activeDaysTemplate: '{count} {daysLabel}',
+      daySingular: 'day',
+      dayPlural: 'days',
+      noIndividualsCounted: 'No individuals counted'
+    },
+    unbroken_momentum: {
+      eyebrow: 'DEDICATION STREAK',
+      title: 'Unbroken Momentum',
+      narrativeTemplate:
+        'Your longest continuous run of daily birding reached {streakDays} consecutive calendar days ({streakDatesLabel}).',
+      unitLabel: 'Longest Consecutive Birding Streak',
+      heroValueTemplate: '{count} days'
+    },
+    top_three_frequent: {
+      eyebrow: 'MOST FREQUENT COMPANIONS',
+      title: 'Top 3 Most Frequently Encountered',
+      narrativeAllThreeSameTemplate:
+        '{speciesList} shared the top spot — each appearing on {count} checklists ({pct}% of your {year} lists).',
+      narrativeTiedLeaderTemplate:
+        'Tied for your most frequently encountered companion, each appearing on {count} checklists.',
+      narrativeSingleLeaderTemplate:
+        'The species that greeted you most reliably across your {year} checklists.',
+      unitLabelTemplate: '{pct}% Checklist Frequency',
+      heroValueTemplate: '{count} checklists',
+      supportingTemplate: '{checklistsCount} checklists logged in {year}',
+      supportingTiedTemplate: 'Shared across {count} tied leading species',
+      supportingSingleLeaderTemplate: 'Led by {commonName} ({speciesBinomial})',
+      percentOfListsTemplate: '{pct}% of lists',
+      listAriaLabel: 'Top 3 most frequently encountered species',
+      checklistsBadgeTemplate: '{count} {checklistsLabel}',
+      checklistSingular: 'checklist',
+      checklistPlural: 'checklists',
+      tiedBadge: 'Tied'
+    },
+    hours_and_trails: {
+      eyebrow: 'FIELD EFFORT',
+      title: 'Your Dedication and Effort',
+      fieldHoursUnit: 'Field Hours Logged',
+      totalBirdingTimeUnit: 'Total Birding Time',
+      checklistDurationUnit: 'Checklist Duration',
+      totalDistanceUnit: 'Total Distance Traveled',
+      hoursValueTemplate: '{count} hrs',
+      longestSessionBadge: 'MOST TIME IN ONE OUTING',
+      farthestOutingBadge: 'FARTHEST DISTANCE IN ONE OUTING',
+      longestSessionMetricLabel: 'longest session',
+      singleOutingMetricLabel: 'single outing',
+      minutesTemplate: '{count} min',
+      coverageNoteTemplate:
+        'Reflects checklists with recorded duration ({durationPct}%) and distance ({distancePct}%).',
+      recordedLocationFallback: 'Recorded Birding Location'
+    },
+    biggest_flock: {
+      eyebrow: 'Single-Checklist Record',
+      title: 'Biggest Flock',
+      unitLabelIndividuals: 'individuals',
+      unitLabelLargestGathering: 'Largest Single-Species Gathering',
+      tiedRecordIndicator: 'Tied Record'
+    },
+    family_diversity: {
+      eyebrow: 'AVIAN LINEAGES',
+      title: 'Family Diversity',
+      unitLabel: 'Bird Families Recorded',
+      listAriaLabel: 'Top bird families observed',
+      familySingular: 'family',
+      familyPlural: 'families',
+      speciesBadgeTemplate: '{count} {speciesLabel}',
+      checklistsBadgeTemplate: '{count} {checklistsLabel}',
+      speciesSingular: 'species',
+      speciesPlural: 'species',
+      checklistSingular: 'checklist',
+      checklistPlural: 'checklists',
+      fallbackFamilyGroup: 'Avian Family'
+    },
+    ecological_insights: {
+      eyebrow: 'ECOLOGICAL HIGHLIGHTS',
+      title: 'The Standouts',
+      standoutSpeciesUnit: 'Standout Species',
+      standoutCategoriesUnit: 'Standout Categories',
+      standoutCategoriesUnitSingular: 'Standout Species',
+      standoutCategoriesUnitPlural: 'Standout Categories',
+      tinyWonderCategory: 'Tiny Wonder',
+      giantCategory: 'Giant',
+      travelerCategory: 'Traveler',
+      conservationWatchCategory: 'Conservation',
+      migratoryAttribute: 'Migratory',
+      partiallyMigratoryAttribute: 'Partially Migratory',
+      conservationLabels: {
+        CR: 'Critically Endangered',
+        EN: 'Endangered',
+        VU: 'Vulnerable',
+        NT: 'Near Threatened'
+      },
+      inferredFootnote: '*Inferred trait (Huashu).'
+    },
+    peak_discovery_month: {
+      eyebrow: 'LIFER PROGRESSION',
+      title: 'Peak Discovery Month',
+      unitLabelTemplate: '{count} {lifersLabel} Added',
+      supportingTemplate: '{total} total {lifersLabel} recorded',
+      liferSingular: 'Lifer',
+      liferPlural: 'Lifers',
+      chartHeading: 'Lifers by Month',
+      chartTitle: 'Monthly Lifers Added (January–December)',
+      tooltipTemplate: '{month}: +{count} lifers ({cumulative} cumulative)'
+    },
+    first_and_final_lifer: {
+      eyebrow: 'LIFER JOURNEY',
+      title: 'LIFERS',
+      narrativeBaselineTemplate:
+        'Your first year on eBird: every species in {year} became a foundational life bird, from your first sighting to your last.',
+      narrativeEstablishedTemplate:
+        'From your first lifer of {year} to your year-end milestone, celebrating the birds that expanded your life list.',
+      unitLabel: 'New Species Recorded',
+      firstLiferBadge: 'FIRST LIFER OF THE YEAR',
+      finalLiferBadge: 'LAST LIFER OF THE YEAR',
+      firstLiferBadgeTemplate: 'FIRST LIFER OF {year}',
+      finalLiferBadgeTemplate: 'FINAL LIFER OF {year}',
+      singleLiferBadgeTemplate: 'LIFER OF {year}',
+      observedOnTemplate: 'observed on {date}',
+      inauguralYearBaselineTemplate:
+        'Earliest and latest species recorded in your inaugural exported year ({year}).'
+    },
+    where_you_looked_up: {
+      eyebrow: 'BIRDING FOOTPRINT',
+      title: 'Where You Looked Up',
+      locationSingular: 'location',
+      locationPlural: 'locations',
+      regionSingular: 'region',
+      regionPlural: 'regions',
+      countrySingular: 'country',
+      countryPlural: 'countries',
+      unitLabelTemplate: '{regionsCount} Regions · {locationsCount} Locations',
+      unitLabelFullTemplate: '{regionsCount} {regionsLabel}. {countriesCount} {countriesLabel}.',
+      unitLabelFallbackTemplate: 'Recorded in {year}.',
+      mapAriaLabel: 'World map highlighting visited birding countries',
+      listAriaLabel: 'Top countries by species observed',
+      legendOneCountry: '1 country',
+      legendTwoCountries: '2 countries',
+      legendTopThree: 'Top 3',
+      tooltipTopThree: ' — Top 3 by species',
+      tooltipRecorded: ' — Sightings recorded',
+      speciesBadgeTemplate: '{count} species',
+      checklistsBadgeTemplate: '{count} {checklistsLabel}',
+      lifersBadgeTemplate: '{count} {lifersLabel}',
+      checklistSingular: 'checklist',
+      checklistPlural: 'checklists',
+      liferSingular: 'lifer',
+      liferPlural: 'lifers'
+    },
+    favorite_patch: {
+      eyebrow: 'MOST VISITED LOCATION',
+      title: 'Favorite Patch',
+      unitLabelTemplate: '{count} {visitLabel} in {year}',
+      visitSingular: 'Visit',
+      visitPlural: 'Visits',
+      visitCountSingular: 'visit',
+      visitCountPlural: 'visits',
+      primaryBadgeLabel: 'Total Visits',
+      secondaryBadgeLabel: 'Checklists',
+      mostFrequentSpeciesBadge: 'MOST RECORDED SPECIES',
+      patchLocationBadge: 'PATCH LOCATION',
+      checklistsMetricLabel: 'checklists',
+      countryMetricLabel: 'Country',
+      fallbackPatchName: 'Favorite Birding Patch',
+      visitedDateRangeTemplate: '{dateRange}',
+      checklistSingular: 'checklist',
+      checklistPlural: 'checklists'
+    },
+    richest_hotspot: {
+      eyebrow: 'BIODIVERSITY HOTSPOT',
+      title: 'Richest Birding Hotspot',
+      unitLabelTemplate: '{count} Distinct Species Recorded',
+      primaryBadgeLabel: 'Distinct Species Recorded',
+      secondaryBadgeLabel: 'Checklists Logged',
+      mostAbundantSpeciesBadge: 'MOST ABUNDANT SPECIES AT THIS HOTSPOT',
+      topSpeciesBadge: 'Top Species',
+      topSpeciesRankBadgeTemplate: 'TOP SPECIES #{rank}',
+      individualsMetricLabel: 'individuals',
+      speciesBadgeTemplate: '{count} species',
+      visitedDateRangeTemplate: '{dateRange}',
+      fallbackHotspotName: 'Richest Birding Hotspot'
+    },
+    most_active_month: {
+      eyebrow: 'SEASONAL RHYTHM',
+      title: 'Most Active Month',
+      unitLabelTemplate: '{count} Checklists Submitted',
+      supportingTemplate: '{count} distinct species recorded',
+      chartHeading: 'Checklists by Month',
+      chartTitle: 'Monthly Checklists (January–December)',
+      tooltipTemplate: '{month}: {checklists} checklists, {species} species'
+    },
+    peak_species_day: {
+      eyebrow: 'THE BIG DAY',
+      title: 'Peak Species Day',
+      heroValueTemplate: '{count} species',
+      unitLabelTemplate: 'Recorded on {date}',
+      supportingTemplate: '{checklists} checklists across {locations} locations',
+      primaryBadgeLabel: 'Peak Species',
+      secondaryBadgeLabel: 'Checklists',
+      mostAbundantBadge: 'MOST NUMEROUS SPECIES',
+      mostAbundantDayBadge: 'MOST NUMEROUS SPECIES',
+      mostAbundantDayTiedBadgeTemplate: 'MOST NUMEROUS SPECIES ({count} TIED)',
+      bigDayLifersBadge: 'BIG DAY LIFERS',
+      lifersOnPeakDayBadge: 'LIFERS ON PEAK DAY',
+      newLiferSingular: 'Lifer',
+      newLiferPlural: 'Lifers',
+      firstEverLifeObsSubtitle: 'First-ever life-list observations',
+      multipleHotspotsTemplate: '{count} hotspots · {date}',
+      checklistSingular: 'checklist',
+      checklistPlural: 'checklists',
+      presenceListsTemplate: '{count} lists',
+      presenceRecordsMetricLabel: 'presence records',
+      individualsMetricLabel: 'individuals'
+    },
+    most_productive_day: {
+      eyebrow: 'HIGH-COUNT DAY',
+      title: 'Most Productive Day',
+      heroValueTemplate: '{count} birds',
+      unitLabelTemplate: 'Tallied on {date}',
+      supportingTemplate:
+        '{species} species across {checklists} {checklistsLabel}',
+      checklistSingular: 'checklist',
+      checklistPlural: 'checklists',
+      primaryBadgeLabel: 'Daily Total',
+      secondaryBadgeLabel: 'Diversity That Day',
+      secondaryBadgeValueTemplate: '{species} species · {checklists} {checklistsLabel}',
+      largestFlockBadge: 'LARGEST SINGLE FLOCK THAT DAY',
+      flockSizeMetricLabel: 'flock size',
+      mostProductiveHotspotBadge: 'MOST PRODUCTIVE HOTSPOT',
+      checklistsMetricLabel: 'Checklists',
+      fallbackLocationName: 'Recorded Birding Location'
+    },
+    early_birder: {
+      eyebrow: 'FIRST LIGHT IN THE FIELD',
+      title: 'Early Birder',
+      unitLabelTemplate: 'Earliest Checklist Start · {date}',
+      supportingTemplate: '{species} · {individualsLabel}',
+      primaryBadgeLabel: 'Checklist Diversity',
+      secondaryBadgeLabel: 'Checklist Abundance',
+      speciesBadgeTemplate: '{count} species',
+      topSpeciesBadge: 'MOST NUMEROUS SPECIES',
+      topSpeciesTiedBadgeTemplate: 'MOST NUMEROUS SPECIES ({count} TIED)',
+      firstLightLocationBadge: 'Location',
+      dawnLocationBadge: 'Location',
+      locationDateAtTimeTemplate: '{date} at {time}',
+      countryMetricLabel: 'Country',
+      fallbackLocationName: 'Morning Birding Site'
+    },
+    night_owl: {
+      eyebrow: 'AFTER DARK IN THE FIELD',
+      title: 'Night Owl',
+      unitLabelTemplate: 'Latest Checklist Start · {date}',
+      supportingTemplate: '{species} · {individualsLabel}',
+      primaryBadgeLabel: 'Checklist Diversity',
+      secondaryBadgeLabel: 'Checklist Abundance',
+      speciesBadgeTemplate: '{count} species',
+      topSpeciesBadge: 'MOST NUMEROUS SPECIES',
+      topSpeciesTiedBadgeTemplate: 'MOST NUMEROUS SPECIES ({count} TIED)',
+      nocturnalLocationBadge: 'Location',
+      locationDateAtTimeTemplate: '{date} at {time}',
+      countryMetricLabel: 'Country',
+      fallbackLocationName: 'Nocturnal Birding Site'
+    }
   }
 };

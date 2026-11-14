@@ -309,6 +309,12 @@ export async function hydrateCanonicalDieCutStickers(
       }
       img.dataset.dieCutBaked = 'true';
       img.src = bakedDataUrl;
+      img.setAttribute('src', bakedDataUrl);
+      if (img.style.display === 'none') {
+        img.style.display = '';
+      }
+      img.removeAttribute('onerror');
+      img.onerror = null;
       if (!img.complete) {
         await new Promise<void>((resolve) => {
           const done = () => {

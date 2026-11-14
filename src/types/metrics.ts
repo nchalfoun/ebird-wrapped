@@ -5,6 +5,12 @@ import type {
   TaxonResolutionConfidence,
   TaxonResolutionStatus
 } from './data-spec';
+import type { SupportedLocale } from '../i18n';
+import type { SpeciesNamePreference } from '../preferences';
+import type {
+  ISpeciesNameResolver,
+  IFamilyNameResolver
+} from '../modules/07-taxonomy-resolver';
 
 export type MetricTier =
   | 'tier_1_universal'
@@ -670,6 +676,10 @@ export interface AnnualWrappedMetrics {
 
 export interface ShareSafeMetricsOptions {
   includeLocationNames?: boolean;
+  locale?: SupportedLocale;
+  speciesNamePreference?: SpeciesNamePreference;
+  speciesNameResolver?: ISpeciesNameResolver;
+  familyNameResolver?: IFamilyNameResolver;
 }
 
 export type ShareSafeAnnualWrappedMetrics = Omit<

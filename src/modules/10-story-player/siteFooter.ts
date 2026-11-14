@@ -25,8 +25,6 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
   const isLanding = tone === 'landing';
   const isDialog = tone === 'dialog';
   const isForest = tone === 'forest';
-  const includeStickerAttribution =
-    options.includeStickerAttribution ?? !isLanding;
 
   const containerClass = isForest
     ? 'bg-[#10392B] text-[#F3F2E9]/90 border-t border-[#A9C86A]/20 px-5 py-6'
@@ -69,20 +67,6 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
     author: authorLinkHtml
   });
 
-  const stickerLinkHtml = `<a
-            href="${escapeHtml(messages.stickerProjectUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="${linkClass}"
-          >${escapeHtml(messages.stickerProjectName)}</a>`;
-
-  const attributionHtml = formatHtmlTemplate(
-    messages.stickerAttributionTemplate,
-    {
-      link: stickerLinkHtml
-    }
-  );
-
   const copyrightNavHtml = isLanding
     ? `
         <div class="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-xs">
@@ -105,12 +89,6 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
               data-info-page="terms"
               class="inline-flex items-center py-0.5 ${linkClass}"
             >${escapeHtml(messages.termsLabel)}</a>
-            <span class="${dividerDotClass}" aria-hidden="true">&middot;</span>
-            <button
-              type="button"
-              data-analytics-preferences="true"
-              class="inline-flex items-center py-0.5 bg-transparent border-0 p-0 cursor-pointer ${linkClass}"
-            >${escapeHtml(messages.analyticsPreferencesLabel)}</button>
           </nav>
         </div>`
     : `
@@ -133,12 +111,6 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
             data-info-page="terms"
             class="inline-flex items-center min-h-8 ${linkClass}"
           >${escapeHtml(messages.termsLabel)}</a>
-          <span class="${dividerDotClass}" aria-hidden="true">&middot;</span>
-          <button
-            type="button"
-            data-analytics-preferences="true"
-            class="inline-flex items-center min-h-8 bg-transparent border-0 p-0 cursor-pointer ${linkClass}"
-          >${escapeHtml(messages.analyticsPreferencesLabel)}</button>
         </nav>`;
 
   return `
@@ -150,14 +122,6 @@ export function renderGlobalFooter(options: GlobalFooterOptions = {}): string {
           <p class="${mutedTextClass} ${isLanding ? 'text-[10px] leading-tight' : 'text-[11px] leading-snug'}">
             ${escapeHtml(messages.disclaimer)}
           </p>
-          ${
-            includeStickerAttribution
-              ? `
-          <p class="${mutedTextClass} text-[11px] leading-snug">
-            ${attributionHtml}
-          </p>`
-              : ''
-          }
         </div>
       </div>
     </footer>
