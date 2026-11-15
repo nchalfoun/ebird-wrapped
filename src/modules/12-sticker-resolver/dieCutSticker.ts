@@ -240,13 +240,14 @@ async function decodeBlobAndBuildDieCut(blob: Blob): Promise<string | null> {
  */
 export function resolveDieCutStickerDataUrl(
   primaryUrl: string,
-  cdnFallbackUrl?: string
+  cdnFallbackUrl?: string,
+  mirrorFallbackUrl?: string
 ): Promise<string | null> {
   const resolvedPrimary =
     typeof window !== 'undefined'
       ? new URL(primaryUrl, window.location.href).href
       : primaryUrl;
-  const cacheKey = `${resolvedPrimary}::${cdnFallbackUrl ?? ''}`;
+  const cacheKey = `${resolvedPrimary}::${cdnFallbackUrl ?? ''}::${mirrorFallbackUrl ?? ''}`;
   const cached = dieCutStickerCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -265,6 +266,16 @@ export function resolveDieCutStickerDataUrl(
       const cdnBlob = await fetchValidImageBlob(cdnFallbackUrl, true);
       if (cdnBlob) {
         const baked = await decodeBlobAndBuildDieCut(cdnBlob);
+        if (baked) {
+          return baked;
+        }
+      }
+    }
+
+    if (mirrorFallbackUrl) {
+      const mirrorBlob = await fetchValidImageBlob(mirrorFallbackUrl, true);
+      if (mirrorBlob) {
+        const baked = await decodeBlobAndBuildDieCut(mirrorBlob);
         if (baked) {
           return baked;
         }
@@ -303,7 +314,8 @@ export async function hydrateCanonicalDieCutStickers(
         return;
       }
       const cdnSrc = img.dataset.cdnSrc || undefined;
-      const bakedDataUrl = await resolveDieCutStickerDataUrl(primarySrc, cdnSrc);
+      const mirrorSrc = img.dataset.mirrorSrc || undefined;
+      const bakedDataUrl = await resolveDieCutStickerDataUrl(primarySrc, cdnSrc, mirrorSrc);
       if (!bakedDataUrl) {
         return;
       }

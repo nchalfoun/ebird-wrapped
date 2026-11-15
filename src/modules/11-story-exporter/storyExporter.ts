@@ -5,6 +5,7 @@ import {
   hydrateCanonicalDieCutStickers,
   resolveDieCutStickerDataUrl
 } from '../12-sticker-resolver/dieCutSticker';
+import { verifyStickerAvailability } from '../12-sticker-resolver/stickerAvailability';
 
 const LEGACY_EXPORT_BASE_WIDTH_PX = 392;
 const LEGACY_EXPORT_BASE_HEIGHT_PX = 697;
@@ -123,7 +124,7 @@ async function fetchImageAsDataUrl(url: string, useCors = false): Promise<string
  */
 export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<void> {
   const seenUrls = new Set<string>();
-  const urls: Array<{ url: string; cdnUrl?: string }> = [];
+  const urls: Array<{ url: string; cdnUrl?: string; mirrorUrl?: string; assetPath?: string }> = [];
   const collectSticker = (imageUrl?: string | null, assetPath?: string) => {
     if (!imageUrl || seenUrls.has(imageUrl)) return;
     seenUrls.add(imageUrl);
@@ -131,7 +132,10 @@ export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<vo
     const cdnUrl = rawAsset
       ? `https://raw.githubusercontent.com/alchaincyf/huashu-bird-sticker/main/${rawAsset}`
       : undefined;
-    urls.push({ url: imageUrl, cdnUrl });
+    const mirrorUrl = rawAsset
+      ? `https://cdn.jsdelivr.net/gh/alchaincyf/huashu-bird-sticker@main/${rawAsset}`
+      : undefined;
+    urls.push({ url: imageUrl, cdnUrl, mirrorUrl, assetPath: rawAsset });
   };
   collectSticker(card.sticker?.imageUrl, card.sticker?.assetPath);
   card.rankedList?.forEach((e) => collectSticker(e.sticker?.imageUrl, e.sticker?.assetPath));
@@ -146,8 +150,11 @@ export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<vo
   }
 
   await Promise.all(
-    urls.map(async ({ url, cdnUrl }) => {
-      const bakedDataUrl = await resolveDieCutStickerDataUrl(url, cdnUrl);
+    urls.map(async ({ url, cdnUrl, mirrorUrl, assetPath }) => {
+      if (assetPath) {
+        void verifyStickerAvailability(assetPath);
+      }
+      const bakedDataUrl = await resolveDieCutStickerDataUrl(url, cdnUrl, mirrorUrl);
       const resolvedUrl =
         typeof window !== 'undefined' ? new URL(url, window.location.href).href : url;
       if (bakedDataUrl) {
@@ -158,6 +165,11 @@ export async function prewarmStoryCardAssets(card: WrappedStoryCard): Promise<vo
         const remoteDataUrl = await fetchImageAsDataUrl(cdnUrl, true);
         if (remoteDataUrl) {
           inlinedImageCache.set(resolvedUrl, remoteDataUrl);
+        } else if (mirrorUrl) {
+          const mirrorDataUrl = await fetchImageAsDataUrl(mirrorUrl, true);
+          if (mirrorDataUrl) {
+            inlinedImageCache.set(resolvedUrl, mirrorDataUrl);
+          }
         }
       }
     })
@@ -207,6 +219,18 @@ async function inlineCardImages(container: HTMLElement): Promise<void> {
           inlinedImageCache.set(resolvedUrl, remoteDataUrl);
           img.setAttribute('src', remoteDataUrl);
           img.src = remoteDataUrl;
+          await waitForImageElement(img);
+          return;
+        }
+      }
+
+      const mirrorSrc = img.dataset.mirrorSrc;
+      if (mirrorSrc) {
+        const mirrorDataUrl = await fetchImageAsDataUrl(mirrorSrc, true);
+        if (mirrorDataUrl) {
+          inlinedImageCache.set(resolvedUrl, mirrorDataUrl);
+          img.setAttribute('src', mirrorDataUrl);
+          img.src = mirrorDataUrl;
           await waitForImageElement(img);
           return;
         }

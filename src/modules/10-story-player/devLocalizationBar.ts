@@ -32,7 +32,8 @@ S1008,Southern Lapwing,Vanellus chilensis,5400,14,AR-B,Tigre,L9003,Delta del Par
 S1009,Glittering-bellied Emerald,Chlorostilbon lucidus,8900,2,AR-C,Comuna 14,L9002,Bosques de Palermo,-34.5711,-58.4173,2025-09-05,07:00 AM,eBird - Stationary Count,50,1,,,1,,,Hovering at flowers,
 S1010,Rock Pigeon (Feral Pigeon),Columba livia,2100,25,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2025-10-18,16:30,eBird - Traveling Count,60,1,2.0,,1,,,Big flock by the path,
 S1011,Rufous-bellied Thrush,Turdus rufiventris,28100,4,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2025-11-02,07:10 AM,eBird - Stationary Count,40,1,,,1,,,,
-S1012,Guira Cuckoo,Guira guira,6700,7,AR-B,Tigre,L9003,Delta del Paraná,-34.426,-58.579,2025-12-14,08:45 AM,eBird - Traveling Count,90,1,3.0,,2,,,Sunbathing flock,`;
+S1012,Guira Cuckoo,Guira guira,6700,7,AR-B,Tigre,L9003,Delta del Paraná,-34.426,-58.579,2025-12-14,08:45 AM,eBird - Traveling Count,90,1,3.0,,2,,,Sunbathing flock,
+S1013,Chimney Swift,Chaetura pelagica,8500,3,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2025-11-20,17:15,eBird - Stationary Count,30,1,,,1,,,Overhead migratory flight,`;
 
 export function renderDevLocalizationBar(
   options: DevToolbarOptions

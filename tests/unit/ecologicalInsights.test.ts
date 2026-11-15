@@ -472,7 +472,17 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
     expect(html).not.toContain('Threatened:');
   });
 
-  it('discloses inferred Huashu traits discreetly and balances rows without generic silhouettes when no sticker exists', () => {
+  it('discloses inferred Huashu traits discreetly and balances rows without generic silhouettes when no sticker exists', async () => {
+    const { recordStickerAvailability, clearStickerAvailabilityCache } = await import(
+      '../../src/modules/12-sticker-resolver/stickerAvailability'
+    );
+    // Simulate species having no available sticker upstream (404)
+    recordStickerAvailability(
+      'stickers/Passeriformes/Hirundinidae/Progne_chalybea.webp',
+      'not_found',
+      404
+    );
+
     const catalog = makeCatalog([
       {
         s: 'Furnarius rufus',
@@ -486,7 +496,7 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
         c: 'LC'
       },
       {
-        // Species absent from sticker-manifest.json
+        // Species without an available sticker
         s: 'Progne chalybea',
         tc: 'same',
         e: 'gybmar',
@@ -539,6 +549,7 @@ describe('The Standouts (Card 9) & Huashu Traits Pipeline', () => {
     expect(progneStandouts?.every((s) => s.species[0]?.sticker === undefined)).toBe(
       true
     );
+    clearStickerAvailabilityCache();
   });
 
   it('omits the card completely when 0 categories qualify and places it cleanly at index after family_diversity when >= 1 qualify', () => {

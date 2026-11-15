@@ -164,18 +164,23 @@ function renderCanonicalSticker(
     const cdnUrl = rawAsset
       ? `https://raw.githubusercontent.com/alchaincyf/huashu-bird-sticker/main/${rawAsset}`
       : '';
+    const mirrorUrl = rawAsset
+      ? `https://cdn.jsdelivr.net/gh/alchaincyf/huashu-bird-sticker@main/${rawAsset}`
+      : '';
     return `
       <div class="w-[88px] h-[88px] ${alignmentClasses} shrink-0 flex items-center pointer-events-none select-none">
         <img
           src="${escapeHtml(sticker.imageUrl)}"
           data-raw-src="${escapeHtml(sticker.imageUrl)}"
           ${cdnUrl ? `data-cdn-src="${escapeHtml(cdnUrl)}"` : ''}
+          ${mirrorUrl ? `data-mirror-src="${escapeHtml(mirrorUrl)}"` : ''}
+          data-asset-path="${escapeHtml(rawAsset)}"
           data-die-cut="true"
           crossorigin="anonymous"
           alt="${escapeHtml(sticker.commonName)} (${escapeHtml(sticker.resolvedScientificName)})"
           class="w-full h-full object-contain story-sticker-float"
           loading="eager"
-          onerror="if (this.dataset.cdnSrc && !this.dataset.failedOnce) { this.dataset.failedOnce = 'true'; this.src = this.dataset.cdnSrc; } else { this.onerror = null; this.style.display = 'none'; }"
+          onerror="if (this.dataset.mirrorSrc && !this.dataset.failedMirror) { this.dataset.failedMirror = 'true'; this.src = this.dataset.mirrorSrc; } else { this.onerror = null; this.style.display = 'none'; }"
         />
       </div>
     `;

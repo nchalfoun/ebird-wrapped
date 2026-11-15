@@ -33,7 +33,10 @@ import {
   type ExportCardResult
 } from '../11-story-exporter/storyExporter';
 import { hydrateCanonicalDieCutStickers } from '../12-sticker-resolver/dieCutSticker';
-import { loadStickerManifest } from '../12-sticker-resolver/stickerResolver';
+import {
+  loadStickerManifest,
+  loadStickerResolverCatalogs
+} from '../12-sticker-resolver/stickerResolver';
 import { analytics } from '../13-privacy-analytics/privacyAnalytics';
 import { processCsvDataset, type ProcessedDataset } from '../pipeline';
 import {
@@ -855,6 +858,7 @@ export function mountWrappedApp(
       const imported = validateImportFile(file);
       const huashuLoadPromise = loadHuashuTraitsCatalog();
       const stickerManifestPromise = loadStickerManifest();
+      const stickerCatalogsPromise = loadStickerResolverCatalogs();
       const taxonomyCatalogsPromise = Promise.all([
         waitForTaxonomyCatalogs(3000),
         waitForSpeciesNamePreferenceCatalog(getUserPreferences().speciesNamePreference, 3000)
@@ -872,7 +876,12 @@ export function mountWrappedApp(
         dataset = processCsvDataset(csvText, imported.fileName);
       }
 
-      await Promise.all([huashuLoadPromise, stickerManifestPromise, taxonomyCatalogsPromise]);
+      await Promise.all([
+        huashuLoadPromise,
+        stickerManifestPromise,
+        stickerCatalogsPromise,
+        taxonomyCatalogsPromise
+      ]);
 
       analyticsService.trackEvent('upload_completed', {
         file_format: imported.format

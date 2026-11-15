@@ -39,8 +39,13 @@ const DEFAULT_FALLBACK_BUNDLE: TaxonomyResolversBundle = {
 };
 
 let cachedBundle: TaxonomyResolversBundle | null = null;
+let cachedSpeciesPayload: TaxonomySpeciesCatalogPayload | null = null;
 let pendingCatalogPromise: Promise<TaxonomyResolversBundle> | null = null;
 const pendingRegionalPromises = new Map<string, Promise<boolean>>();
+
+export function getCachedTaxonomySpeciesPayload(): TaxonomySpeciesCatalogPayload | null {
+  return cachedSpeciesPayload;
+}
 
 export function getTaxonomySpeciesAssetUrl(): string {
   const base =
@@ -86,6 +91,7 @@ export async function loadTaxonomyCatalogs(options?: {
   if (options?.speciesPayload && options?.familiesPayload) {
     const speciesResolver = buildSpeciesNameResolverFromTaxonomy(options.speciesPayload);
     const familyResolver = new CentralizedFamilyNameResolver(options.familiesPayload);
+    cachedSpeciesPayload = options.speciesPayload;
     cachedBundle = {
       speciesResolver,
       familyResolver,
@@ -145,6 +151,7 @@ export async function loadTaxonomyCatalogs(options?: {
       if (speciesPayload?.taxa && familiesPayload?.families) {
         const speciesResolver = buildSpeciesNameResolverFromTaxonomy(speciesPayload);
         const familyResolver = new CentralizedFamilyNameResolver(familiesPayload);
+        cachedSpeciesPayload = speciesPayload;
         cachedBundle = {
           speciesResolver,
           familyResolver,
@@ -221,6 +228,7 @@ export function getTaxonomyResolversSync(): TaxonomyResolversBundle {
  */
 export function resetTaxonomyCatalogCacheForTesting(): void {
   cachedBundle = null;
+  cachedSpeciesPayload = null;
   pendingCatalogPromise = null;
   pendingRegionalPromises.clear();
 }

@@ -167,6 +167,39 @@ export async function loadHuashuTraitsCatalog(
   const assetUrl = getHuashuTraitsAssetUrl();
   pendingCatalogPromise = (async () => {
     try {
+      if (fetchImpl) {
+        const response = await fetchImpl(assetUrl);
+        if (!response.ok) {
+          return null;
+        }
+        const payload = (await response.json()) as HuashuTraitsPayload;
+        if (!payload || !Array.isArray(payload.species)) {
+          return null;
+        }
+        cachedCatalog = buildHuashuTraitsCatalog(payload);
+        return cachedCatalog;
+      }
+
+      if (typeof window === 'undefined' && typeof process !== 'undefined') {
+        try {
+          const fs = await import(/* @vite-ignore */ 'node:fs/promises');
+          const path = await import(/* @vite-ignore */ 'node:path');
+          const filePath = path.resolve(process.cwd(), 'public/data/huashu-traits.json');
+          const raw = await fs.readFile(filePath, 'utf8');
+          const payload = JSON.parse(raw) as HuashuTraitsPayload;
+          if (payload && Array.isArray(payload.species)) {
+            cachedCatalog = buildHuashuTraitsCatalog(payload);
+            return cachedCatalog;
+          }
+        } catch {
+          // Fall through to activeFetch
+        }
+      }
+
+      if (!activeFetch) {
+        return null;
+      }
+
       const response = await activeFetch(assetUrl);
       if (!response.ok) {
         return null;
