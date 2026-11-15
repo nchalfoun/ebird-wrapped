@@ -509,39 +509,6 @@ export function buildStandaloneExportSvgMarkup(
         img.setAttribute('src', dataUrlToUse);
         (img as HTMLImageElement).src = dataUrlToUse;
       }
-
-      // Explicit layout dimensions & GPU compositing layer to prevent WebKit SVG foreignObject drops
-      let baseSize = 0;
-      const parentEl = img.parentElement;
-      const parentClass = parentEl?.className || '';
-      const sizeMatch = parentClass.match(/w-\[(\d+)px\]/);
-      if (sizeMatch && sizeMatch[1]) {
-        baseSize = parseInt(sizeMatch[1], 10);
-      } else if (img.className) {
-        const directMatch = img.className.match(/w-\[(\d+)px\]/);
-        if (directMatch && directMatch[1]) {
-          baseSize = parseInt(directMatch[1], 10);
-        }
-      }
-      if (baseSize <= 0) {
-        baseSize = 76;
-      }
-      const scaledSize = Math.round(baseSize * scale);
-
-      if (typeof img.setAttribute === 'function') {
-        img.setAttribute('width', String(scaledSize));
-        img.setAttribute('height', String(scaledSize));
-      }
-      if (img.style) {
-        img.style.transform = 'translateZ(0)';
-        (img.style as unknown as Record<string, string>)['-webkit-transform'] = 'translateZ(0)';
-        (img.style as unknown as Record<string, string>)['backface-visibility'] = 'hidden';
-        (img.style as unknown as Record<string, string>)['-webkit-backface-visibility'] = 'hidden';
-      }
-      if (parentEl && parentEl.style) {
-        parentEl.style.transform = 'translateZ(0)';
-        (parentEl.style as unknown as Record<string, string>)['-webkit-transform'] = 'translateZ(0)';
-      }
     }
   }
   scaleInlineStylesForExport(clone, scale);

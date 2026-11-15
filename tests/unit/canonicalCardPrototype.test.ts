@@ -410,18 +410,13 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
       expect(sticker1Attrs.onerror).toBeUndefined();
       expect(sticker2Attrs.onerror).toBeUndefined();
       expect(sticker2El.style.display).not.toBe('none');
-      // Explicit 228px (76px * 3) dimensions on attributes and GPU compositing layer to prevent WebKit foreignObject drop
-      expect(sticker1Attrs.width).toBe('228');
-      expect(sticker1Attrs.height).toBe('228');
-      expect(sticker2Attrs.width).toBe('228');
-      expect(sticker2Attrs.height).toBe('228');
-      // No double-scaling via inline px styles: sizing is governed by scaled CSS classes and HTML attributes
+      // Proportions and dimensions are governed purely by scaled CSS classes without forced inline px or attribute overrides
+      expect(sticker1Attrs.width).toBeUndefined();
+      expect(sticker1Attrs.height).toBeUndefined();
+      expect(sticker2Attrs.width).toBeUndefined();
+      expect(sticker2Attrs.height).toBeUndefined();
       expect(sticker1El.style.width).toBeUndefined();
       expect(parent1.style.width).toBeUndefined();
-      expect(sticker1El.style.transform).toBe('translateZ(0)');
-      expect(sticker2El.style.transform).toBe('translateZ(0)');
-      expect(parent1.style.transform).toBe('translateZ(0)');
-      expect(parent2.style.transform).toBe('translateZ(0)');
     } finally {
       (globalThis as unknown as Record<string, unknown>).document = origDoc;
       (globalThis as unknown as Record<string, unknown>).XMLSerializer = origSerializer;
