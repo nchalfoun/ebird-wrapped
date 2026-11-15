@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import Papa from 'papaparse';
+import { APP_CONFIG } from '../../config/constants';
 import { validateImportFile } from '../01-file-importer/fileImporter';
 import type { RawParseResult, UploadErrorCategory } from '../../types/data-spec';
 
@@ -11,6 +12,22 @@ export interface ParseProgress {
 
 export type ProgressCallback = (progress: ParseProgress) => void;
 
+export interface ZipSecurityLimits {
+  maxZipEntries: number;
+  maxUncompressedCsvSizeBytes: number;
+  maxTotalUncompressedZipSizeBytes: number;
+  maxCompressionRatio: number;
+  compressionRatioThresholdBytes: number;
+}
+
+export const DEFAULT_ZIP_SECURITY_LIMITS: ZipSecurityLimits = {
+  maxZipEntries: APP_CONFIG.zipSecurity.maxZipEntries,
+  maxUncompressedCsvSizeBytes: APP_CONFIG.zipSecurity.maxUncompressedCsvSizeBytes,
+  maxTotalUncompressedZipSizeBytes: APP_CONFIG.zipSecurity.maxTotalUncompressedZipSizeBytes,
+  maxCompressionRatio: APP_CONFIG.zipSecurity.maxCompressionRatio,
+  compressionRatioThresholdBytes: APP_CONFIG.zipSecurity.compressionRatioThresholdBytes
+};
+
 export class ZipCsvParseError extends Error {
   public readonly errorCategory: UploadErrorCategory;
 
@@ -19,6 +36,127 @@ export class ZipCsvParseError extends Error {
     this.name = 'ZipCsvParseError';
     this.errorCategory = errorCategory;
   }
+}
+
+/**
+ * Detects directory traversal patterns, absolute paths, and dangerous control characters (Zip Slip protection).
+ */
+export function isSuspiciousZipPath(entryName: string): boolean {
+  if (!entryName || typeof entryName !== 'string') return true;
+  if (entryName.includes('\0')) return true;
+
+  const normalized = entryName.replace(/\\/g, '/');
+  const segments = normalized.split('/');
+  for (const seg of segments) {
+    if (seg === '..') return true;
+  }
+
+  // Reject absolute paths (/ or Windows drive letter)
+  if (normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) {
+    return true;
+  }
+
+  return false;
+}
+
+interface StreamWorkerLike {
+  on(event: 'data', cb: (chunk: Uint8Array) => void): StreamWorkerLike;
+  on(event: 'error', cb: (err: Error) => void): StreamWorkerLike;
+  on(event: 'end', cb: () => void): StreamWorkerLike;
+  pause(): void;
+  resume(): void;
+}
+
+interface JSZipObjectInternal extends JSZip.JSZipObject {
+  internalStream?(type: 'uint8array'): StreamWorkerLike;
+  _data?: {
+    uncompressedSize?: number;
+    compressedSize?: number;
+  };
+}
+
+/**
+ * Streams a JSZip entry into a UTF-8 string, aborting immediately if the decompressed
+ * byte length exceeds the provided maximum.
+ */
+export async function streamZipEntryToCsvString(
+  zipEntry: JSZip.JSZipObject,
+  maxBytes: number
+): Promise<string> {
+  const internalEntry = zipEntry as JSZipObjectInternal;
+  const getStream = internalEntry.internalStream;
+
+  // Require streaming decompression to guarantee in-flight byte-level limits
+  if (typeof getStream !== 'function') {
+    throw new ZipCsvParseError(
+      `Unable to safely decompress "${zipEntry.name}". Streaming decompression interface is not supported.`,
+      'invalid_zip'
+    );
+  }
+
+  return new Promise((resolve, reject) => {
+    let bytesRead = 0;
+    let decodedText = '';
+    let settled = false;
+    const decoder = new TextDecoder('utf-8', { fatal: false });
+    const stream = getStream.call(internalEntry, 'uint8array');
+
+    const fail = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      decodedText = '';
+      try {
+        stream.pause();
+      } catch {
+        // Ignore stream pause issues
+      }
+      reject(err);
+    };
+
+    stream.on('data', (chunk: Uint8Array) => {
+      if (settled) return;
+      bytesRead += chunk.length;
+      if (bytesRead > maxBytes) {
+        const limitMb = (maxBytes / (1024 * 1024)).toFixed(0);
+        fail(
+          new ZipCsvParseError(
+            `The extracted CSV exceeds the maximum allowed uncompressed limit of ${limitMb} MB.`,
+            'file_too_large'
+          )
+        );
+        return;
+      }
+      decodedText += decoder.decode(chunk, { stream: true });
+    });
+
+    stream.on('error', (err: Error) => {
+      fail(
+        new ZipCsvParseError(
+          `Failed to decompress ZIP entry "${zipEntry.name}": ${err?.message || 'corrupted stream'}`,
+          'invalid_zip'
+        )
+      );
+    });
+
+    stream.on('end', () => {
+      if (settled) return;
+      settled = true;
+      try {
+        decodedText += decoder.decode();
+        resolve(decodedText);
+      } catch {
+        decodedText = '';
+        reject(
+          new ZipCsvParseError(
+            `Failed to decode UTF-8 text from "${zipEntry.name}".`,
+            'parse_error'
+          )
+        );
+      }
+    });
+
+    stream.resume();
+  });
 }
 
 /**
@@ -45,11 +183,38 @@ export function selectCsvEntryFromZip(entryNames: string[]): string | null {
 
 /**
  * Extracts raw CSV string from a ZIP buffer/blob or reads it directly.
+ * Applies pre-decompression metadata checks, entry limits, compression ratio bounds,
+ * and in-flight streaming size limits to prevent zip bomb resource exhaustion.
  */
 export async function extractCsvTextFromZipBuffer(
   zipData: ArrayBuffer | Uint8Array | Blob,
-  onProgress: ProgressCallback = () => {}
+  onProgress: ProgressCallback = () => {},
+  customLimits?: Partial<ZipSecurityLimits>
 ): Promise<{ csvFileName: string; csvText: string }> {
+  const limits: ZipSecurityLimits = {
+    ...DEFAULT_ZIP_SECURITY_LIMITS,
+    ...customLimits
+  };
+
+  // Guard against oversized input buffers
+  const inputByteLength =
+    zipData instanceof Blob
+      ? zipData.size
+      : zipData instanceof ArrayBuffer
+        ? zipData.byteLength
+        : (zipData as Uint8Array).byteLength;
+
+  if (
+    inputByteLength !== undefined &&
+    inputByteLength > APP_CONFIG.maxRecommendedFileSizeBytes
+  ) {
+    const sizeMb = (inputByteLength / (1024 * 1024)).toFixed(1);
+    throw new ZipCsvParseError(
+      `The ZIP archive (${sizeMb} MB) exceeds the maximum supported in-browser limit of 150 MB.`,
+      'file_too_large'
+    );
+  }
+
   onProgress({
     stage: 'unzip',
     message: 'Unpacking eBird ZIP archive in browser memory...',
@@ -66,8 +231,85 @@ export async function extractCsvTextFromZipBuffer(
     );
   }
 
-  const entryNames = Object.keys(zip.files).filter((name) => !zip.files[name]?.dir);
-  const selectedCsvName = selectCsvEntryFromZip(entryNames);
+  const allEntryNames = Object.keys(zip.files);
+
+  // 1. Entry count guardrail
+  if (allEntryNames.length > limits.maxZipEntries) {
+    throw new ZipCsvParseError(
+      `The ZIP archive contains ${allEntryNames.length} entries, exceeding the maximum safe limit of ${limits.maxZipEntries} entries.`,
+      'invalid_zip'
+    );
+  }
+
+  // 2. Pre-decompression inspections: Zip Slip, uncompressed size & compression ratio checks
+  let totalUncompressedBytes = 0;
+
+  for (const name of allEntryNames) {
+    const file = zip.files[name] as JSZipObjectInternal | undefined;
+    if (
+      isSuspiciousZipPath(name) ||
+      (file?.unsafeOriginalName && isSuspiciousZipPath(file.unsafeOriginalName))
+    ) {
+      throw new ZipCsvParseError(
+        `The ZIP archive contains an invalid or suspicious entry path: "${file?.unsafeOriginalName || name}".`,
+        'invalid_zip'
+      );
+    }
+
+    if (!file) continue;
+
+    const data = file._data;
+    if (data) {
+      const uncomp = data.uncompressedSize;
+      const comp = data.compressedSize;
+
+      if (uncomp !== undefined) {
+        if (typeof uncomp !== 'number' || !Number.isFinite(uncomp) || uncomp < 0) {
+          throw new ZipCsvParseError(
+            `The ZIP entry "${name}" contains invalid header size metadata.`,
+            'invalid_zip'
+          );
+        }
+
+        if (uncomp > limits.maxUncompressedCsvSizeBytes) {
+          const limitMb = (limits.maxUncompressedCsvSizeBytes / (1024 * 1024)).toFixed(0);
+          const sizeMb = (uncomp / (1024 * 1024)).toFixed(1);
+          throw new ZipCsvParseError(
+            `The file "${name}" inside the ZIP archive (${sizeMb} MB) exceeds the uncompressed limit of ${limitMb} MB.`,
+            'file_too_large'
+          );
+        }
+
+        totalUncompressedBytes += uncomp;
+        if (totalUncompressedBytes > limits.maxTotalUncompressedZipSizeBytes) {
+          const totalLimitMb = (limits.maxTotalUncompressedZipSizeBytes / (1024 * 1024)).toFixed(0);
+          throw new ZipCsvParseError(
+            `The total uncompressed size of the ZIP archive exceeds the maximum limit of ${totalLimitMb} MB.`,
+            'file_too_large'
+          );
+        }
+
+        // Zip bomb detection via compression ratio on meaningful uncompressed payloads
+        if (uncomp > limits.compressionRatioThresholdBytes) {
+          const safeComp = Math.max(
+            typeof comp === 'number' && Number.isFinite(comp) && comp > 0 ? comp : 1,
+            1
+          );
+          const ratio = uncomp / safeComp;
+          if (ratio > limits.maxCompressionRatio) {
+            throw new ZipCsvParseError(
+              `The file "${name}" has a suspicious compression ratio (${ratio.toFixed(0)}:1), exceeding the safe threshold (potential zip bomb).`,
+              'invalid_zip'
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Select CSV entry
+  const nonDirEntries = allEntryNames.filter((name) => !zip.files[name]?.dir);
+  const selectedCsvName = selectCsvEntryFromZip(nonDirEntries);
 
   if (!selectedCsvName) {
     throw new ZipCsvParseError(
@@ -90,7 +332,12 @@ export async function extractCsvTextFromZipBuffer(
     percent: 50
   });
 
-  const csvText = await zipEntry.async('string');
+  // 4. In-flight extraction guard: streaming with byte count limit
+  const csvText = await streamZipEntryToCsvString(
+    zipEntry,
+    limits.maxUncompressedCsvSizeBytes
+  );
+
   return { csvFileName: selectedCsvName, csvText };
 }
 

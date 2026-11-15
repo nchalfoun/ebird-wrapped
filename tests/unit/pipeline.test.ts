@@ -9,9 +9,12 @@ import {
   validateImportFile
 } from '../../src/modules/01-file-importer/fileImporter';
 import {
+  DEFAULT_ZIP_SECURITY_LIMITS,
   extractCsvTextFromZipBuffer,
+  isSuspiciousZipPath,
   parseCsvString,
   selectCsvEntryFromZip,
+  streamZipEntryToCsvString,
   ZipCsvParseError
 } from '../../src/modules/02-zip-csv-parser/zipCsvParser';
 import {
@@ -126,6 +129,249 @@ describe('Milestone 1 — Core Data Pipeline (Modules 01–07)', () => {
       });
 
       expect(() => parseCsvString('   ', 'empty.csv')).toThrow(ZipCsvParseError);
+    });
+
+    it('enforces maximum zip entries guardrail and rejects archives with too many entries', async () => {
+      expect(DEFAULT_ZIP_SECURITY_LIMITS.maxZipEntries).toBe(100);
+      expect(DEFAULT_ZIP_SECURITY_LIMITS.maxUncompressedCsvSizeBytes).toBe(250 * 1024 * 1024);
+      expect(DEFAULT_ZIP_SECURITY_LIMITS.maxTotalUncompressedZipSizeBytes).toBe(300 * 1024 * 1024);
+      expect(DEFAULT_ZIP_SECURITY_LIMITS.maxCompressionRatio).toBe(100);
+
+      const multiZip = new JSZip();
+      multiZip.file('MyEBirdData.csv', syntheticEnCsvText);
+      for (let i = 0; i < 5; i++) {
+        multiZip.file(`extra_${i}.txt`, `extra content ${i}`);
+      }
+      const multiZipBytes = await multiZip.generateAsync({ type: 'uint8array' });
+
+      // Custom limit of 4 entries triggers error on 6 entries
+      await expect(
+        extractCsvTextFromZipBuffer(multiZipBytes, () => {}, { maxZipEntries: 4 })
+      ).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'invalid_zip'
+      });
+
+      // Passing with limit = 10 succeeds
+      const result = await extractCsvTextFromZipBuffer(multiZipBytes, () => {}, {
+        maxZipEntries: 10
+      });
+      expect(result.csvFileName).toBe('MyEBirdData.csv');
+
+      // Test default boundary exceeding 100 entries
+      const heavyZip = new JSZip();
+      heavyZip.file('MyEBirdData.csv', syntheticEnCsvText);
+      for (let i = 0; i < 105; i++) {
+        heavyZip.file(`item_${i}.txt`, `val_${i}`);
+      }
+      const heavyBytes = await heavyZip.generateAsync({ type: 'uint8array' });
+      await expect(extractCsvTextFromZipBuffer(heavyBytes)).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'invalid_zip'
+      });
+    });
+
+    it('detects and rejects Zip Slip directory traversal paths and absolute paths', async () => {
+      expect(isSuspiciousZipPath('../evil.csv')).toBe(true);
+      expect(isSuspiciousZipPath('../../etc/passwd')).toBe(true);
+      expect(isSuspiciousZipPath('sub/../../evil.csv')).toBe(true);
+      expect(isSuspiciousZipPath('/etc/passwd')).toBe(true);
+      expect(isSuspiciousZipPath('C:\\evil.csv')).toBe(true);
+      expect(isSuspiciousZipPath('evil\0.csv')).toBe(true);
+      expect(isSuspiciousZipPath('MyEBirdData.csv')).toBe(false);
+      expect(isSuspiciousZipPath('__MACOSX/._MyEBirdData.csv')).toBe(false);
+      expect(isSuspiciousZipPath('subfolder/MyEBirdData.csv')).toBe(false);
+
+      const slipZip = new JSZip();
+      slipZip.file('MyEBirdData.csv', syntheticEnCsvText);
+      slipZip.file('../evil.csv', 'malicious content');
+      const slipBytes = await slipZip.generateAsync({ type: 'uint8array' });
+
+      await expect(extractCsvTextFromZipBuffer(slipBytes)).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'invalid_zip'
+      });
+    });
+
+    it('rejects archives where declared uncompressed entry size or total size exceeds limits with file_too_large', async () => {
+      const largeZip = new JSZip();
+      largeZip.file('MyEBirdData.csv', syntheticEnCsvText);
+      const largeBytes = await largeZip.generateAsync({ type: 'uint8array' });
+
+      // Enforce small custom limit (e.g., 50 bytes) where syntheticEnCsvText (~1.5KB) exceeds it
+      await expect(
+        extractCsvTextFromZipBuffer(largeBytes, () => {}, {
+          maxUncompressedCsvSizeBytes: 50
+        })
+      ).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'file_too_large'
+      });
+
+      // Total uncompressed archive limit
+      await expect(
+        extractCsvTextFromZipBuffer(largeBytes, () => {}, {
+          maxTotalUncompressedZipSizeBytes: 50
+        })
+      ).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'file_too_large'
+      });
+    });
+
+    it('aborts streaming decompression in-flight if stream emits more bytes than allowed', async () => {
+      const zip = new JSZip();
+      zip.file('MyEBirdData.csv', 'A'.repeat(5000));
+      const zipBytes = await zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
+      const loaded = await JSZip.loadAsync(zipBytes);
+      const entry = loaded.file('MyEBirdData.csv')!;
+
+      await expect(streamZipEntryToCsvString(entry, 1000)).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'file_too_large'
+      });
+
+      // Within limit succeeds
+      const result = await streamZipEntryToCsvString(entry, 10000);
+      expect(result.length).toBe(5000);
+    });
+
+    it('detects and rejects zip bombs with suspicious compression ratio exceeding threshold', async () => {
+      const bombZip = new JSZip();
+      // Repetitive text that compresses at high ratio (>100:1)
+      const repetitiveText = '0'.repeat(100000);
+      bombZip.file('MyEBirdData.csv', repetitiveText);
+      const bombBytes = await bombZip.generateAsync({
+        type: 'uint8array',
+        compression: 'DEFLATE'
+      });
+
+      // Custom ratio threshold of 1000 bytes and max ratio 20:1
+      await expect(
+        extractCsvTextFromZipBuffer(bombBytes, () => {}, {
+          compressionRatioThresholdBytes: 1000,
+          maxCompressionRatio: 20
+        })
+      ).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'invalid_zip'
+      });
+    });
+
+    it('rejects a ZIP with a spoofed header declaring a small uncompressed size when real emitted bytes exceed the limit', async () => {
+      const content = 'Row,Species,Count\n' + '1,Furnarius rufus,2\n'.repeat(2500);
+      const zip = new JSZip();
+      zip.file('MyEBirdData.csv', content, { compression: 'DEFLATE' });
+      const originalBytes = await zip.generateAsync({ type: 'uint8array' });
+
+      // Patch the declared uncompressed size in zip binary from ~50KB to 100 bytes
+      const targetSize = new TextEncoder().encode(content).length;
+      const targetBytes = new Uint8Array(4);
+      new DataView(targetBytes.buffer).setUint32(0, targetSize, true);
+
+      const patchedBytes = new Uint8Array(originalBytes);
+      const buf = Buffer.from(patchedBytes.buffer);
+      const targetBuf = Buffer.from(targetBytes);
+      let idx = -1;
+      while ((idx = buf.indexOf(targetBuf, idx + 1)) !== -1) {
+        buf[idx] = 0x64; // 100 bytes
+        buf[idx + 1] = 0x00;
+        buf[idx + 2] = 0x00;
+        buf[idx + 3] = 0x00;
+      }
+
+      // Verify loaded entry reports forged 100 bytes
+      const loaded = await JSZip.loadAsync(patchedBytes);
+      const entry = loaded.file('MyEBirdData.csv') as any;
+      expect(entry._data.uncompressedSize).toBe(100);
+
+      // Pre-decompression check passes (100 <= 1000), but streaming guard rejects with file_too_large
+      await expect(
+        extractCsvTextFromZipBuffer(patchedBytes, () => {}, {
+          maxUncompressedCsvSizeBytes: 1000
+        })
+      ).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'file_too_large'
+      });
+    });
+
+    it('correctly reconstructs multibyte UTF-8 characters split across streaming chunk boundaries', async () => {
+      const sampleText = 'ID,Nombre,Notas\n1,Hornero 🐦,Observación en España ñandú\n';
+      const encoded = new TextEncoder().encode(sampleText);
+
+      // Locate the 4-byte emoji 🐦
+      const emojiIndex = sampleText.indexOf('🐦');
+      const emojiByteStart = new TextEncoder().encode(sampleText.slice(0, emojiIndex)).length;
+
+      // Split chunk 1 right in the middle of the 4-byte emoji (2 bytes in chunk 1, 2 in chunk 2)
+      const chunk1 = encoded.subarray(0, emojiByteStart + 2);
+      const chunk2 = encoded.subarray(emojiByteStart + 2);
+
+      const mockWorker = {
+        listeners: {} as Record<string, ((arg?: any) => void)[]>,
+        on(event: string, cb: (arg?: any) => void) {
+          this.listeners[event] = this.listeners[event] || [];
+          this.listeners[event].push(cb);
+          return this;
+        },
+        pause() {},
+        resume() {
+          process.nextTick(() => {
+            for (const fn of this.listeners['data'] || []) fn(chunk1);
+            for (const fn of this.listeners['data'] || []) fn(chunk2);
+            for (const fn of this.listeners['end'] || []) fn();
+          });
+        }
+      };
+
+      const mockZipEntry = {
+        name: 'multibyte.csv',
+        internalStream: () => mockWorker
+      } as unknown as JSZip.JSZipObject;
+
+      const result = await streamZipEntryToCsvString(mockZipEntry, 10000);
+      expect(result).toBe(sampleText);
+      expect(result).toContain('🐦');
+      expect(result).toContain('Observación');
+      expect(result).toContain('ñandú');
+    });
+
+    it('detects and rejects data corruption occurring during DEFLATE streaming decompression', async () => {
+      const zip = new JSZip();
+      const content = 'Row,Species,Count\n' + '1,Furnarius rufus,2\n'.repeat(200);
+      zip.file('MyEBirdData.csv', content, { compression: 'DEFLATE' });
+      const originalBytes = await zip.generateAsync({ type: 'uint8array' });
+
+      // Corrupt deflate payload bytes while leaving central directory intact
+      const corruptedBytes = new Uint8Array(originalBytes);
+      corruptedBytes[45] = 0xAA;
+      corruptedBytes[46] = 0x55;
+
+      await expect(extractCsvTextFromZipBuffer(corruptedBytes)).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'invalid_zip'
+      });
+    });
+
+    it('rejects decompression when internalStream interface is unavailable without falling back to unbounded extraction', async () => {
+      const mockZipEntry = {
+        name: 'MyEBirdData.csv',
+        internalStream: undefined
+      } as unknown as JSZip.JSZipObject;
+
+      await expect(streamZipEntryToCsvString(mockZipEntry, 1000)).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'invalid_zip'
+      });
+    });
+
+    it('rejects input buffer exceeding 150 MB guardrail with file_too_large', async () => {
+      const fakeHugeBuffer = new Uint8Array(APP_CONFIG.maxRecommendedFileSizeBytes + 10);
+      await expect(extractCsvTextFromZipBuffer(fakeHugeBuffer)).rejects.toMatchObject({
+        name: 'ZipCsvParseError',
+        errorCategory: 'file_too_large'
+      });
     });
   });
 

@@ -3,13 +3,21 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ALLOWED_CARD_FORMATS,
+  ALLOWED_DESTINATIONS,
+  ALLOWED_ERROR_CATEGORIES,
+  ALLOWED_FILE_FORMATS,
+  ALLOWED_SHARE_METHODS,
+  ALLOWED_STORY_TYPES,
   ANALYTICS_CONSENT_STORAGE_KEY,
+  CANONICAL_PAGE_TITLE,
   containsSensitivePattern,
   GA4AnalyticsAdapter,
   NoOpAnalyticsAdapter,
   PrivacyAnalyticsManager,
   sanitizeAnalyticsPayload,
   sanitizePagePath,
+  validateParameterValue,
   type GA4WindowLike
 } from '../../src/modules/13-privacy-analytics/privacyAnalytics';
 import {
@@ -217,6 +225,228 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
       expect(cleaned).not.toHaveProperty('date');
       expect(cleaned).not.toHaveProperty('count');
       expect(cleaned).not.toHaveProperty('user_id');
+    });
+
+    it('validates categorical parameters via explicit allowlists and rejects arbitrary text, species, locations, dates, and coords', () => {
+      // Validate the closed allowlists structure
+      expect(ALLOWED_STORY_TYPES).toEqual(
+        new Set(['cover', 'numbers', 'top_bird', 'world', 'rhythm', 'discoveries'])
+      );
+      expect(ALLOWED_ERROR_CATEGORIES).toEqual(
+        new Set([
+          'empty_file',
+          'file_too_large',
+          'unsupported_format',
+          'invalid_zip',
+          'missing_columns',
+          'parse_error'
+        ])
+      );
+      expect(ALLOWED_DESTINATIONS).toEqual(new Set(['author_site', 'credits']));
+      expect(ALLOWED_SHARE_METHODS).toEqual(
+        new Set(['web_share', 'download_fallback'])
+      );
+      expect(ALLOWED_FILE_FORMATS).toEqual(new Set(['zip', 'csv', 'demo']));
+      expect(ALLOWED_CARD_FORMATS).toEqual(new Set(['9:16', '4:5']));
+      expect(CANONICAL_PAGE_TITLE).toBe('eBird Wrapped');
+      expect(validateParameterValue('unknown_key', 'test')).toBeNull();
+
+      const injectionPayloads = [
+        // Species names (common and scientific)
+        'Rufous Hornero',
+        'Furnarius rufus',
+        'Chingolo',
+        'Zonotrichia capensis',
+        'Great Dusky Swift',
+        'Cypseloides senex',
+        // Locations and hotspots
+        'Costanera Sur',
+        'Reserva Ecológica Costanera Sur',
+        'Central Park',
+        'L123456',
+        'Iguazú National Park',
+        // Dates (various formats)
+        '2025-04-20',
+        '2024-12-31',
+        '20/04/2025',
+        '04/20/2025',
+        // Coordinates
+        '-34.6083',
+        '-58.3516',
+        '40.785091',
+        '-73.968285',
+        // Checklist IDs
+        'S12345678',
+        'S987654321',
+        's9999999',
+        // Arbitrary unexpected strings, scripts, HTML
+        'arbitrary_user_input',
+        '<script>alert(1)</script>',
+        'DROP TABLE observations;',
+        '16:9',
+        '1:1',
+        'whatsapp',
+        'instagram',
+        'facebook',
+        'twitter',
+        'https://external.com'
+      ];
+
+      for (const injection of injectionPayloads) {
+        // 1. story_type injection
+        const storyPayload = sanitizeAnalyticsPayload('story_viewed', {
+          story_type: injection,
+          story_index: 2
+        });
+        expect(storyPayload).not.toHaveProperty('story_type');
+        expect(storyPayload).toEqual({ story_index: 2 });
+
+        // 2. error_category injection
+        const errorPayload = sanitizeAnalyticsPayload('upload_failed', {
+          error_category: injection
+        });
+        expect(errorPayload).not.toHaveProperty('error_category');
+        expect(errorPayload).toEqual({});
+
+        // 3. destination injection
+        const destinationPayload = sanitizeAnalyticsPayload('portfolio_clicked', {
+          destination: injection
+        });
+        expect(destinationPayload).not.toHaveProperty('destination');
+        expect(destinationPayload).toEqual({});
+
+        // 4. share_method injection
+        const sharePayload = sanitizeAnalyticsPayload('share_clicked', {
+          story_type: 'cover',
+          card_format: '9:16',
+          share_method: injection
+        });
+        expect(sharePayload).not.toHaveProperty('share_method');
+        expect(sharePayload).toEqual({
+          story_type: 'cover',
+          card_format: '9:16'
+        });
+
+        // 5. file_format injection
+        const uploadStartedPayload = sanitizeAnalyticsPayload('upload_started', {
+          file_format: injection
+        });
+        expect(uploadStartedPayload).not.toHaveProperty('file_format');
+        expect(uploadStartedPayload).toEqual({});
+
+        const uploadCompletedPayload = sanitizeAnalyticsPayload('upload_completed', {
+          file_format: injection
+        });
+        expect(uploadCompletedPayload).not.toHaveProperty('file_format');
+        expect(uploadCompletedPayload).toEqual({});
+
+        // 6. card_format injection
+        const cardDownloadedPayload = sanitizeAnalyticsPayload('card_downloaded', {
+          story_type: 'numbers',
+          card_format: injection
+        });
+        expect(cardDownloadedPayload).not.toHaveProperty('card_format');
+        expect(cardDownloadedPayload).toEqual({ story_type: 'numbers' });
+
+        // 7. page_title injection: must ALWAYS be restricted to static 'eBird Wrapped'
+        const pageViewPayload = sanitizeAnalyticsPayload('page_view', {
+          page_path: '/ebirdwrapped',
+          page_title: injection
+        });
+        expect(pageViewPayload?.page_title).toBe('eBird Wrapped');
+        expect(pageViewPayload?.page_path).toBe('/ebirdwrapped');
+        expect(pageViewPayload?.page_location).toBe('https://noeliachalfoun.com/ebirdwrapped');
+
+        // 8. Numeric parameter injection with string
+        const storyIndexPayload = sanitizeAnalyticsPayload('story_viewed', {
+          story_type: 'cover',
+          story_index: injection
+        });
+        expect(storyIndexPayload).not.toHaveProperty('story_index');
+        expect(storyIndexPayload).toEqual({ story_type: 'cover' });
+
+        const totalStoriesPayload = sanitizeAnalyticsPayload('story_completed', {
+          total_stories: injection
+        });
+        expect(totalStoriesPayload).not.toHaveProperty('total_stories');
+        expect(totalStoriesPayload).toEqual({});
+
+        // 9. Boolean parameter injection with string
+        const booleanPayload = sanitizeAnalyticsPayload('wrapped_generated', {
+          is_partial_year: injection,
+          is_demo: injection
+        });
+        expect(booleanPayload).toEqual({});
+      }
+    });
+
+    it('accepts and preserves all legitimate categorical values', () => {
+      // Valid story types
+      for (const st of ['cover', 'numbers', 'top_bird', 'world', 'rhythm', 'discoveries'] as const) {
+        const payload = sanitizeAnalyticsPayload('story_viewed', {
+          story_type: st,
+          story_index: 0
+        });
+        expect(payload).toEqual({ story_type: st, story_index: 0 });
+      }
+
+      // Valid error categories
+      for (const ec of [
+        'empty_file',
+        'file_too_large',
+        'unsupported_format',
+        'invalid_zip',
+        'missing_columns',
+        'parse_error'
+      ] as const) {
+        const payload = sanitizeAnalyticsPayload('upload_failed', {
+          error_category: ec
+        });
+        expect(payload).toEqual({ error_category: ec });
+      }
+
+      // Valid destinations
+      for (const dest of ['author_site', 'credits'] as const) {
+        const payload = sanitizeAnalyticsPayload('portfolio_clicked', {
+          destination: dest
+        });
+        expect(payload).toEqual({ destination: dest });
+      }
+
+      // Valid share methods and card formats
+      for (const sm of ['web_share', 'download_fallback'] as const) {
+        for (const cf of ['9:16', '4:5'] as const) {
+          const payload = sanitizeAnalyticsPayload('share_clicked', {
+            story_type: 'world',
+            card_format: cf,
+            share_method: sm
+          });
+          expect(payload).toEqual({
+            story_type: 'world',
+            card_format: cf,
+            share_method: sm
+          });
+        }
+      }
+
+      // Valid file formats
+      for (const ff of ['zip', 'csv', 'demo'] as const) {
+        const payload = sanitizeAnalyticsPayload('upload_completed', {
+          file_format: ff
+        });
+        expect(payload).toEqual({ file_format: ff });
+      }
+
+      // Valid booleans
+      expect(
+        sanitizeAnalyticsPayload('wrapped_generated', {
+          is_partial_year: true,
+          is_demo: false
+        })
+      ).toEqual({
+        is_partial_year: true,
+        is_demo: false
+      });
     });
   });
 

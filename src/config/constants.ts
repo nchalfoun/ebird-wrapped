@@ -8,6 +8,13 @@ export const APP_CONFIG = {
   privacyGuarantee:
     '100% client-side processing. Your eBird observation export never leaves your browser.',
   maxRecommendedFileSizeBytes: 150 * 1024 * 1024, // 150 MB guardrail
+  zipSecurity: {
+    maxZipEntries: 100,
+    maxUncompressedCsvSizeBytes: 250 * 1024 * 1024, // 250 MB max uncompressed CSV
+    maxTotalUncompressedZipSizeBytes: 300 * 1024 * 1024, // 300 MB max total archive content
+    maxCompressionRatio: 100,
+    compressionRatioThresholdBytes: 5 * 1024 * 1024 // 5 MB threshold before ratio check
+  },
   shareCardDimensions: {
     '9:16': { width: 1080, height: 1920 },
     '4:5': { width: 1080, height: 1350 }

@@ -4,12 +4,58 @@ import type {
   AnalyticsEventName,
   IAnalyticsAdapter,
   IAnalyticsService,
-  SafeEventParams
+  SafeEventParams,
+  ShareCardAspectRatio,
+  StoryCardType,
+  UploadErrorCategory,
+  UploadFileFormatCategory
 } from '../../types/analytics';
 
 export const ANALYTICS_CONSENT_STORAGE_KEY = 'ebird_wrapped_analytics_consent';
 export const CANONICAL_PUBLIC_ORIGIN = 'https://noeliachalfoun.com';
 export const CANONICAL_BASE_PATH = '/ebirdwrapped';
+export const CANONICAL_PAGE_TITLE = 'eBird Wrapped';
+
+export const ALLOWED_STORY_TYPES = new Set<StoryCardType>([
+  'cover',
+  'numbers',
+  'top_bird',
+  'world',
+  'rhythm',
+  'discoveries'
+]);
+
+export const ALLOWED_ERROR_CATEGORIES = new Set<UploadErrorCategory>([
+  'empty_file',
+  'file_too_large',
+  'unsupported_format',
+  'invalid_zip',
+  'missing_columns',
+  'parse_error'
+]);
+
+export const ALLOWED_DESTINATIONS = new Set<'author_site' | 'credits'>([
+  'author_site',
+  'credits'
+]);
+
+export const ALLOWED_SHARE_METHODS = new Set<
+  'web_share' | 'download_fallback'
+>([
+  'web_share',
+  'download_fallback'
+]);
+
+export const ALLOWED_FILE_FORMATS = new Set<UploadFileFormatCategory>([
+  'zip',
+  'csv',
+  'demo'
+]);
+
+export const ALLOWED_CARD_FORMATS = new Set<ShareCardAspectRatio>([
+  '9:16',
+  '4:5'
+]);
 
 /**
  * Strict allowlist of permitted parameter keys per event.
@@ -129,8 +175,92 @@ export function containsSensitivePattern(value: string): boolean {
 }
 
 /**
+ * Strictly validates a single event parameter against closed allowlists or static types.
+ * Any unallowlisted, unexpected, or un-coercible value returns null and is eliminated.
+ */
+export function validateParameterValue(
+  key: string,
+  val: unknown
+): string | number | boolean | null {
+  if (val === null || val === undefined) {
+    return null;
+  }
+
+  switch (key) {
+    case 'file_format':
+      return typeof val === 'string' &&
+        ALLOWED_FILE_FORMATS.has(val as UploadFileFormatCategory)
+        ? val
+        : null;
+
+    case 'error_category':
+      return typeof val === 'string' &&
+        ALLOWED_ERROR_CATEGORIES.has(val as UploadErrorCategory)
+        ? val
+        : null;
+
+    case 'story_type':
+      return typeof val === 'string' &&
+        ALLOWED_STORY_TYPES.has(val as StoryCardType)
+        ? val
+        : null;
+
+    case 'card_format':
+      return typeof val === 'string' &&
+        ALLOWED_CARD_FORMATS.has(val as ShareCardAspectRatio)
+        ? val
+        : null;
+
+    case 'share_method':
+      return typeof val === 'string' &&
+        ALLOWED_SHARE_METHODS.has(val as 'web_share' | 'download_fallback')
+        ? val
+        : null;
+
+    case 'destination':
+      return typeof val === 'string' &&
+        ALLOWED_DESTINATIONS.has(val as 'author_site' | 'credits')
+        ? val
+        : null;
+
+    case 'is_partial_year':
+    case 'is_demo':
+      return typeof val === 'boolean' ? val : null;
+
+    case 'story_index':
+      return typeof val === 'number' &&
+        Number.isInteger(val) &&
+        val >= 0 &&
+        val <= 100
+        ? val
+        : null;
+
+    case 'total_stories':
+      return typeof val === 'number' &&
+        Number.isInteger(val) &&
+        val >= 1 &&
+        val <= 100
+        ? val
+        : null;
+
+    case 'page_path':
+      return typeof val === 'string' ? sanitizePagePath(val) : null;
+
+    case 'page_title':
+      return CANONICAL_PAGE_TITLE;
+
+    case 'page_location':
+      return null;
+
+    default:
+      return null;
+  }
+}
+
+/**
  * Runtime sanitizer that filters an event's parameters through the strict
- * per-event allowlist and scrubs any value matching a sensitive pattern.
+ * per-event allowlist and closed categorical allowlists, strictly rejecting
+ * unexpected values without relying solely on regex patterns.
  */
 export function sanitizeAnalyticsPayload<K extends AnalyticsEventName>(
   eventName: K,
@@ -146,6 +276,7 @@ export function sanitizeAnalyticsPayload<K extends AnalyticsEventName>(
     if (eventName === 'page_view') {
       sanitized.page_path = CANONICAL_BASE_PATH;
       sanitized.page_location = `${CANONICAL_PUBLIC_ORIGIN}${CANONICAL_BASE_PATH}`;
+      sanitized.page_title = CANONICAL_PAGE_TITLE;
     }
     return sanitized;
   }
@@ -159,16 +290,12 @@ export function sanitizeAnalyticsPayload<K extends AnalyticsEventName>(
       continue;
     }
 
-    if (typeof val === 'boolean' || typeof val === 'number') {
-      if (Number.isFinite(val) || typeof val === 'boolean') {
-        sanitized[key] = val;
+    const validVal = validateParameterValue(key, val);
+    if (validVal !== null && validVal !== undefined) {
+      if (typeof validVal === 'string' && containsSensitivePattern(validVal)) {
+        continue;
       }
-    } else if (typeof val === 'string') {
-      if (key === 'page_path') {
-        sanitized.page_path = sanitizePagePath(val);
-      } else if (!containsSensitivePattern(val)) {
-        sanitized[key] = val.slice(0, 64);
-      }
+      sanitized[key] = validVal;
     }
   }
 
@@ -178,6 +305,7 @@ export function sanitizeAnalyticsPayload<K extends AnalyticsEventName>(
     );
     sanitized.page_path = cleanPath;
     sanitized.page_location = `${CANONICAL_PUBLIC_ORIGIN}${cleanPath}`;
+    sanitized.page_title = CANONICAL_PAGE_TITLE;
   }
 
   return sanitized;
@@ -341,7 +469,7 @@ export class GA4AnalyticsAdapter implements IAnalyticsAdapter {
       anonymize_ip: true,
       page_location: `${CANONICAL_PUBLIC_ORIGIN}${CANONICAL_BASE_PATH}`,
       page_path: CANONICAL_BASE_PATH,
-      page_title: 'eBird Wrapped'
+      page_title: CANONICAL_PAGE_TITLE
     });
 
     this.initialized = true;
