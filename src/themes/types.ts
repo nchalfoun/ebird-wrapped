@@ -8,6 +8,7 @@ export interface StripSceneConfig {
   aspectRatioMobile?: string;
   aspectRatioDesktop?: string;
   containerClassName?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export interface SceneElementConfig {
@@ -17,6 +18,12 @@ export interface SceneElementConfig {
   className?: string;
   width?: number;
   height?: number;
+  mobileSrc?: string;
+  desktopSrc?: string;
+  mobileWidth?: number;
+  desktopWidth?: number;
+  sizes?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export interface ElementsSceneConfig {
@@ -25,6 +32,7 @@ export interface ElementsSceneConfig {
     mobileSrc: string;
     desktopWideSrc: string;
     alt?: string;
+    fetchPriority?: 'high' | 'low' | 'auto';
   };
   elements: readonly SceneElementConfig[];
   containerClassName?: string;

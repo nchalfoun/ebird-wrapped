@@ -184,4 +184,40 @@ describe('Theme Architecture & Registry', () => {
     expect(html).toContain('id="ebird-file-input"');
     expect(html).toContain('id="landing-supporting-block"');
   });
+
+  it('renders responsive srcset, sizes, and optimized loading priority for personal-collection assets', () => {
+    const container = createStubContainer();
+    renderLandingPage(container, {
+      isLoading: false,
+      errorMessage: null,
+      themeId: 'personal-collection',
+      onFileSelected: () => {}
+    });
+
+    const html = container.innerHTML;
+
+    // LCP Critical Sky Backdrop: High fetch priority
+    expect(html).toMatch(/<img[^>]+landing-sky-mobile\.webp[^>]+fetchpriority="high"/);
+
+    // Ground Backdrop: Eager with auto fetch priority
+    expect(html).toMatch(/<img[^>]+landing-ground-mobile\.webp[^>]+fetchpriority="auto"/);
+
+    // All 5 bird illustrations: responsive srcset with 3x mobile and 2x desktop descriptors + sizes + fetchpriority="low"
+    const birds = [
+      { id: 's1-andean-motmot', mobW: '330w', dskW: '396w', sizes: '110px' },
+      { id: 's2-pink-headed-warbler', mobW: '186w', dskW: '246w', sizes: '62px' },
+      { id: 's3-collared-aracari', mobW: '390w', dskW: '492w', sizes: '130px' },
+      { id: 'g1-roseate-spoonbill', mobW: '474w', dskW: '564w', sizes: '158px' },
+      { id: 'g2-marvelous-spatuletail', mobW: '270w', dskW: '370w', sizes: '90px' },
+    ];
+
+    for (const b of birds) {
+      expect(html).toContain(`id="${b.id}"`);
+      expect(html).toContain(`${b.id}-mobile.webp ${b.mobW}`);
+      expect(html).toContain(`${b.id}-desktop.webp ${b.dskW}`);
+      expect(html).toContain(`sizes="(min-width: 1024px)`);
+      expect(html).toContain(b.sizes);
+      expect(html).toMatch(new RegExp(`<img[^>]+id="${b.id}"[^>]+fetchpriority="low"`));
+    }
+  });
 });

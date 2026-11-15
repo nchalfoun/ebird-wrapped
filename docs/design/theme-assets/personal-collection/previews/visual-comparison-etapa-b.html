@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>eBird Wrapped — Revisión Visual Etapa B: Variantes Responsive</title>
+  <style>
+    :root {
+      --bg-body: #F4EFE6;
+      --bg-cream: #FDF5E8;
+      --text-dark: #202B27;
+      --accent-green: #174B3A;
+      --brand-green: #397B58;
+      --card-bg: #FFFFFF;
+      --border-color: #E2DDD5;
+      --btn-active-bg: #174B3A;
+      --btn-active-text: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-body);
+      color: var(--text-dark);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    header {
+      max-width: 1500px;
+      margin: 0 auto 24px;
+      padding: 20px 24px;
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      position: sticky;
+      top: 12px;
+      z-index: 100;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 22px; color: var(--accent-green); font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13px; color: #556B63; }
+    
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+    }
+    .tool-section {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tool-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #72827A;
+      margin-right: 4px;
+    }
+    .btn-group {
+      display: inline-flex;
+      background: #EDE8DE;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: #395246;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(255,255,255,0.6); }
+    .btn.active {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+
+    .main-container {
+      max-width: 1500px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .bird-section {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .bird-header {
+      padding: 16px 20px;
+      background: #FAF7F0;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .bird-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent-green);
+    }
+    .badges {
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #E8F3ED;
+      color: var(--accent-green);
+    }
+    .badge-info {
+      background: #EAF0F6;
+      color: #1F4B6E;
+    }
+    .metrics-summary {
+      font-size: 13px;
+      color: #395246;
+    }
+    .metrics-summary strong {
+      color: var(--accent-green);
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border-color);
+    }
+    @media (max-width: 1100px) {
+      .comparison-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (max-width: 650px) {
+      .comparison-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .image-card {
+      background: var(--card-bg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .card-header-bar {
+      width: 100%;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #174B3A;
+      margin-bottom: 2px;
+    }
+    .card-meta {
+      font-size: 11px;
+      color: #72827A;
+      font-weight: 500;
+    }
+    .tag-saving {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #D7F2E3;
+      color: #0E623B;
+    }
+
+    .preview-box {
+      width: 100%;
+      height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      overflow: auto;
+      border: 1px solid #EBE7DF;
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+    
+    /* Background styles */
+    .bg-cream { background-color: #FDF5E8 !important; }
+    .bg-checker {
+      background-color: #FFFFFF !important;
+      background-image: linear-gradient(45deg, #EBE6DC 25%, transparent 25%),
+                        linear-gradient(-45deg, #EBE6DC 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #EBE6DC 75%),
+                        linear-gradient(-45deg, transparent 75%, #EBE6DC 75%) !important;
+      background-size: 16px 16px !important;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px !important;
+    }
+    .bg-dark { background-color: #141A17 !important; }
+    .bg-white { background-color: #FFFFFF !important; }
+
+    /* Dual background view */
+    .preview-box.bg-dual {
+      background: none !important;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      padding: 0;
+    }
+    .dual-pane {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 8px;
+    }
+    .dual-pane.pane-cream { background-color: #FDF5E8; border-right: 1px solid #DDD7CB; }
+    .dual-pane.pane-checker {
+      background-color: #FFFFFF;
+      background-image: linear-gradient(45deg, #EBE6DC 25%, transparent 25%),
+                        linear-gradient(-45deg, #EBE6DC 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #EBE6DC 75%),
+                        linear-gradient(-45deg, transparent 75%, #EBE6DC 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0px;
+    }
+
+    .preview-box img {
+      display: block;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      image-rendering: auto;
+    }
+
+    /* Scaling modes */
+    .mode-fit .preview-box img {
+      max-width: 90%;
+      max-height: 90%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .mode-css-mobile .preview-box img {
+      width: var(--css-mobile-w) !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+    .mode-css-desktop .preview-box img {
+      width: var(--css-desktop-w) !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+    .mode-zoom-200 .preview-box img {
+      width: calc(var(--css-desktop-w) * 2) !important;
+      max-width: none !important;
+      height: auto !important;
+    }
+    .mode-native .preview-box img {
+      max-width: none !important;
+      max-height: none !important;
+      width: auto !important;
+      height: auto !important;
+    }
+
+    .notice-bar {
+      padding: 10px 16px;
+      background: #FFFDF8;
+      border-top: 1px solid #EBE7DF;
+      font-size: 12px;
+      color: #63522C;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .notice-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #D99B26;
+      flex-shrink: 0;
+    }
+    .zoom-hint {
+      font-size: 11px;
+      color: #8C9993;
+      margin-top: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>eBird Wrapped — Revisión Visual Etapa B</h1>
+        <p class="subtitle">Inspección de las 5 ilustraciones: PNG original, WebP Etapa A, Variante Desktop 2× y Variante Mobile 3×.</p>
+      </div>
+      <div style="font-size: 12px; color: #556B63; text-align: right;">
+        <strong>Preservación Alpha:</strong> 100% Lossless (Diferencia = 0 px)<br>
+        <strong>Directorio:</strong> <code>public/assets/themes/personal-collection/responsive/</code>
+      </div>
+    </div>
+    
+    <div class="toolbar">
+      <div class="tool-section">
+        <span class="tool-label">Fondo:</span>
+        <div class="btn-group" id="bgGroup">
+          <button class="btn active" onclick="setBg('bg-cream', this)">Crema (#FDF5E8)</button>
+          <button class="btn" onclick="setBg('bg-checker', this)">Tablero Transparencia</button>
+          <button class="btn" onclick="setBg('bg-dual', this)">Ambos (Dúo)</button>
+          <button class="btn" onclick="setBg('bg-dark', this)">Oscuro (#141A17)</button>
+        </div>
+      </div>
+
+      <div class="tool-section">
+        <span class="tool-label">Modo de Vista:</span>
+        <div class="btn-group" id="modeGroup">
+          <button class="btn active" onclick="setMode('mode-fit', this)">Ajustar (Fit)</button>
+          <button class="btn" onclick="setMode('mode-css-mobile', this)">Tamaño CSS Mobile</button>
+          <button class="btn" onclick="setMode('mode-css-desktop', this)">Tamaño CSS Desktop</button>
+          <button class="btn" onclick="setMode('mode-zoom-200', this)">Zoom 200% (2× CSS)</button>
+          <button class="btn" onclick="setMode('mode-native', this)">100% Píxeles Nativos</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-container mode-fit" id="mainContainer">
+
+    <!-- 1. S1: Andean Motmot -->
+    <section class="bird-section" style="--css-mobile-w: 110px; --css-desktop-w: 198px;">
+      <div class="bird-header">
+        <div>
+          <span class="bird-title">1. Andean Motmot (S1)</span>
+          <div class="badges">
+            <span class="badge">Mobile Max: 110px (3× = 330×280)</span>
+            <span class="badge">Desktop Max: 198px (2× = 396×336)</span>
+            <span class="badge badge-info">aspect-ratio: 1338/1175 | contain</span>
+          </div>
+        </div>
+        <div class="metrics-summary">
+          Mobile: <strong>20,5 KB (-80,3%)</strong> • Desktop: <strong>25,9 KB (-75,1%)</strong> vs Etapa A (104,1 KB)
+        </div>
+      </div>
+      <div class="comparison-grid">
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">1. PNG Original</div>
+            <div class="card-meta">1347 × 1142 px • 813,4 KB (832.910 B)</div>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../source/s1-andean-motmot.png" alt="S1 PNG Original">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">2. WebP Etapa A (Q85)</div>
+            <div class="card-meta">1347 × 1142 px • 104,1 KB (106.606 B)</div>
+            <span class="tag-saving">-87,2% vs PNG</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/s1-andean-motmot.webp" alt="S1 WebP Etapa A">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">3. Variante Desktop (2×)</div>
+            <div class="card-meta">396 × 336 px • 25,9 KB (26.526 B)</div>
+            <span class="tag-saving">-75,1% vs Etapa A (-96,8% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/s1-andean-motmot-desktop.webp" alt="S1 Desktop 2x">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">4. Variante Mobile (3×)</div>
+            <div class="card-meta">330 × 280 px • 20,5 KB (20.982 B)</div>
+            <span class="tag-saving">-80,3% vs Etapa A (-97,5% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/s1-andean-motmot-mobile.webp" alt="S1 Mobile 3x">
+          </div>
+        </div>
+      </div>
+      <div class="notice-bar">
+        <div class="notice-dot"></div>
+        <span><strong>Nota técnica S1:</strong> El archivo fuente mantiene proporción anatómica 1347:1142. En el browser, <code>object-fit: contain</code> llena el 100% del ancho CSS (110px mobile / 198px desktop) con holgura vertical de 1,6px sin distorsión ni recorte.</span>
+      </div>
+    </section>
+
+    <!-- 2. S2: Pink-headed Warbler -->
+    <section class="bird-section" style="--css-mobile-w: 62px; --css-desktop-w: 123px;">
+      <div class="bird-header">
+        <div>
+          <span class="bird-title">2. Pink-headed Warbler (S2)</span>
+          <div class="badges">
+            <span class="badge">Mobile Max: 62px (3× = 186×140)</span>
+            <span class="badge">Desktop Max: 123px (2× = 246×185)</span>
+            <span class="badge badge-info">aspect-ratio: 1443/1083 (4:3)</span>
+          </div>
+        </div>
+        <div class="metrics-summary">
+          Mobile: <strong>9,5 KB (-94,7%)</strong> • Desktop: <strong>14,9 KB (-91,6%)</strong> vs Etapa A (177,7 KB)
+        </div>
+      </div>
+      <div class="comparison-grid">
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">1. PNG Original</div>
+            <div class="card-meta">1443 × 1083 px • 1,43 MB (1.497.124 B)</div>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../source/s2-pink-headed-warbler.png" alt="S2 PNG Original">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">2. WebP Etapa A (Q85)</div>
+            <div class="card-meta">1443 × 1083 px • 177,7 KB (181.988 B)</div>
+            <span class="tag-saving">-87,8% vs PNG</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/s2-pink-headed-warbler.webp" alt="S2 WebP Etapa A">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">3. Variante Desktop (2×)</div>
+            <div class="card-meta">246 × 185 px • 14,9 KB (15.222 B)</div>
+            <span class="tag-saving">-91,6% vs Etapa A (-99,0% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/s2-pink-headed-warbler-desktop.webp" alt="S2 Desktop 2x">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">4. Variante Mobile (3×)</div>
+            <div class="card-meta">186 × 140 px • 9,5 KB (9.712 B)</div>
+            <span class="tag-saving">-94,7% vs Etapa A (-99,4% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/s2-pink-headed-warbler-mobile.webp" alt="S2 Mobile 3x">
+          </div>
+        </div>
+      </div>
+      <div class="notice-bar">
+        <div class="notice-dot"></div>
+        <span><strong>Fidelidad plumaje rojo:</strong> La saturación carmesí de la cabeza y los contornos finos del pico se preservan sin artefactos de compresión ni halos perimetrales.</span>
+      </div>
+    </section>
+
+    <!-- 3. S3: Collared Aracari -->
+    <section class="bird-section" style="--css-mobile-w: 130px; --css-desktop-w: 246px;">
+      <div class="bird-header">
+        <div>
+          <span class="bird-title">3. Collared Aracari (S3)</span>
+          <div class="badges">
+            <span class="badge">Mobile Max: 130px (3× = 390×291)</span>
+            <span class="badge">Desktop Max: 246px (2× = 492×367)</span>
+            <span class="badge badge-info">aspect-ratio: 1374/1024</span>
+          </div>
+        </div>
+        <div class="metrics-summary">
+          Mobile: <strong>31,5 KB (-82,3%)</strong> • Desktop: <strong>45,5 KB (-74,5%)</strong> vs Etapa A (178,4 KB)
+        </div>
+      </div>
+      <div class="comparison-grid">
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">1. PNG Original</div>
+            <div class="card-meta">1374 × 1024 px • 1,92 MB (2.012.126 B)</div>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../source/s3-collared-aracari.png" alt="S3 PNG Original">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">2. WebP Etapa A (Q85)</div>
+            <div class="card-meta">1374 × 1024 px • 178,4 KB (182.714 B)</div>
+            <span class="tag-saving">-90,9% vs PNG</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/s3-collared-aracari.webp" alt="S3 WebP Etapa A">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">3. Variante Desktop (2×)</div>
+            <div class="card-meta">492 × 367 px • 45,5 KB (46.614 B)</div>
+            <span class="tag-saving">-74,5% vs Etapa A (-97,7% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/s3-collared-aracari-desktop.webp" alt="S3 Desktop 2x">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">4. Variante Mobile (3×)</div>
+            <div class="card-meta">390 × 291 px • 31,5 KB (32.300 B)</div>
+            <span class="tag-saving">-82,3% vs Etapa A (-98,4% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/s3-collared-aracari-mobile.webp" alt="S3 Mobile 3x">
+          </div>
+        </div>
+      </div>
+      <div class="notice-bar">
+        <div class="notice-dot"></div>
+        <span><strong>Fidelidad pico aserrado y textura:</strong> El patrón de dientes del pico del tucancillo y las transiciones de sombra ventral conservan total nitidez a 200%.</span>
+      </div>
+    </section>
+
+    <!-- 4. G1: Roseate Spoonbill -->
+    <section class="bird-section" style="--css-mobile-w: 158px; --css-desktop-w: 282px;">
+      <div class="bird-header">
+        <div>
+          <span class="bird-title">4. Roseate Spoonbill (G1)</span>
+          <div class="badges">
+            <span class="badge">Mobile Max: 158px (3× = 474×398)</span>
+            <span class="badge">Desktop Max: 282px (2× = 564×474)</span>
+            <span class="badge badge-info">aspect-ratio: 1367/1148</span>
+          </div>
+        </div>
+        <div class="metrics-summary">
+          Mobile: <strong>42,4 KB (-74,3%)</strong> • Desktop: <strong>55,6 KB (-66,3%)</strong> vs Etapa A (164,9 KB)
+        </div>
+      </div>
+      <div class="comparison-grid">
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">1. PNG Original</div>
+            <div class="card-meta">1367 × 1148 px • 1,13 MB (1.181.211 B)</div>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../source/g1-roseate-spoonbill.png" alt="G1 PNG Original">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">2. WebP Etapa A (Q85)</div>
+            <div class="card-meta">1367 × 1148 px • 164,9 KB (168.874 B)</div>
+            <span class="tag-saving">-85,7% vs PNG</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/g1-roseate-spoonbill.webp" alt="G1 WebP Etapa A">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">3. Variante Desktop (2×)</div>
+            <div class="card-meta">564 × 474 px • 55,6 KB (56.904 B)</div>
+            <span class="tag-saving">-66,3% vs Etapa A (-95,2% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/g1-roseate-spoonbill-desktop.webp" alt="G1 Desktop 2x">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">4. Variante Mobile (3×)</div>
+            <div class="card-meta">474 × 398 px • 42,4 KB (43.452 B)</div>
+            <span class="tag-saving">-74,3% vs Etapa A (-96,3% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/g1-roseate-spoonbill-mobile.webp" alt="G1 Mobile 3x">
+          </div>
+        </div>
+      </div>
+      <div class="notice-bar">
+        <div class="notice-dot"></div>
+        <span><strong>Fidelidad espátula y plumaje rosa:</strong> La espátula gris y las patas delgadas mantienen contornos limpios sin desvanecimiento ni engrosamiento de bordes.</span>
+      </div>
+    </section>
+
+    <!-- 5. G2: Marvelous Spatuletail -->
+    <section class="bird-section" style="--css-mobile-w: 90px; --css-desktop-w: 185px;">
+      <div class="bird-header">
+        <div>
+          <span class="bird-title">5. Marvelous Spatuletail (G2)</span>
+          <div class="badges">
+            <span class="badge">Mobile Max: 90px (3× = 270×226)</span>
+            <span class="badge">Desktop Max: 185px (2× = 370×310)</span>
+            <span class="badge badge-info">aspect-ratio: 1322/1107</span>
+          </div>
+        </div>
+        <div class="metrics-summary">
+          Mobile: <strong>14,4 KB (-84,9%)</strong> • Desktop: <strong>22,1 KB (-76,9%)</strong> vs Etapa A (95,7 KB)
+        </div>
+      </div>
+      <div class="comparison-grid">
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">1. PNG Original</div>
+            <div class="card-meta">1322 × 1107 px • 761,5 KB (779.753 B)</div>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../source/g2-marvelous-spatuletail.png" alt="G2 PNG Original">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">2. WebP Etapa A (Q85)</div>
+            <div class="card-meta">1322 × 1107 px • 95,7 KB (98.042 B)</div>
+            <span class="tag-saving">-87,4% vs PNG</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/g2-marvelous-spatuletail.webp" alt="G2 WebP Etapa A">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">3. Variante Desktop (2×)</div>
+            <div class="card-meta">370 × 310 px • 22,1 KB (22.664 B)</div>
+            <span class="tag-saving">-76,9% vs Etapa A (-97,1% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/g2-marvelous-spatuletail-desktop.webp" alt="G2 Desktop 2x">
+          </div>
+        </div>
+        <div class="image-card">
+          <div class="card-header-bar">
+            <div class="card-title">4. Variante Mobile (3×)</div>
+            <div class="card-meta">270 × 226 px • 14,4 KB (14.772 B)</div>
+            <span class="tag-saving">-84,9% vs Etapa A (-98,1% vs PNG)</span>
+          </div>
+          <div class="preview-box bg-cream">
+            <img src="../../../../../public/assets/themes/personal-collection/responsive/g2-marvelous-spatuletail-mobile.webp" alt="G2 Mobile 3x">
+          </div>
+        </div>
+      </div>
+      <div class="notice-bar">
+        <div class="notice-dot"></div>
+        <span><strong>Fidelidad filamentos y raquetas de cola:</strong> Los hilos curvados de la cola (de apenas 1-2 píxeles de grosor en la fuente) permanecen continuos y nítidos gracias al alpha lossless.</span>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="zoom-hint">
+    Sugerencia de navegación: Usá los botones superiores para conmutar entre fondo crema (#FDF5E8), tablero de ajedrez o vista dúo, y para evaluar la escala en tamaño CSS real o zoom 200%.
+  </div>
+
+  <script>
+    let currentBg = 'bg-cream';
+
+    function setBg(bgClass, btn) {
+      currentBg = bgClass;
+      document.querySelectorAll('#bgGroup .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      document.querySelectorAll('.preview-box').forEach(box => {
+        // Remove existing bg classes
+        box.classList.remove('bg-cream', 'bg-checker', 'bg-dark', 'bg-white', 'bg-dual');
+        
+        // If dual view requested
+        if (bgClass === 'bg-dual') {
+          if (!box.dataset.originalHtml) {
+            box.dataset.originalHtml = box.innerHTML;
+          }
+          const imgHtml = box.dataset.originalHtml;
+          box.innerHTML = `
+            <div class="dual-pane pane-cream">${imgHtml}</div>
+            <div class="dual-pane pane-checker">${imgHtml}</div>
+          `;
+          box.classList.add('bg-dual');
+        } else {
+          if (box.dataset.originalHtml) {
+            box.innerHTML = box.dataset.originalHtml;
+            delete box.dataset.originalHtml;
+          }
+          box.classList.add(bgClass);
+        }
+      });
+    }
+
+    function setMode(modeClass, btn) {
+      document.querySelectorAll('#modeGroup .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const container = document.getElementById('mainContainer');
+      container.className = 'main-container ' + modeClass;
+    }
+  </script>
+</body>
+</html>

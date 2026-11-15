@@ -43,9 +43,13 @@ export interface LandingPageOptions {
 
 function renderSceneHtml(
   scene: SceneConfig,
-  defaultAlt: string
+  defaultAlt: string,
+  isLcp: boolean = false
 ): string {
+  const defaultFetchPriority = isLcp ? 'high' : 'auto';
+
   if (scene.mode === 'strip') {
+    const fetchPriority = scene.fetchPriority ?? defaultFetchPriority;
     return `
       <picture class="block w-full">
         <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.desktopWideSrc))}" />
@@ -54,6 +58,7 @@ function renderSceneHtml(
           alt="${escapeHtml(scene.alt ?? defaultAlt)}"
           class="block w-full h-auto"
           loading="eager"
+          fetchpriority="${escapeHtml(fetchPriority)}"
           decoding="async"
         />
       </picture>
@@ -69,6 +74,7 @@ function renderSceneHtml(
           alt="${escapeHtml(scene.backdrop.alt ?? defaultAlt)}"
           class="block w-full h-auto"
           loading="eager"
+          fetchpriority="${escapeHtml(scene.backdrop.fetchPriority ?? defaultFetchPriority)}"
           decoding="async"
         />
       </picture>
@@ -76,18 +82,33 @@ function renderSceneHtml(
     : '';
 
   const elementsHtml = scene.elements
-    .map(
-      (element) => `
+    .map((element) => {
+      const srcAttr = resolveAssetUrl(element.src);
+      const srcsetParts: string[] = [];
+      if (element.mobileSrc && element.mobileWidth) {
+        srcsetParts.push(`${resolveAssetUrl(element.mobileSrc)} ${element.mobileWidth}w`);
+      }
+      if (element.desktopSrc && element.desktopWidth) {
+        srcsetParts.push(`${resolveAssetUrl(element.desktopSrc)} ${element.desktopWidth}w`);
+      }
+      const srcsetAttribute =
+        srcsetParts.length > 0 ? ` srcset="${escapeHtml(srcsetParts.join(', '))}"` : '';
+      const sizesAttribute = element.sizes ? ` sizes="${escapeHtml(element.sizes)}"` : '';
+      const fetchPriorityAttribute = element.fetchPriority
+        ? ` fetchpriority="${escapeHtml(element.fetchPriority)}"`
+        : '';
+
+      return `
         <img
           id="${escapeHtml(element.id)}"
-          src="${escapeHtml(resolveAssetUrl(element.src))}"
+          src="${escapeHtml(srcAttr)}"${srcsetAttribute}${sizesAttribute}
           alt="${escapeHtml(element.alt)}"
           class="${escapeHtml(element.className ?? 'theme-bird')}"
-          loading="eager"
+          loading="eager"${fetchPriorityAttribute}
           decoding="async"
         />
-      `
-    )
+      `;
+    })
     .join('');
 
   return `${backdropHtml}${elementsHtml}`;
@@ -145,11 +166,12 @@ export function renderLandingPage(
             alt="${escapeHtml(messages.skyAlt)}"
             class="block w-full h-auto"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
           />
         </picture>
       `
-    : renderSceneHtml(theme.sky, messages.skyAlt);
+    : renderSceneHtml(theme.sky, messages.skyAlt, true);
 
   const groundSceneHtml = isOriginalTheme
     ? `
@@ -160,11 +182,12 @@ export function renderLandingPage(
             alt="${escapeHtml(messages.groundAlt)}"
             class="block w-full h-auto"
             loading="eager"
+            fetchpriority="auto"
             decoding="async"
           />
         </picture>
       `
-    : renderSceneHtml(theme.ground, messages.groundAlt);
+    : renderSceneHtml(theme.ground, messages.groundAlt, false);
 
   const resumeLabelHtml = activeSessionYear
     ? formatHtmlTemplate(messages.resumeSessionWithYearTemplate, {
