@@ -629,4 +629,120 @@ describe('Canonical 360×640 Editorial & Visual Refinement Across All 19 Story C
       expect(narrativeMatch![0]).not.toContain('-webkit-line-clamp');
     }
   });
+
+  it('renders consecutive positions (1, 2, 3...) on Card 8 (family_diversity) and Card 12 (where_you_looked_up) regardless of ties', () => {
+    function extractRankNumbers(html: string): number[] {
+      const matches = [...html.matchAll(/>#(\d+)</g)];
+      return matches.map((m) => parseInt(m[1] ?? '0', 10));
+    }
+
+    const testScenarios = [
+      {
+        name: 'no ties (1, 2, 3)',
+        entries: [
+          { rank: 1, isTiedWithPrevious: false, primaryLabel: 'Item A', secondaryLabel: '', metricBadge: '10' },
+          { rank: 2, isTiedWithPrevious: false, primaryLabel: 'Item B', secondaryLabel: '', metricBadge: '8' },
+          { rank: 3, isTiedWithPrevious: false, primaryLabel: 'Item C', secondaryLabel: '', metricBadge: '5' }
+        ],
+        expected: [1, 2, 3]
+      },
+      {
+        name: 'tie in first two positions (1, 1, 3)',
+        entries: [
+          { rank: 1, isTiedWithPrevious: false, primaryLabel: 'Item A', secondaryLabel: '', metricBadge: '10' },
+          { rank: 1, isTiedWithPrevious: true, primaryLabel: 'Item B', secondaryLabel: '', metricBadge: '10' },
+          { rank: 3, isTiedWithPrevious: false, primaryLabel: 'Item C', secondaryLabel: '', metricBadge: '5' }
+        ],
+        expected: [1, 2, 3]
+      },
+      {
+        name: 'tie in subsequent positions (1, 2, 2)',
+        entries: [
+          { rank: 1, isTiedWithPrevious: false, primaryLabel: 'Item A', secondaryLabel: '', metricBadge: '10' },
+          { rank: 2, isTiedWithPrevious: false, primaryLabel: 'Item B', secondaryLabel: '', metricBadge: '8' },
+          { rank: 2, isTiedWithPrevious: true, primaryLabel: 'Item C', secondaryLabel: '', metricBadge: '8' }
+        ],
+        expected: [1, 2, 3]
+      },
+      {
+        name: 'three-way tie (1, 1, 1)',
+        entries: [
+          { rank: 1, isTiedWithPrevious: false, primaryLabel: 'Item A', secondaryLabel: '', metricBadge: '10' },
+          { rank: 1, isTiedWithPrevious: true, primaryLabel: 'Item B', secondaryLabel: '', metricBadge: '10' },
+          { rank: 1, isTiedWithPrevious: true, primaryLabel: 'Item C', secondaryLabel: '', metricBadge: '10' }
+        ],
+        expected: [1, 2, 3]
+      },
+      {
+        name: 'more than three elements with ties (1, 1, 3, 4)',
+        entries: [
+          { rank: 1, isTiedWithPrevious: false, primaryLabel: 'Item A', secondaryLabel: '', metricBadge: '10' },
+          { rank: 1, isTiedWithPrevious: true, primaryLabel: 'Item B', secondaryLabel: '', metricBadge: '10' },
+          { rank: 3, isTiedWithPrevious: false, primaryLabel: 'Item C', secondaryLabel: '', metricBadge: '5' },
+          { rank: 4, isTiedWithPrevious: false, primaryLabel: 'Item D', secondaryLabel: '', metricBadge: '3' }
+        ],
+        expected: [1, 2, 3, 4]
+      }
+    ];
+
+    for (const scenario of testScenarios) {
+      // Test Card 8: family_diversity
+      const card8 = {
+        cardId: 'family_diversity' as const,
+        targetYear: 2025,
+        stepNumber: 8,
+        totalSteps: 20,
+        group: 'core' as const,
+        layoutArchetype: 'hero_stat' as const,
+        eyebrow: 'AVIAN LINEAGES',
+        title: 'Family Diversity',
+        narrative: '',
+        backgroundHex: '#174B3A' as const,
+        motifId: 'botanical_seeds' as const,
+        motifSvgMarkup: '',
+        status: 'calculable' as const,
+        isTiedLeader: false,
+        heroStat: {
+          value: '42 families',
+          unitLabel: 'Families',
+          supportingLine: ''
+        },
+        supportingPills: [],
+        rankedList: scenario.entries,
+        contextNote: null
+      };
+      const html8 = renderStoryCardBody(card8);
+      expect(extractRankNumbers(html8), `Card 8 failed for scenario: ${scenario.name}`).toEqual(scenario.expected);
+
+      // Test Card 12: where_you_looked_up
+      const card12 = {
+        cardId: 'where_you_looked_up' as const,
+        targetYear: 2025,
+        stepNumber: 12,
+        totalSteps: 20,
+        group: 'core' as const,
+        layoutArchetype: 'world_map_footprint' as const,
+        eyebrow: 'BIRDING FOOTPRINT',
+        title: 'Where You Looked Up',
+        narrative: '',
+        backgroundHex: '#174B3A' as const,
+        motifId: 'topographic_lines' as const,
+        motifSvgMarkup: '',
+        status: 'calculable' as const,
+        isTiedLeader: false,
+        heroStat: {
+          value: '5',
+          unitLabel: 'countries',
+          supportingLine: ''
+        },
+        supportingPills: [],
+        visitedCountryCodes: ['AR', 'BR', 'US'],
+        topCountryCodes: ['AR', 'BR', 'US'],
+        rankedList: scenario.entries,
+        contextNote: null
+      };
+      const html12 = renderStoryCardBody(card12);
+      expect(extractRankNumbers(html12), `Card 12 failed for scenario: ${scenario.name}`).toEqual(scenario.expected);
+    }
+  });
 });

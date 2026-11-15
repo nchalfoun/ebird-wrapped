@@ -936,7 +936,7 @@ function renderFamilyDiversity(
         <div class="min-w-0 flex items-start gap-[8px] text-left">
           <span class="font-black text-[13.5px] leading-[16px] ${
             idx === 0 ? 'text-[#E85A2A]' : theme.heroInk
-          } shrink-0 tabular-nums pt-[1px]">#${entry.rank}</span>
+          } shrink-0 tabular-nums pt-[1px]">#${idx + 1}</span>
           <div class="min-w-0 flex flex-col gap-[2px]">
             <p class="canonical-line-clamp text-[12.5px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.18; -webkit-line-clamp: 2;">
               ${escapeHtml(entry.primaryLabel)}
@@ -1162,7 +1162,7 @@ function renderWhereYouLookedUp(
         <div class="min-w-0 flex items-center gap-[6px] text-left">
           <span class="font-black text-[12px] leading-[14px] ${
             idx === 0 ? 'text-[#E85A2A]' : theme.heroInk
-          } shrink-0 tabular-nums">#${entry.rank}</span>
+          } shrink-0 tabular-nums">#${idx + 1}</span>
           ${
             entry.flagEmoji
               ? `<span class="text-[14px] leading-none shrink-0" aria-hidden="true">${escapeHtml(entry.flagEmoji)}</span>`
