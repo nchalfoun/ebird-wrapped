@@ -20,7 +20,8 @@ Todos los archivos aquí preservados corresponden a los originales sin compresi�
 | **`s3-collared-aracari.png`** | Ilustración del Tucancillo Collarejo (*Collared Aracari* / S3) | 1374 × 1024 px | PNG | Sí (RGBA) | `docs/design/theme-assets/personal-collection/source/s3-collared-aracari.png` |
 | **`G1_Roseate_Spoonbill_transparent.png`** / **`g1-roseate-spoonbill.png`** | Ilustración de la Espátula Rosada (*Roseate Spoonbill* / G1) | 1367 × 1148 px | PNG | Sí (RGBA) | `docs/design/theme-assets/personal-collection/source/G1_Roseate_Spoonbill_transparent.png` |
 | **`G2_Marvelous_Spatuletail.png`** / **`g2-marvelous-spatuletail.png`** | Ilustración del Colibrí Maravilloso (*Marvelous Spatuletail* / G2) | 1322 × 1107 px | PNG | Sí (RGBA) | `docs/design/theme-assets/personal-collection/source/G2_Marvelous_Spatuletail.png` |
-| **`ebird-wrapped-og-concept-v9.png`** | Composición Open Graph aprobada (v9) | 1200 × 630 px | PNG | No (RGB) | Master original aprobado (copiada en producción como `public/og-image.png`) |
+| **`ebird-wrapped-og-concept-v10.png`** | Composición Open Graph vigente y aprobada (v10) | 1200 × 630 px | PNG | No (RGB) | Master definitivo aprobado (copiada en producción como `public/og-image.png`) |
+| **`ebird-wrapped-og-concept-v9.png`** | Composición Open Graph histórica (v9 — antecedente) | 1200 × 630 px | PNG | No (RGB) | Versión previa de referencia histórica |
 
 ---
 
@@ -78,3 +79,20 @@ Todos los archivos aquí preservados corresponden a los originales sin compresi�
   * `public/assets/themes/personal-collection/g2-marvelous-spatuletail.webp` (1322 × 1107 px, WebP, 96 KB)
 * **Versión de Mayor Resolución Encontrada:**
   * `G2_Marvelous_Spatuletail.png` / `g2-marvelous-spatuletail.png` (1322 × 1107 px, PNG RGBA transparente, 761 KB). Ambas son copias idénticas del master original sin compresión con pérdida.
+
+---
+
+## 8. Versiones de Composición Open Graph
+
+### Concepto v9 (`ebird-wrapped-og-concept-v9.png`)
+* **Estado:** Versión histórica de referencia.
+* **Características:** Primera composición aprobada con las cinco especies de aves, tipografía canónica "eBird Wrapped" y encuadre tropical.
+* **Observación en producción:** En pruebas de publicación real en plataformas sociales (Facebook link preview), el contenedor recortaba parcialmente las plumas de la cola de la Roseate Spoonbill debido a un margen izquierdo reducido (`x = 43.3 px`).
+
+### Concepto v10 (`ebird-wrapped-og-concept-v10.png` — Vigente en Producción)
+* **Estado:** Versión oficial aprobada y activa (`public/og-image.png`).
+* **Corrección aplicada (Ajuste conjunto ave + paisaje):**
+  * **Roseate Spoonbill:** Se desplazó horizontalmente $\Delta x = +45\text{ px}$ (`left = 78 px`), ampliando el margen de la cola a **88.3 px** respecto del borde izquierdo (+45 px de resguardo seguro) sin comprometer la separación con el título.
+  * **Montículo de tierra y piedra central:** Para mantener el contacto natural del ave con el suelo, la superficie del montículo de tierra, la piedra central de apoyo y la pendiente descendente se desplazaron conjuntamente los mismos $+45\text{ px}$. La pata izquierda apoya en la meseta de tierra limpia (`x = 170`), la piedra descansa entre ambas patas (`x = 187`) y la pata derecha se sostiene firmemente sobre la pendiente (`x = 233`).
+  * **Vegetación y continuidad:** El follaje revelado tras el desplazamiento del ave fue restaurado fielmente desde `landing-ground-wide.png`. La pendiente de tierra desciende y se funde de manera orgánica con el pasto entre `x = 245` y `x = 285` sin cortes ni artefactos.
+  * **Preservación total:** Las otras 4 aves, sus tamaños, posiciones, el título "eBird Wrapped", la tipografía, los colores y las dimensiones canónicas de 1200 × 630 px se conservan 100% idénticos a la v9.
