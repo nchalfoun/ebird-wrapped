@@ -339,10 +339,21 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
         onerror: 'this.style.display="none"'
       };
 
+      const parent1 = {
+        className: 'w-[76px] h-[76px] justify-end -mr-[6px] shrink-0 flex items-center',
+        style: {} as Record<string, string>
+      };
+      const parent2 = {
+        className: 'w-[76px] h-[76px] justify-end -mr-[6px] shrink-0 flex items-center',
+        style: {} as Record<string, string>
+      };
+
       const sticker1El = {
         tagName: 'IMG',
+        className: 'w-full h-full object-contain story-sticker-float',
+        parentElement: parent1,
         src: 'data:image/png;base64,STICKER1',
-        style: { display: '' },
+        style: { display: '' } as Record<string, string>,
         getAttribute: (k: string) => sticker1Attrs[k] ?? null,
         setAttribute: (k: string, v: string) => {
           sticker1Attrs[k] = v;
@@ -354,8 +365,10 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
 
       const sticker2El = {
         tagName: 'IMG',
+        className: 'w-full h-full object-contain story-sticker-float',
+        parentElement: parent2,
         src: 'data:image/png;base64,STICKER2',
-        style: { display: 'none' }, // previously hidden by onerror before hydration
+        style: { display: 'none' } as Record<string, string>, // previously hidden by onerror before hydration
         getAttribute: (k: string) => sticker2Attrs[k] ?? null,
         setAttribute: (k: string, v: string) => {
           sticker2Attrs[k] = v;
@@ -396,7 +409,17 @@ describe('Canonical 360×640 Story Card Prototype (Card 6: top_three_frequent)',
       expect(svg).toContain('src="data:image/png;base64,STICKER2"');
       expect(sticker1Attrs.onerror).toBeUndefined();
       expect(sticker2Attrs.onerror).toBeUndefined();
-      expect(sticker2El.style.display).toBe('');
+      expect(sticker2El.style.display).toBe('block');
+      expect(sticker2El.style.display).not.toBe('none');
+      // Explicit 228px (76px * 3) dimensions and GPU compositing layer to prevent WebKit foreignObject drop
+      expect(sticker1Attrs.width).toBe('228');
+      expect(sticker1Attrs.height).toBe('228');
+      expect(sticker2Attrs.width).toBe('228');
+      expect(sticker2Attrs.height).toBe('228');
+      expect(sticker1El.style.transform).toBe('translateZ(0)');
+      expect(sticker2El.style.transform).toBe('translateZ(0)');
+      expect(parent1.style.width).toBe('228px');
+      expect(parent2.style.width).toBe('228px');
     } finally {
       (globalThis as unknown as Record<string, unknown>).document = origDoc;
       (globalThis as unknown as Record<string, unknown>).XMLSerializer = origSerializer;

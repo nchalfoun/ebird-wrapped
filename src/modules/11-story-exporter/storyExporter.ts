@@ -195,6 +195,7 @@ async function inlineCardImages(container: HTMLElement): Promise<void> {
       const cachedOrLocal = await fetchImageAsDataUrl(resolvedUrl);
       if (cachedOrLocal) {
         img.setAttribute('src', cachedOrLocal);
+        img.src = cachedOrLocal;
         await waitForImageElement(img);
         return;
       }
@@ -205,6 +206,7 @@ async function inlineCardImages(container: HTMLElement): Promise<void> {
         if (remoteDataUrl) {
           inlinedImageCache.set(resolvedUrl, remoteDataUrl);
           img.setAttribute('src', remoteDataUrl);
+          img.src = remoteDataUrl;
           await waitForImageElement(img);
           return;
         }
@@ -227,6 +229,7 @@ async function inlineCardImages(container: HTMLElement): Promise<void> {
         const dataUrl = tempCanvas.toDataURL('image/png');
         inlinedImageCache.set(resolvedUrl, dataUrl);
         img.setAttribute('src', dataUrl);
+        img.src = dataUrl;
       } catch {
         // Fallback: keep original src if canvas conversion is blocked
       }
@@ -475,13 +478,81 @@ export function buildStandaloneExportSvgMarkup(
       const currentSrc = (img as HTMLImageElement).src;
       const attrSrc =
         typeof img.getAttribute === 'function' ? img.getAttribute('src') : null;
-      if (
-        currentSrc &&
-        currentSrc.startsWith('data:') &&
-        (!attrSrc || !attrSrc.startsWith('data:')) &&
-        typeof img.setAttribute === 'function'
-      ) {
-        img.setAttribute('src', currentSrc);
+      const rawSrc =
+        typeof img.getAttribute === 'function' ? img.getAttribute('data-raw-src') : null;
+      const cdnSrc =
+        typeof img.getAttribute === 'function' ? img.getAttribute('data-cdn-src') : null;
+
+      let dataUrlToUse = '';
+      if (attrSrc && attrSrc.startsWith('data:')) {
+        dataUrlToUse = attrSrc;
+      } else if (currentSrc && currentSrc.startsWith('data:')) {
+        dataUrlToUse = currentSrc;
+      } else {
+        const candidateKeys = [
+          attrSrc,
+          rawSrc,
+          cdnSrc,
+          attrSrc && typeof window !== 'undefined' ? new URL(attrSrc, window.location.href).href : null,
+          rawSrc && typeof window !== 'undefined' ? new URL(rawSrc, window.location.href).href : null
+        ].filter(Boolean) as string[];
+        for (const k of candidateKeys) {
+          const hit = inlinedImageCache.get(k);
+          if (hit && hit.startsWith('data:')) {
+            dataUrlToUse = hit;
+            break;
+          }
+        }
+      }
+
+      if (dataUrlToUse && typeof img.setAttribute === 'function') {
+        img.setAttribute('src', dataUrlToUse);
+        (img as HTMLImageElement).src = dataUrlToUse;
+      }
+
+      // Explicit layout dimensions & GPU compositing layer to prevent WebKit SVG foreignObject drops
+      let baseSize = 0;
+      const parentEl = img.parentElement;
+      const parentClass = parentEl?.className || '';
+      const sizeMatch = parentClass.match(/w-\[(\d+)px\]/);
+      if (sizeMatch && sizeMatch[1]) {
+        baseSize = parseInt(sizeMatch[1], 10);
+      } else if (img.className) {
+        const directMatch = img.className.match(/w-\[(\d+)px\]/);
+        if (directMatch && directMatch[1]) {
+          baseSize = parseInt(directMatch[1], 10);
+        }
+      }
+      if (baseSize <= 0) {
+        baseSize = 76;
+      }
+      const scaledSize = Math.round(baseSize * scale);
+
+      if (typeof img.setAttribute === 'function') {
+        img.setAttribute('width', String(scaledSize));
+        img.setAttribute('height', String(scaledSize));
+      }
+      if (img.style) {
+        img.style.width = `${scaledSize}px`;
+        img.style.height = `${scaledSize}px`;
+        img.style.minWidth = `${scaledSize}px`;
+        img.style.minHeight = `${scaledSize}px`;
+        img.style.maxWidth = 'none';
+        img.style.maxHeight = 'none';
+        img.style.objectFit = 'contain';
+        img.style.display = 'block';
+        img.style.transform = 'translateZ(0)';
+        (img.style as unknown as Record<string, string>)['-webkit-transform'] = 'translateZ(0)';
+        (img.style as unknown as Record<string, string>)['backface-visibility'] = 'hidden';
+        (img.style as unknown as Record<string, string>)['-webkit-backface-visibility'] = 'hidden';
+      }
+      if (parentEl && parentEl.style) {
+        parentEl.style.width = `${scaledSize}px`;
+        parentEl.style.height = `${scaledSize}px`;
+        parentEl.style.minWidth = `${scaledSize}px`;
+        parentEl.style.minHeight = `${scaledSize}px`;
+        parentEl.style.transform = 'translateZ(0)';
+        (parentEl.style as unknown as Record<string, string>)['-webkit-transform'] = 'translateZ(0)';
       }
     }
   }
@@ -614,6 +685,21 @@ export async function renderStoryCardToPngBlob(
     if (!ctx) {
       throw new Error('Canvas 2D context is unavailable.');
     }
+
+    ctx.fillStyle = canvasFillBg;
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(svgImg, 0, 0, width, height);
+
+    // Safari/WebKit compositing delay: Allow WebKit's asynchronous image decoding loop to paint all embedded foreignObject layers
+    await new Promise<void>((resolve) => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          setTimeout(resolve, 80);
+        });
+      } else {
+        setTimeout(resolve, 80);
+      }
+    });
 
     ctx.fillStyle = canvasFillBg;
     ctx.fillRect(0, 0, width, height);
