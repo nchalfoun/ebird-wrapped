@@ -135,6 +135,8 @@ export interface IngestionErrorMessages {
   readonly csvEmpty: string;
   readonly csvNoRows: string;
   readonly missingRequiredColumnsTemplate: string;
+  readonly noValidDates: string;
+  readonly insufficientDataForStories: string;
 }
 
 export interface StoryCardsMessages {

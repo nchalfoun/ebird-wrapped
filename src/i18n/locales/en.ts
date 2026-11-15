@@ -320,7 +320,9 @@ export const enMessages: LocaleMessages = {
     zipReadErrorTemplate: 'Could not read "{csvName}" from the ZIP archive.',
     csvEmpty: 'The CSV file is empty and contains no observation records.',
     csvNoRows: 'The CSV file contains no readable eBird observation records.',
-    missingRequiredColumnsTemplate: 'Missing required eBird export columns: {cols}'
+    missingRequiredColumnsTemplate: 'Missing required eBird export columns: {cols}',
+    noValidDates: 'The file contains no observations with valid dates.',
+    insufficientDataForStories: 'Not enough observation activity to generate a Wrapped story deck.'
   },
   storyCards: {
     your_year_in_feathers: {

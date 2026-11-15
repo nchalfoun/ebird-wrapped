@@ -320,7 +320,9 @@ export const es419Messages: LocaleMessages = {
     zipReadErrorTemplate: 'No se pudo leer "{csvName}" dentro del archivo ZIP.',
     csvEmpty: 'El archivo CSV está vacío y no contiene registros de observación.',
     csvNoRows: 'El archivo CSV no contiene registros legibles de observación de eBird.',
-    missingRequiredColumnsTemplate: 'Faltan columnas requeridas de la exportación de eBird: {cols}'
+    missingRequiredColumnsTemplate: 'Faltan columnas requeridas de la exportación de eBird: {cols}',
+    noValidDates: 'El archivo no contiene observaciones con fechas válidas.',
+    insufficientDataForStories: 'No hay suficiente actividad de observación para generar historias de Wrapped.'
   },
   storyCards: {
     your_year_in_feathers: {

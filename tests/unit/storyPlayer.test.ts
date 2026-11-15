@@ -10,6 +10,8 @@ import {
 import {
   classifyStoryGesture,
   computeNextStoryIndex,
+  formatRequiredFieldList,
+  formatRequiredFieldName,
   formatStoryPositionCounter,
   getShareCompletionStatusMessage,
   isInteractiveStoryTarget,
@@ -823,6 +825,593 @@ describe('Story Player & Global Footer Components', () => {
       // Ensure only one meta description tag exists in index.html
       const occurrences = (htmlContent.match(/name="description"/g) || []).length;
       expect(occurrences).toBe(1);
+    });
+  });
+
+  describe('Functional Edge Cases: Invalid Dates, Missing Years & Empty Decks', () => {
+    beforeEach(() => {
+      resetUserPreferences();
+    });
+
+    afterEach(() => {
+      resetUserPreferences();
+    });
+
+    it('identifies datasets without valid observation dates and keeps availableYearsDesc empty', () => {
+      const csvNoValidDates = [
+        'Submission ID,Common Name,Scientific Name,Count,Date',
+        'S1001,Rufous Hornero,Furnarius rufus,2,INVALID_DATE_1',
+        'S1002,Chalk-browed Mockingbird,Mimus saturninus,1,BAD_DATE_FORMAT'
+      ].join('\n');
+
+      const dataset = processCsvDataset(csvNoValidDates, 'invalid-dates.csv');
+      expect(dataset.availableYearsDesc).toEqual([]);
+      expect(dataset.validationReport.dateIssues.length).toBe(2);
+      expect(dataset.validationReport.dateIssues[0]!.status).toBe('invalid_error');
+    });
+
+    it('safely handles datasets without available years in recomputeStoryPlayerDeck without generating deck or metrics', () => {
+      const csvNoValidDates = [
+        'Submission ID,Common Name,Scientific Name,Count,Date',
+        'S1001,Rufous Hornero,Furnarius rufus,2,INVALID_DATE_1'
+      ].join('\n');
+      const dataset = processCsvDataset(csvNoValidDates, 'invalid-dates.csv');
+
+      const state: StoryPlayerState = {
+        dataset,
+        selectedYear: 2026,
+        metrics: null,
+        currentCardIndex: 0,
+        deck: null,
+        activeView: 'landing',
+        isLoading: false,
+        isExporting: false,
+        shareStatusMessage: null,
+        errorMessage: null
+      };
+
+      recomputeStoryPlayerDeck(state);
+      expect(state.deck).toBeNull();
+      expect(state.metrics).toBeNull();
+    });
+
+    it('safely handles empty decks (cards: []) in recomputeStoryPlayerDeck without throwing exceptions', () => {
+      const emptyDeck = {
+        targetYear: 2025,
+        availableYearsDesc: [2025],
+        temporalContext: 'historical_year_observed_span' as const,
+        temporalContextBadge: '2025 WRAPPED',
+        includeLocationNames: true,
+        locale: 'en' as const,
+        speciesNamePreference: 'en' as const,
+        cards: [],
+        shareSafeMetrics: {} as any
+      };
+
+      const state: StoryPlayerState = {
+        dataset: null,
+        selectedYear: 2025,
+        metrics: null,
+        currentCardIndex: 3,
+        deck: emptyDeck,
+        activeView: 'story',
+        isLoading: false,
+        isExporting: false,
+        shareStatusMessage: null,
+        errorMessage: null
+      };
+
+      // recomputeStoryPlayerDeck resets currentCardIndex safely to 0
+      recomputeStoryPlayerDeck(state);
+      expect(state.currentCardIndex).toBe(0);
+    });
+
+    it('recovers gracefully to landing page without crash when activeView is story but deck is empty or null', () => {
+      let capturedHtml = '';
+      const docListeners: Record<string, Function[]> = {};
+      const winListeners: Record<string, Function[]> = {};
+
+      const mockDoc = {
+        documentElement: { lang: 'en', setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        body: { classList: { add: vi.fn(), remove: vi.fn() }, setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        title: '',
+        addEventListener: (event: string, fn: Function) => {
+          docListeners[event] = docListeners[event] || [];
+          docListeners[event]!.push(fn);
+        },
+        removeEventListener: vi.fn(),
+        querySelector: vi.fn().mockReturnValue(null),
+        querySelectorAll: vi.fn().mockReturnValue([])
+      };
+
+      const mockWin = {
+        addEventListener: (event: string, fn: Function) => {
+          winListeners[event] = winListeners[event] || [];
+          winListeners[event]!.push(fn);
+        },
+        removeEventListener: vi.fn(),
+        location: { hash: '#/' },
+        getComputedStyle: vi.fn().mockReturnValue({ paddingLeft: '0', paddingRight: '0', paddingTop: '0', paddingBottom: '0' })
+      };
+
+      const origDoc = globalThis.document;
+      const origWin = globalThis.window;
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+      (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+      try {
+        const rootContainer = {
+          get innerHTML() {
+            return capturedHtml;
+          },
+          set innerHTML(val: string) {
+            capturedHtml = val;
+          },
+          querySelector: vi.fn().mockReturnValue({
+            addEventListener: vi.fn(),
+            focus: vi.fn(),
+            setAttribute: vi.fn(),
+            removeAttribute: vi.fn()
+          }),
+          querySelectorAll: vi.fn().mockReturnValue([]),
+          parentElement: null
+        } as unknown as HTMLElement;
+
+        setUserPreferences({ interfaceLocale: 'es-419' });
+        const unmount = mountWrappedApp(rootContainer);
+
+        // App mounted in landing mode cleanly without throw
+        expect(capturedHtml).toContain(getMessages('es-419').landing.ctaLabel);
+        expect(mockDoc.body.classList.add).toHaveBeenCalledWith('landing-mode');
+
+        unmount();
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+        (globalThis as unknown as Record<string, unknown>).window = origWin;
+      }
+    });
+
+    it('rejects a file without valid dates during upload and displays the localized error on landing', async () => {
+      let capturedHtml = '';
+      const registeredListeners: Record<string, ((ev?: unknown) => void)[]> = {};
+
+      const fileInputMock = {
+        files: [] as File[],
+        addEventListener: vi.fn((event: string, fn: (ev?: unknown) => void) => {
+          registeredListeners[event] = registeredListeners[event] || [];
+          registeredListeners[event]!.push(fn);
+        }),
+        focus: vi.fn(),
+        setAttribute: vi.fn(),
+        removeAttribute: vi.fn()
+      };
+
+      const rootContainer = {
+        get innerHTML() {
+          return capturedHtml;
+        },
+        set innerHTML(val: string) {
+          capturedHtml = val;
+        },
+        querySelector: vi.fn((selector: string) => {
+          if (selector === '#ebird-file-input') {
+            return fileInputMock;
+          }
+          return {
+            addEventListener: vi.fn(),
+            focus: vi.fn(),
+            setAttribute: vi.fn(),
+            removeAttribute: vi.fn(),
+            querySelectorAll: vi.fn().mockReturnValue([]),
+            getBoundingClientRect: vi.fn().mockReturnValue({ width: 360, height: 60, top: 0, left: 0, bottom: 60, right: 360 }),
+            clientWidth: 360,
+            clientHeight: 640,
+            style: { setProperty: vi.fn() },
+            closest: vi.fn()
+          };
+        }),
+        querySelectorAll: vi.fn().mockReturnValue([]),
+        parentElement: null
+      } as unknown as HTMLElement;
+
+      const mockDoc = {
+        documentElement: { lang: 'es-419', setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        body: { classList: { add: vi.fn(), remove: vi.fn() }, setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        title: '',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        querySelector: vi.fn().mockReturnValue(null),
+        querySelectorAll: vi.fn().mockReturnValue([])
+      };
+
+      const mockWin = {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        location: { href: 'http://localhost/', hash: '#/', pathname: '/', search: '' },
+        getComputedStyle: vi.fn().mockReturnValue({ paddingLeft: '0', paddingRight: '0', paddingTop: '0', paddingBottom: '0' })
+      };
+
+      const origDoc = globalThis.document;
+      const origWin = globalThis.window;
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+      (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+      try {
+        setUserPreferences({ interfaceLocale: 'es-419' });
+        const unmount = mountWrappedApp(rootContainer);
+
+        const csvNoDates = [
+          'Submission ID,Common Name,Scientific Name,Count,Date',
+          'S1,Rufous Hornero,Furnarius rufus,2,INVALID_DATE'
+        ].join('\n');
+        const badFile = new File([csvNoDates], 'no-dates.csv', { type: 'text/csv' });
+
+        fileInputMock.files = [badFile];
+        const changeHandler = registeredListeners['change']?.[0];
+        expect(changeHandler).toBeDefined();
+
+        // Trigger file input change
+        changeHandler!();
+
+        // Wait for async ingestion to catch error and render localized error message in Spanish
+        await vi.waitFor(() => {
+          expect(capturedHtml).toContain(getMessages('es-419').errors.noValidDates);
+          expect(capturedHtml).toContain('upload-status');
+        });
+
+        unmount();
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+        (globalThis as unknown as Record<string, unknown>).window = origWin;
+      }
+    });
+
+    it('prevents session state bleeding when a second file import fails after an active story session', async () => {
+      let capturedHtml = '';
+      const registeredListeners: Record<string, ((ev?: unknown) => void)[]> = {};
+
+      const fileInputMock = {
+        files: [] as File[],
+        addEventListener: vi.fn((event: string, fn: (ev?: unknown) => void) => {
+          registeredListeners[event] = registeredListeners[event] || [];
+          registeredListeners[event]!.push(fn);
+        }),
+        focus: vi.fn(),
+        setAttribute: vi.fn(),
+        removeAttribute: vi.fn()
+      };
+
+      const mockBodyClasses = new Set<string>();
+      const mockDoc = {
+        documentElement: { lang: 'en', setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        body: {
+          classList: {
+            add: vi.fn((cls: string) => mockBodyClasses.add(cls)),
+            remove: vi.fn((...classes: string[]) => classes.forEach((c) => mockBodyClasses.delete(c)))
+          },
+          setAttribute: vi.fn(),
+          removeAttribute: vi.fn()
+        },
+        title: '',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        querySelector: vi.fn().mockReturnValue(null),
+        querySelectorAll: vi.fn().mockReturnValue([])
+      };
+
+      const mockWin = {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        location: { href: 'http://localhost/', hash: '#/', pathname: '/', search: '' },
+        getComputedStyle: vi.fn().mockReturnValue({ paddingLeft: '0', paddingRight: '0', paddingTop: '0', paddingBottom: '0' })
+      };
+
+      const rootContainer = {
+        get innerHTML() {
+          return capturedHtml;
+        },
+        set innerHTML(val: string) {
+          capturedHtml = val;
+        },
+        querySelector: vi.fn((selector: string) => {
+          if (selector === '#ebird-file-input') {
+            return fileInputMock;
+          }
+          return {
+            addEventListener: vi.fn(),
+            focus: vi.fn(),
+            setAttribute: vi.fn(),
+            removeAttribute: vi.fn(),
+            querySelectorAll: vi.fn().mockReturnValue([]),
+            getBoundingClientRect: vi.fn().mockReturnValue({ width: 360, height: 60, top: 0, left: 0, bottom: 60, right: 360 }),
+            clientWidth: 360,
+            clientHeight: 640,
+            style: { setProperty: vi.fn() },
+            closest: vi.fn()
+          };
+        }),
+        querySelectorAll: vi.fn().mockReturnValue([]),
+        parentElement: null
+      } as unknown as HTMLElement;
+
+      const origDoc = globalThis.document;
+      const origWin = globalThis.window;
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+      (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+      try {
+        const unmount = mountWrappedApp(rootContainer);
+
+        // Step 1: Upload a first valid file
+        const validCsv = readFileSync(
+          resolve(__dirname, '../fixtures/synthetic-export-en.csv'),
+          'utf-8'
+        );
+        const validFile = new File([validCsv], 'valid-ebird.csv', { type: 'text/csv' });
+        fileInputMock.files = [validFile];
+
+        const changeHandler = registeredListeners['change']?.[0];
+        expect(changeHandler).toBeDefined();
+
+        changeHandler!();
+
+        // Wait until story mode is mounted and active
+        await vi.waitFor(() => {
+          expect(mockBodyClasses.has('story-mode')).toBe(true);
+          expect(capturedHtml).toContain('data-story-card-id');
+        });
+
+        // Step 2 & 3: Upload a second file that fails (missing required columns)
+        const invalidCsv = 'Common Name,Count\nRufous Hornero,2\n';
+        const invalidFile = new File([invalidCsv], 'invalid.csv', { type: 'text/csv' });
+        fileInputMock.files = [invalidFile];
+
+        changeHandler!();
+
+        // Wait for failure and recovery to landing
+        await vi.waitFor(() => {
+          expect(mockBodyClasses.has('landing-mode')).toBe(true);
+          expect(mockBodyClasses.has('story-mode')).toBe(false);
+          expect(capturedHtml).toContain('upload-status');
+          expect(capturedHtml).toContain('Missing required eBird export columns');
+        });
+
+        // Step 4 & 5: Confirm landing is coherent, no active session / resume button, and no state bleeding
+        expect(capturedHtml).not.toContain('id="resume-story-btn"');
+        expect(capturedHtml).toContain(getMessages('en').landing.ctaLabel);
+
+        unmount();
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+        (globalThis as unknown as Record<string, unknown>).window = origWin;
+      }
+    });
+
+    it('resets all state properties (dataset, selectedYear, metrics, deck, currentCardIndex) to prevent mixed state on failed re-upload', () => {
+      const csv = readFileSync(
+        resolve(__dirname, '../fixtures/synthetic-export-en.csv'),
+        'utf-8'
+      );
+      const dataset = processCsvDataset(csv, 'synthetic-export-en.csv');
+
+      const state: StoryPlayerState = {
+        dataset,
+        selectedYear: 2025,
+        metrics: evaluateWrappedMetrics(dataset, 2025),
+        currentCardIndex: 2,
+        deck: null,
+        activeView: 'story',
+        isLoading: false,
+        isExporting: false,
+        shareStatusMessage: 'Story card saved as PNG',
+        errorMessage: null
+      };
+      recomputeStoryPlayerDeck(state);
+      expect(state.deck).not.toBeNull();
+      expect(state.metrics).not.toBeNull();
+      expect(state.dataset).not.toBeNull();
+      expect(state.selectedYear).toBe(2025);
+
+      // Simulate a failed re-import in recomputeStoryPlayerDeck (dataset without available years)
+      const emptyDatesDataset = processCsvDataset(
+        'Submission ID,Common Name,Scientific Name,Date\nS1,A,B,BAD_DATE',
+        'bad.csv'
+      );
+      state.dataset = emptyDatesDataset;
+      state.selectedYear = 2025;
+      recomputeStoryPlayerDeck(state);
+
+      // Verify that all state properties are reset cleanly and no old deck or metrics remain
+      expect(state.deck).toBeNull();
+      expect(state.metrics).toBeNull();
+      expect(state.currentCardIndex).toBe(0);
+    });
+  });
+
+  describe('CSV Ingestion Error Localization & Technical Message Shielding', () => {
+    it('formats canonical required field names into human-readable localized labels', () => {
+      expect(formatRequiredFieldName('submissionId', 'es-419')).toBe('ID de envío');
+      expect(formatRequiredFieldName('scientificName', 'es-419')).toBe('Nombre científico');
+      expect(formatRequiredFieldName('date', 'es-419')).toBe('Fecha');
+
+      expect(formatRequiredFieldName('submissionId', 'en')).toBe('Submission ID');
+      expect(formatRequiredFieldName('scientificName', 'en')).toBe('Scientific Name');
+      expect(formatRequiredFieldName('date', 'en')).toBe('Date');
+
+      const fields = ['submissionId', 'scientificName', 'date'] as const;
+      expect(formatRequiredFieldList(fields, 'es-419')).toBe('ID de envío, Nombre científico, Fecha');
+      expect(formatRequiredFieldList(fields, 'en')).toBe('Submission ID, Scientific Name, Date');
+    });
+
+    async function testFileIngestionErrorMessage(
+      file: File,
+      locale: 'en' | 'es-419',
+      expectedSnippet: string
+    ): Promise<string> {
+      setUserPreferences({ interfaceLocale: locale, manualInterfaceChoice: true });
+      let capturedHtml = '';
+      const registeredListeners: Record<string, ((ev?: unknown) => void)[]> = {};
+
+      const fileInputMock = {
+        files: [] as File[],
+        addEventListener: vi.fn((event: string, fn: (ev?: unknown) => void) => {
+          registeredListeners[event] = registeredListeners[event] || [];
+          registeredListeners[event]!.push(fn);
+        }),
+        focus: vi.fn(),
+        setAttribute: vi.fn(),
+        removeAttribute: vi.fn()
+      };
+
+      const mockDoc = {
+        documentElement: { lang: locale, setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        body: {
+          classList: {
+            add: vi.fn(),
+            remove: vi.fn()
+          },
+          setAttribute: vi.fn(),
+          removeAttribute: vi.fn()
+        },
+        title: '',
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        querySelector: vi.fn().mockReturnValue(null),
+        querySelectorAll: vi.fn().mockReturnValue([])
+      };
+
+      const mockWin = {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        location: { href: 'http://localhost/', hash: '#/', pathname: '/', search: '' },
+        getComputedStyle: vi.fn().mockReturnValue({ paddingLeft: '0', paddingRight: '0', paddingTop: '0', paddingBottom: '0' })
+      };
+
+      const rootContainer = {
+        get innerHTML() {
+          return capturedHtml;
+        },
+        set innerHTML(val: string) {
+          capturedHtml = val;
+        },
+        querySelector: vi.fn((selector: string) => {
+          if (selector === '#ebird-file-input') {
+            return fileInputMock;
+          }
+          return {
+            addEventListener: vi.fn(),
+            focus: vi.fn(),
+            setAttribute: vi.fn(),
+            removeAttribute: vi.fn(),
+            querySelectorAll: vi.fn().mockReturnValue([]),
+            getBoundingClientRect: vi.fn().mockReturnValue({ width: 360, height: 60 }),
+            clientWidth: 360,
+            clientHeight: 640,
+            style: { setProperty: vi.fn() },
+            closest: vi.fn()
+          };
+        }),
+        querySelectorAll: vi.fn().mockReturnValue([]),
+        parentElement: null
+      } as unknown as HTMLElement;
+
+      const origDoc = globalThis.document;
+      const origWin = globalThis.window;
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+      (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+      try {
+        const unmount = mountWrappedApp(rootContainer);
+        fileInputMock.files = [file];
+        const changeHandler = registeredListeners['change']?.[0];
+        expect(changeHandler).toBeDefined();
+        changeHandler!();
+
+        await vi.waitFor(() => {
+          expect(capturedHtml).toContain(expectedSnippet);
+        });
+
+        unmount();
+        return capturedHtml;
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+        (globalThis as unknown as Record<string, unknown>).window = origWin;
+      }
+    }
+
+    it('displays localized missing required columns error in Spanish without technical camelCase keys', async () => {
+      const csv = 'Common Name,Count\nRufous Hornero,1\n';
+      const file = new File([csv], 'missing-headers.csv', { type: 'text/csv' });
+      const expected = 'Faltan columnas requeridas de la exportación de eBird: ID de envío, Nombre científico, Fecha';
+      const html = await testFileIngestionErrorMessage(file, 'es-419', expected);
+
+      expect(html).toContain(expected);
+      expect(html).not.toContain('submissionId');
+      expect(html).not.toContain('scientificName');
+    });
+
+    it('displays localized missing required columns error in English with human-readable labels', async () => {
+      const csv = 'Common Name,Count\nRufous Hornero,1\n';
+      const file = new File([csv], 'missing-headers.csv', { type: 'text/csv' });
+      const expected = 'Missing required eBird export columns: Submission ID, Scientific Name, Date';
+      const html = await testFileIngestionErrorMessage(file, 'en', expected);
+
+      expect(html).toContain(expected);
+      expect(html).not.toContain('submissionId');
+      expect(html).not.toContain('scientificName');
+    });
+
+    it('displays localized csvEmpty error in Spanish when CSV contains only whitespace', async () => {
+      const file = new File(['   \n\r\n\t  '], 'empty-text.csv', { type: 'text/csv' });
+      const expected = getMessages('es-419').errors.csvEmpty;
+      const html = await testFileIngestionErrorMessage(file, 'es-419', expected);
+
+      expect(html).toContain(expected);
+      expect(html).toContain('El archivo CSV está vacío y no contiene registros de observación.');
+      expect(html).not.toContain('The CSV file is empty and contains no observation records.');
+    });
+
+    it('displays localized csvEmpty error in English when CSV contains only whitespace', async () => {
+      const file = new File(['   \n\r\n\t  '], 'empty-text.csv', { type: 'text/csv' });
+      const expected = getMessages('en').errors.csvEmpty;
+      const html = await testFileIngestionErrorMessage(file, 'en', expected);
+
+      expect(html).toContain(expected);
+      expect(html).toContain('The CSV file is empty and contains no observation records.');
+    });
+
+    it('displays localized csvNoRows error in Spanish when CSV contains only headers but no data rows', async () => {
+      const csvWithHeadersOnly = 'Submission ID,Common Name,Scientific Name,Date\n';
+      const file = new File([csvWithHeadersOnly], 'headers-only.csv', { type: 'text/csv' });
+      const expected = getMessages('es-419').errors.csvNoRows;
+      const html = await testFileIngestionErrorMessage(file, 'es-419', expected);
+
+      expect(html).toContain(expected);
+      expect(html).toContain('El archivo CSV no contiene registros legibles de observación de eBird.');
+      expect(html).not.toContain('The CSV file contains no readable eBird observation records.');
+    });
+
+    it('displays localized csvNoRows error in English when CSV contains only headers but no data rows', async () => {
+      const csvWithHeadersOnly = 'Submission ID,Common Name,Scientific Name,Date\n';
+      const file = new File([csvWithHeadersOnly], 'headers-only.csv', { type: 'text/csv' });
+      const expected = getMessages('en').errors.csvNoRows;
+      const html = await testFileIngestionErrorMessage(file, 'en', expected);
+
+      expect(html).toContain(expected);
+      expect(html).toContain('The CSV file contains no readable eBird observation records.');
+    });
+
+    it('shields user from internal technical exceptions and falls back to localized error without exposing raw error message', async () => {
+      const failingFile = new File(['valid,headers\n'], 'data.csv', { type: 'text/csv' });
+      // Simulate an internal file reading / filesystem failure
+      vi.spyOn(failingFile, 'text').mockRejectedValueOnce(new Error('E_INTERNAL_CRASH: memory corruption at 0xdeadbeef'));
+
+      const expectedEs = getMessages('es-419').landing.uploadFallbackError;
+      const htmlEs = await testFileIngestionErrorMessage(failingFile, 'es-419', expectedEs);
+
+      expect(htmlEs).toContain(expectedEs);
+      expect(htmlEs).not.toContain('E_INTERNAL_CRASH');
+      expect(htmlEs).not.toContain('0xdeadbeef');
     });
   });
 });

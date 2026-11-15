@@ -39,6 +39,7 @@ import {
 } from '../12-sticker-resolver/stickerResolver';
 import { analytics } from '../13-privacy-analytics/privacyAnalytics';
 import { processCsvDataset, type ProcessedDataset } from '../pipeline';
+import type { CanonicalFieldKey } from '../../types/data-spec';
 import {
   computeCanonicalCardScale,
   renderCanonicalTopThreeCard
@@ -496,6 +497,71 @@ export function getShareCompletionStatusMessage(
   return messages.player.shareSuccessToast;
 }
 
+/**
+ * Formats canonical required CSV column names into human-readable, localized labels.
+ */
+export function formatRequiredFieldName(
+  field: CanonicalFieldKey,
+  locale?: SupportedLocale
+): string {
+  if (locale === 'es-419') {
+    switch (field) {
+      case 'submissionId':
+        return 'ID de envío';
+      case 'scientificName':
+        return 'Nombre científico';
+      case 'date':
+        return 'Fecha';
+      case 'commonName':
+        return 'Nombre común';
+      case 'count':
+        return 'Cantidad';
+      case 'location':
+        return 'Ubicación';
+      case 'locationId':
+        return 'ID de ubicación';
+      case 'latitude':
+        return 'Latitud';
+      case 'longitude':
+        return 'Longitud';
+      default:
+        return field;
+    }
+  }
+  switch (field) {
+    case 'submissionId':
+      return 'Submission ID';
+    case 'scientificName':
+      return 'Scientific Name';
+    case 'date':
+      return 'Date';
+    case 'commonName':
+      return 'Common Name';
+    case 'count':
+      return 'Count';
+    case 'location':
+      return 'Location';
+    case 'locationId':
+      return 'Location ID';
+    case 'latitude':
+      return 'Latitude';
+    case 'longitude':
+      return 'Longitude';
+    default:
+      return field;
+  }
+}
+
+/**
+ * Returns a comma-separated list of localized required column names.
+ */
+export function formatRequiredFieldList(
+  fields: readonly CanonicalFieldKey[],
+  locale?: SupportedLocale
+): string {
+  return fields.map((f) => formatRequiredFieldName(f, locale)).join(', ');
+}
+
 export interface RecomputeStoryPlayerDeckOptions {
   readonly resetCardIndex?: boolean;
   readonly preferences?: ReturnType<typeof getUserPreferences>;
@@ -511,9 +577,15 @@ export function recomputeStoryPlayerDeck(
   state: StoryPlayerState,
   options: RecomputeStoryPlayerDeckOptions = {}
 ): void {
-  if (!state.dataset || state.selectedYear === null) {
+  if (
+    !state.dataset ||
+    state.selectedYear === null ||
+    !state.dataset.availableYearsDesc ||
+    state.dataset.availableYearsDesc.length === 0
+  ) {
     state.deck = null;
     state.metrics = null;
+    state.currentCardIndex = 0;
     return;
   }
   if (!state.metrics || state.metrics.targetYear !== state.selectedYear) {
@@ -716,6 +788,7 @@ export function mountWrappedApp(
     if (
       state.activeView !== 'story' ||
       !state.deck ||
+      state.deck.cards.length === 0 ||
       analyticsService.getConsentState() !== 'granted'
     ) {
       return;
@@ -764,7 +837,7 @@ export function mountWrappedApp(
 
     const topNav = root.querySelector<HTMLElement>('#story-top-nav');
     const viewportEl = root.querySelector<HTMLElement>('.story-player-viewport');
-    if (topNav && viewportEl) {
+    if (topNav && viewportEl && typeof topNav.getBoundingClientRect === 'function') {
       const topNavHeight = Math.ceil(topNav.getBoundingClientRect().height);
       if (topNavHeight > 0) {
         viewportEl.style.setProperty(
@@ -778,7 +851,10 @@ export function mountWrappedApp(
     const availH = Math.max(160, stage.clientHeight - padY - 8);
     const scale = computeCanonicalCardScale(availW, availH);
     box.style.setProperty('--canonical-card-scale', String(scale));
-    const cardStage = box.closest<HTMLElement>('.story-player-card-stage');
+    const cardStage =
+      typeof box.closest === 'function'
+        ? box.closest<HTMLElement>('.story-player-card-stage')
+        : null;
     if (cardStage) {
       cardStage.style.setProperty('--canonical-card-scale', String(scale));
     }
@@ -887,6 +963,16 @@ export function mountWrappedApp(
         file_format: imported.format
       });
 
+      // 1. Validate that the dataset has at least one available year with valid activity
+      if (!dataset.availableYearsDesc || dataset.availableYearsDesc.length === 0) {
+        const activeMessages = getMessages(getUserPreferences().interfaceLocale);
+        throw new DataValidationError(
+          'NO_VALID_YEARS',
+          'parse_error',
+          activeMessages.errors.noValidDates
+        );
+      }
+
       // Selecting a new file replaces any existing session cleanly.
       state.dataset = dataset;
       state.selectedYear = dataset.defaultTargetYear;
@@ -895,6 +981,19 @@ export function mountWrappedApp(
       deckGenerationId += 1;
       viewedStoryKeys.clear();
       recomputeDeck(true);
+
+      // 2. Validate that the generated deck has at least one story card
+      if (!state.deck || state.deck.cards.length === 0) {
+        state.deck = null;
+        state.metrics = null;
+        const activeMessages = getMessages(getUserPreferences().interfaceLocale);
+        throw new DataValidationError(
+          'EMPTY_DECK',
+          'parse_error',
+          activeMessages.errors.insufficientDataForStories
+        );
+      }
+
       state.activeView = 'story';
       didTransitionToStory = true;
 
@@ -904,6 +1003,14 @@ export function mountWrappedApp(
         is_demo: false
       });
     } catch (err) {
+      state.dataset = null;
+      state.selectedYear = null;
+      state.metrics = null;
+      state.deck = null;
+      state.currentCardIndex = 0;
+      state.shareStatusMessage = null;
+      state.activeView = 'landing';
+
       const errorCategory: UploadErrorCategory =
         err instanceof FileImportError ||
         err instanceof ZipCsvParseError ||
@@ -913,7 +1020,8 @@ export function mountWrappedApp(
       analyticsService.trackEvent('upload_failed', {
         error_category: errorCategory
       });
-      const activeMessages = getMessages(getUserPreferences().interfaceLocale);
+      const activeLocale = getUserPreferences().interfaceLocale;
+      const activeMessages = getMessages(activeLocale);
       if (err instanceof FileImportError) {
         if (err.errorCategory === 'empty_file') {
           state.errorMessage = formatTemplate(activeMessages.errors.fileEmptyTemplate, {
@@ -926,11 +1034,13 @@ export function mountWrappedApp(
             sizeMb
           });
         } else if (err.errorCategory === 'unsupported_format') {
-          state.errorMessage = formatTemplate(activeMessages.errors.unsupportedFormatTemplate, {
-            fileName: file.name
-          });
+          state.errorMessage = file?.name
+            ? formatTemplate(activeMessages.errors.unsupportedFormatTemplate, {
+                fileName: file.name
+              })
+            : activeMessages.errors.pleaseSelectValidFile;
         } else {
-          state.errorMessage = err.message;
+          state.errorMessage = activeMessages.landing.uploadFallbackError;
         }
       } else if (err instanceof ZipCsvParseError) {
         if (err.errorCategory === 'invalid_zip') {
@@ -939,14 +1049,46 @@ export function mountWrappedApp(
           } else {
             state.errorMessage = activeMessages.errors.zipCorrupted;
           }
+        } else if (err.errorCategory === 'file_too_large') {
+          const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+          state.errorMessage = formatTemplate(activeMessages.errors.fileTooLargeTemplate, {
+            fileName: file.name,
+            sizeMb
+          });
+        } else if (err.errorCategory === 'parse_error') {
+          if (
+            err.message.includes('empty and contains no observation records') ||
+            err.message.includes('is empty')
+          ) {
+            state.errorMessage = activeMessages.errors.csvEmpty;
+          } else {
+            state.errorMessage = activeMessages.errors.csvNoRows;
+          }
         } else {
-          state.errorMessage = err.message;
+          state.errorMessage = activeMessages.landing.uploadFallbackError;
+        }
+      } else if (err instanceof DataValidationError) {
+        if (err.code === 'NO_VALID_YEARS') {
+          state.errorMessage = activeMessages.errors.noValidDates;
+        } else if (err.code === 'EMPTY_DECK') {
+          state.errorMessage = activeMessages.errors.insufficientDataForStories;
+        } else if (
+          err.code === 'MISSING_REQUIRED_COLUMNS' ||
+          err.errorCategory === 'missing_columns'
+        ) {
+          const cols = formatRequiredFieldList(
+            err.missingRequiredFields,
+            activeLocale
+          );
+          state.errorMessage = formatTemplate(
+            activeMessages.errors.missingRequiredColumnsTemplate,
+            { cols: cols || err.missingRequiredFields.join(', ') }
+          );
+        } else {
+          state.errorMessage = activeMessages.landing.uploadFallbackError;
         }
       } else {
-        state.errorMessage =
-          err instanceof Error
-            ? err.message
-            : activeMessages.landing.uploadFallbackError;
+        state.errorMessage = activeMessages.landing.uploadFallbackError;
       }
     } finally {
       state.isLoading = false;
@@ -1085,6 +1227,7 @@ export function mountWrappedApp(
     if (
       state.activeView !== 'story' ||
       !state.deck ||
+      state.deck.cards.length === 0 ||
       !state.dataset ||
       state.selectedYear === null
     ) {
@@ -1092,17 +1235,23 @@ export function mountWrappedApp(
         document.body.classList.remove('story-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
         document.body.classList.add('landing-mode');
       }
+      if (state.activeView === 'story') {
+        state.activeView = 'landing';
+        if (!state.errorMessage) {
+          state.errorMessage = uiMessages.errors.insufficientDataForStories;
+        }
+      }
       renderLandingPage(root, {
         isLoading: state.isLoading,
         errorMessage: state.errorMessage,
-        hasActiveSession: Boolean(state.deck),
+        hasActiveSession: Boolean(state.deck && state.deck.cards.length > 0),
         activeSessionYear: state.selectedYear,
         locale: currentLocale,
         onFileSelected: (file) => {
           void handleFileSelection(file);
         },
         onResumeSession: () => {
-          if (state.deck) {
+          if (state.deck && state.deck.cards.length > 0) {
             navigateToView('story');
           }
         },
@@ -1126,7 +1275,25 @@ export function mountWrappedApp(
     }
 
     const deck = state.deck;
-    const activeCard = deck.cards[state.currentCardIndex] ?? deck.cards[0]!;
+    if (!deck || deck.cards.length === 0) {
+      state.activeView = 'landing';
+      if (!state.errorMessage) {
+        state.errorMessage = uiMessages.errors.insufficientDataForStories;
+      }
+      render();
+      return;
+    }
+
+    const activeCard = deck.cards[state.currentCardIndex] ?? deck.cards[0];
+    if (!activeCard) {
+      state.activeView = 'landing';
+      if (!state.errorMessage) {
+        state.errorMessage = uiMessages.errors.insufficientDataForStories;
+      }
+      render();
+      return;
+    }
+
     const activeTheme = getCardTheme(activeCard);
     const totalCards = deck.cards.length;
     const isLastCard = state.currentCardIndex >= totalCards - 1;
@@ -1301,7 +1468,7 @@ export function mountWrappedApp(
       nextIndex: number,
       focusHint?: 'progress' | 'stage'
     ): void => {
-      if (!state.deck) {
+      if (!state.deck || state.deck.cards.length === 0) {
         return;
       }
       const bounded = Math.max(0, Math.min(state.deck.cards.length - 1, nextIndex));
@@ -1328,7 +1495,7 @@ export function mountWrappedApp(
       direction: 'prev' | 'next',
       focusHint?: 'progress' | 'stage'
     ): void => {
-      if (!state.deck) {
+      if (!state.deck || state.deck.cards.length === 0) {
         return;
       }
       const nextIndex = computeNextStoryIndex(
@@ -1642,6 +1809,7 @@ export function mountWrappedApp(
     if (
       state.activeView !== 'story' ||
       !state.deck ||
+      state.deck.cards.length === 0 ||
       aboutDialog?.open ||
       anyOpenDialog
     ) {

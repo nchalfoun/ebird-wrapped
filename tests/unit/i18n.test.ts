@@ -101,6 +101,12 @@ describe('i18n Architecture & Formatting Helpers (Stage 1)', () => {
       expect(messages.errors.pleaseSelectValidFile).toContain('valid eBird export file');
       expect(messages.errors.zipCorrupted).toContain('corrupted');
       expect(messages.errors.missingRequiredColumnsTemplate).toContain('{cols}');
+      expect(messages.errors.noValidDates).toBeTruthy();
+      expect(messages.errors.insufficientDataForStories).toBeTruthy();
+
+      const esMessages = getMessages('es-419');
+      expect(esMessages.errors.noValidDates).toContain('fechas válidas');
+      expect(esMessages.errors.insufficientDataForStories).toContain('suficiente actividad');
     });
   });
 
