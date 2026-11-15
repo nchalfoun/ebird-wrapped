@@ -533,24 +533,12 @@ export function buildStandaloneExportSvgMarkup(
         img.setAttribute('height', String(scaledSize));
       }
       if (img.style) {
-        img.style.width = `${scaledSize}px`;
-        img.style.height = `${scaledSize}px`;
-        img.style.minWidth = `${scaledSize}px`;
-        img.style.minHeight = `${scaledSize}px`;
-        img.style.maxWidth = 'none';
-        img.style.maxHeight = 'none';
-        img.style.objectFit = 'contain';
-        img.style.display = 'block';
         img.style.transform = 'translateZ(0)';
         (img.style as unknown as Record<string, string>)['-webkit-transform'] = 'translateZ(0)';
         (img.style as unknown as Record<string, string>)['backface-visibility'] = 'hidden';
         (img.style as unknown as Record<string, string>)['-webkit-backface-visibility'] = 'hidden';
       }
       if (parentEl && parentEl.style) {
-        parentEl.style.width = `${scaledSize}px`;
-        parentEl.style.height = `${scaledSize}px`;
-        parentEl.style.minWidth = `${scaledSize}px`;
-        parentEl.style.minHeight = `${scaledSize}px`;
         parentEl.style.transform = 'translateZ(0)';
         (parentEl.style as unknown as Record<string, string>)['-webkit-transform'] = 'translateZ(0)';
       }
