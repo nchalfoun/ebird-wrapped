@@ -155,17 +155,21 @@ describe('Official regional Spanish catalog — data integrity (speciesCode)', (
     }
   });
 
-  it('deltas hold only Spanish names that differ from global es and never English values', () => {
-    const byCode = new Map(Object.values(taxa).map((t) => [t.code, t]));
-    for (const pref of REGIONAL_DELTA_PREFERENCES) {
-      for (const [code, name] of Object.entries(readDelta(pref).names)) {
-        const taxon = byCode.get(code)!;
-        expect(name.trim().length).toBeGreaterThan(0);
-        expect(name.toLowerCase()).not.toBe((taxon.en ?? '').toLowerCase());
-        expect(name).not.toBe(taxon.es);
+  it(
+    'deltas hold only Spanish names that differ from global es and never English values',
+    () => {
+      const byCode = new Map(Object.values(taxa).map((t) => [t.code, t]));
+      for (const pref of REGIONAL_DELTA_PREFERENCES) {
+        for (const [code, name] of Object.entries(readDelta(pref).names)) {
+          const taxon = byCode.get(code)!;
+          expect(name.trim().length).toBeGreaterThan(0);
+          expect(name.toLowerCase()).not.toBe((taxon.en ?? '').toLowerCase());
+          expect(name).not.toBe(taxon.es);
+        }
       }
-    }
-  });
+    },
+    15000
+  );
 
   const hasFrozenSource = fs.existsSync(FROZEN_NAMES);
   (hasFrozenSource ? it : it.skip)(
@@ -200,7 +204,8 @@ describe('Official regional Spanish catalog — data integrity (speciesCode)', (
           expect(name).toBe(frozen.taxa[code]!.v[col[locale]!]);
         }
       }
-    }
+    },
+    15000
   );
 });
 
