@@ -133,6 +133,30 @@ function isInfoPageId(view: AppView): view is InfoPageId {
   return view === 'about' || view === 'how-it-works' || view === 'terms';
 }
 
+/**
+ * Determines whether a requested pathname matches a valid eBird Wrapped root URL:
+ * - /ebirdwrapped/
+ * - /ebirdwrapped/index.html
+ * - /ebirdwrapped (without trailing slash)
+ * - / or /index.html (for local development or testing environments)
+ */
+export function isAppRootPath(pathname?: string | null): boolean {
+  if (pathname === undefined || pathname === null || pathname === '') {
+    return true;
+  }
+  if (typeof pathname !== 'string') {
+    return false;
+  }
+  const trimmed = pathname.trim();
+  const normalized = trimmed.replace(/\/+$/, '') || '/';
+  return (
+    normalized === '/ebirdwrapped' ||
+    normalized === '/ebirdwrapped/index.html' ||
+    normalized === '/' ||
+    normalized === '/index.html'
+  );
+}
+
 export function resolveViewFromHash(
   hash: string
 ): AppView {
@@ -156,6 +180,19 @@ export function resolveViewFromHash(
     return 'landing';
   }
   return 'not-found';
+}
+
+/**
+ * Resolves the active AppView based on both the pathname and hash.
+ * If the pathname is within or outside /ebirdwrapped/ but does not match
+ * an approved app root, it returns 'not-found'. Otherwise, it delegates
+ * to resolveViewFromHash.
+ */
+export function resolveAppView(pathname: string, hash: string): AppView {
+  if (!isAppRootPath(pathname)) {
+    return 'not-found';
+  }
+  return resolveViewFromHash(hash);
 }
 
 export interface StoryPlayerState {
@@ -732,9 +769,15 @@ export function mountWrappedApp(
     syncDocumentMetaDescription(initialMessages.document.description);
   }
 
+  const initialPathname =
+    typeof window !== 'undefined' && window.location && typeof window.location.pathname === 'string'
+      ? window.location.pathname
+      : '/';
   const initialHash =
-    typeof window !== 'undefined' ? window.location.hash : '';
-  const initialView: AppView = resolveViewFromHash(initialHash);
+    typeof window !== 'undefined' && window.location && typeof window.location.hash === 'string'
+      ? window.location.hash
+      : '';
+  const initialView: AppView = resolveAppView(initialPathname, initialHash);
 
   const state: StoryPlayerState = {
     dataset: null,
@@ -915,13 +958,25 @@ export function mountWrappedApp(
       ensureRegionalCatalogLoaded(getUserPreferences().speciesNamePreference, false);
     }
     if (typeof window !== 'undefined' && typeof window.history !== 'undefined') {
+      const currentPath = window.location.pathname || '';
+      const isPathValid = isAppRootPath(currentPath);
+      const canonicalRoot = currentPath.startsWith('/ebirdwrapped')
+        ? '/ebirdwrapped/'
+        : (currentPath === '' || currentPath === '/' || currentPath.endsWith('/index.html') ? '/' : '/ebirdwrapped/');
+
+      const targetPath = (view === 'landing' || !isPathValid)
+        ? canonicalRoot
+        : currentPath;
+
       const targetHash = isInfoPageId(view)
         ? `#/${view}`
         : view === 'not-found'
           ? (window.location.hash || '#/404')
           : '';
-      if (window.location.hash !== targetHash) {
-        const cleanUrl = `${window.location.pathname}${window.location.search}${targetHash}`;
+
+      const cleanUrl = `${targetPath}${targetHash ? window.location.search : ''}${targetHash}`;
+      const currentFullUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (window.location.hash !== targetHash || currentFullUrl !== cleanUrl) {
         window.history.replaceState(null, '', cleanUrl);
       }
       if (didChangeView && typeof window.scrollTo === 'function') {
@@ -1908,8 +1963,12 @@ export function mountWrappedApp(
     trackCurrentStoryIfNeeded();
   });
 
-  window.addEventListener('hashchange', () => {
-    const nextView = resolveViewFromHash(window.location.hash);
+  const handleRouteSync = () => {
+    const currentPath =
+      typeof window !== 'undefined' && window.location ? window.location.pathname : '';
+    const currentHash =
+      typeof window !== 'undefined' && window.location ? window.location.hash : '';
+    const nextView = resolveAppView(currentPath, currentHash);
     const didChange = state.activeView !== nextView;
     state.activeView = nextView;
     render();
@@ -1917,7 +1976,10 @@ export function mountWrappedApp(
       trackCurrentPageView();
       trackCurrentStoryIfNeeded();
     }
-  });
+  };
+
+  window.addEventListener('hashchange', handleRouteSync);
+  window.addEventListener('popstate', handleRouteSync);
 
   const consentMountParent =
     root.parentElement ??
@@ -1981,6 +2043,10 @@ export function mountWrappedApp(
 
   return () => {
     unsubscribePrefs();
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('hashchange', handleRouteSync);
+      window.removeEventListener('popstate', handleRouteSync);
+    }
     if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
       const devBar = document.getElementById('ebird-dev-qa-bar');
       devBar?.remove();

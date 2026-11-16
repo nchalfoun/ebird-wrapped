@@ -16,9 +16,11 @@ import {
   formatStoryPositionCounter,
   getShareCompletionStatusMessage,
   isInteractiveStoryTarget,
+  isAppRootPath,
   mountWrappedApp,
   recomputeStoryPlayerDeck,
   renderStoryCardBody,
+  resolveAppView,
   resolveStoryTapZone,
   resolveViewFromHash,
   syncDocumentMetaDescription,
@@ -1726,7 +1728,293 @@ describe('Story Player & Global Footer Components', () => {
         // Restored to landing
         expect(mockDoc.title).toBe(getMessages('en').document.title);
         expect(metaRobots).toBeNull();
+        expect(replacedUrl).toBe('/ebirdwrapped/');
         expect(containerHtml).toContain(getMessages('en').landing.ctaLabel);
+
+        unmount();
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+        (globalThis as unknown as Record<string, unknown>).window = origWin;
+      }
+    });
+
+    it('identifies valid app root pathnames and rejects unknown pathnames (isAppRootPath)', () => {
+      // Valid paths
+      expect(isAppRootPath('/ebirdwrapped/')).toBe(true);
+      expect(isAppRootPath('/ebirdwrapped')).toBe(true);
+      expect(isAppRootPath('/ebirdwrapped/index.html')).toBe(true);
+      expect(isAppRootPath('/')).toBe(true);
+      expect(isAppRootPath('/index.html')).toBe(true);
+      expect(isAppRootPath('')).toBe(true);
+
+      // Unknown / invalid paths (must trigger 404)
+      expect(isAppRootPath('/ebirdwrapped/a')).toBe(false);
+      expect(isAppRootPath('/ebirdwrapped/a.html')).toBe(false);
+      expect(isAppRootPath('/ebirdwrapped/a/')).toBe(false);
+      expect(isAppRootPath('/ebirdwrapped/a/b')).toBe(false);
+      expect(isAppRootPath('/ebirdwrapped/about')).toBe(false);
+      expect(isAppRootPath('/ebirdwrapped/random-page.html')).toBe(false);
+      expect(isAppRootPath('/another-app')).toBe(false);
+    });
+
+    it('resolves AppView considering both pathname and hash (resolveAppView)', () => {
+      // Valid pathnames with valid hashes
+      expect(resolveAppView('/ebirdwrapped/', '')).toBe('landing');
+      expect(resolveAppView('/ebirdwrapped/', '#/')).toBe('landing');
+      expect(resolveAppView('/ebirdwrapped/index.html', '')).toBe('landing');
+      expect(resolveAppView('/ebirdwrapped/', '#/about')).toBe('about');
+      expect(resolveAppView('/ebirdwrapped/', '#/terms')).toBe('terms');
+      expect(resolveAppView('/ebirdwrapped/', '#/how-it-works')).toBe('how-it-works');
+      expect(resolveAppView('/ebirdwrapped/', '#/preview-personalities')).toBe('preview-personalities');
+
+      // Valid pathnames with unknown hashes
+      expect(resolveAppView('/ebirdwrapped/', '#/unknown-route')).toBe('not-found');
+
+      // Unknown pathnames without hash (all should resolve to 'not-found')
+      expect(resolveAppView('/ebirdwrapped/a', '')).toBe('not-found');
+      expect(resolveAppView('/ebirdwrapped/a.html', '')).toBe('not-found');
+      expect(resolveAppView('/ebirdwrapped/a/', '')).toBe('not-found');
+      expect(resolveAppView('/ebirdwrapped/a/b', '')).toBe('not-found');
+
+      // Unknown pathnames with valid or invalid hashes (path takes precedence)
+      expect(resolveAppView('/ebirdwrapped/a', '#/about')).toBe('not-found');
+      expect(resolveAppView('/ebirdwrapped/a.html', '#/terms')).toBe('not-found');
+    });
+
+    it('mounts into 404 view for unknown pathnames (/ebirdwrapped/a, a.html, a/, a/b) and normalizes URL to /ebirdwrapped/ on return', () => {
+      const origDoc = (globalThis as unknown as Record<string, unknown>).document;
+      const origWin = (globalThis as unknown as Record<string, unknown>).window;
+
+      const testUnknownPaths = [
+        '/ebirdwrapped/a',
+        '/ebirdwrapped/a.html',
+        '/ebirdwrapped/a/',
+        '/ebirdwrapped/a/b'
+      ];
+
+      for (const unknownPath of testUnknownPaths) {
+        let metaRobots: { name: string; content: string; setAttribute: Function; remove: Function } | null = null;
+        let replacedUrl = '';
+        const registeredListeners: Record<string, Array<(ev?: unknown) => void>> = {};
+
+        const mockDoc = {
+          title: 'Initial Title',
+          head: {
+            appendChild: vi.fn((el) => el)
+          },
+          documentElement: {
+            lang: 'en',
+            setAttribute: vi.fn(),
+            removeAttribute: vi.fn()
+          },
+          body: {
+            setAttribute: vi.fn(),
+            removeAttribute: vi.fn(),
+            classList: {
+              add: vi.fn(),
+              remove: vi.fn(),
+              contains: vi.fn().mockReturnValue(false)
+            }
+          },
+          createElement: (tag: string) => {
+            if (tag === 'meta') {
+              const meta = {
+                name: '',
+                content: '',
+                setAttribute: (_k: string, v: string) => {
+                  meta.content = v;
+                },
+                remove: () => {
+                  metaRobots = null;
+                }
+              };
+              metaRobots = meta;
+              return meta;
+            }
+            return {
+              setAttribute: vi.fn(),
+              focus: vi.fn(),
+              addEventListener: vi.fn()
+            };
+          },
+          querySelector: (sel: string) => {
+            if (sel === 'meta[name="robots"]') return metaRobots;
+            return null;
+          },
+          querySelectorAll: () => []
+        };
+
+        const mockWin = {
+          location: {
+            pathname: unknownPath,
+            search: '',
+            hash: ''
+          },
+          history: {
+            replaceState: (_data: any, _title: string, url: string) => {
+              replacedUrl = url;
+              const pathOnly = (url.split('#')[0] ?? '').split('?')[0] ?? '';
+              mockWin.location.pathname = pathOnly;
+              mockWin.location.hash = url.includes('#') ? url.substring(url.indexOf('#')) : '';
+            }
+          },
+          addEventListener: (event: string, handler: (ev?: unknown) => void) => {
+            registeredListeners[event] = registeredListeners[event] ?? [];
+            registeredListeners[event].push(handler);
+          },
+          removeEventListener: vi.fn(),
+          scrollTo: vi.fn(),
+          setTimeout: (fn: Function) => setTimeout(fn, 0),
+          clearTimeout: (id: unknown) => clearTimeout(id as any)
+        };
+
+        (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+        (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+        try {
+          let containerHtml = '';
+          let buttonHandler: (() => void) | null = null;
+
+          const rootContainer = {
+            get innerHTML() {
+              return containerHtml;
+            },
+            set innerHTML(val: string) {
+              containerHtml = val;
+            },
+            querySelector: (sel: string) => {
+              if (sel === '#not-found-back-btn') {
+                return {
+                  addEventListener: (_ev: string, handler: () => void) => {
+                    buttonHandler = handler;
+                  }
+                };
+              }
+              return null;
+            },
+            querySelectorAll: () => []
+          } as unknown as HTMLElement;
+
+          resetUserPreferences();
+          const unmount = mountWrappedApp(rootContainer);
+
+          // Booted directly into 404 because unknownPath is not an app root
+          expect(mockDoc.title).toBe('404: Page Not Found · eBird Wrapped');
+          expect((metaRobots as any)?.content).toBe('noindex, nofollow');
+          expect(containerHtml).toContain('Looks like this bird flew the coop!');
+          expect(containerHtml).toContain('404');
+          expect(buttonHandler).toBeDefined();
+
+          // Clicking Back to eBird Wrapped button
+          buttonHandler!();
+
+          // Navigated to landing AND erased the invalid pathname back to /ebirdwrapped/
+          expect(mockDoc.title).toBe(getMessages('en').document.title);
+          expect(metaRobots).toBeNull();
+          expect(replacedUrl).toBe('/ebirdwrapped/');
+          expect(mockWin.location.pathname).toBe('/ebirdwrapped/');
+          expect(containerHtml).toContain(getMessages('en').landing.ctaLabel);
+
+          unmount();
+        } finally {
+          (globalThis as unknown as Record<string, unknown>).document = origDoc;
+          (globalThis as unknown as Record<string, unknown>).window = origWin;
+        }
+      }
+    });
+
+    it('synchronizes view on popstate and hashchange across valid and invalid paths', () => {
+      const origDoc = (globalThis as unknown as Record<string, unknown>).document;
+      const origWin = (globalThis as unknown as Record<string, unknown>).window;
+
+      let metaRobots: { name: string; content: string; setAttribute: Function; remove: Function } | null = null;
+      const registeredListeners: Record<string, Array<(ev?: unknown) => void>> = {};
+
+      const mockDoc = {
+        title: 'Initial Title',
+        head: { appendChild: vi.fn((el) => el) },
+        documentElement: { lang: 'en', setAttribute: vi.fn(), removeAttribute: vi.fn() },
+        body: {
+          setAttribute: vi.fn(),
+          removeAttribute: vi.fn(),
+          classList: { add: vi.fn(), remove: vi.fn(), contains: vi.fn().mockReturnValue(false) }
+        },
+        createElement: (tag: string) => {
+          if (tag === 'meta') {
+            const meta = {
+              name: '',
+              content: '',
+              setAttribute: (_k: string, v: string) => { meta.content = v; },
+              remove: () => { metaRobots = null; }
+            };
+            metaRobots = meta;
+            return meta;
+          }
+          return { setAttribute: vi.fn(), focus: vi.fn(), addEventListener: vi.fn() };
+        },
+        querySelector: (sel: string) => {
+          if (sel === 'meta[name="robots"]') return metaRobots;
+          return null;
+        },
+        querySelectorAll: () => []
+      };
+
+      const mockWin = {
+        location: { pathname: '/ebirdwrapped/', search: '', hash: '' },
+        history: {
+          replaceState: (_data: any, _title: string, url: string) => {
+            const pathOnly = (url.split('#')[0] ?? '').split('?')[0] ?? '';
+            mockWin.location.pathname = pathOnly;
+            mockWin.location.hash = url.includes('#') ? url.substring(url.indexOf('#')) : '';
+          }
+        },
+        addEventListener: (event: string, handler: (ev?: unknown) => void) => {
+          registeredListeners[event] = registeredListeners[event] ?? [];
+          registeredListeners[event].push(handler);
+        },
+        removeEventListener: vi.fn(),
+        scrollTo: vi.fn(),
+        setTimeout: (fn: Function) => setTimeout(fn, 0),
+        clearTimeout: (id: unknown) => clearTimeout(id as any)
+      };
+
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+      (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+      try {
+        let containerHtml = '';
+        const rootContainer = {
+          get innerHTML() { return containerHtml; },
+          set innerHTML(val: string) { containerHtml = val; },
+          querySelector: () => null,
+          querySelectorAll: () => []
+        } as unknown as HTMLElement;
+
+        resetUserPreferences();
+        const unmount = mountWrappedApp(rootContainer);
+
+        // Starts on landing
+        expect(containerHtml).toContain(getMessages('en').landing.ctaLabel);
+        expect(mockDoc.title).toBe(getMessages('en').document.title);
+
+        // Simulate popstate navigation to an invalid pathname
+        mockWin.location.pathname = '/ebirdwrapped/a.html';
+        const popHandler = registeredListeners['popstate']?.[0];
+        expect(popHandler).toBeDefined();
+        popHandler!();
+
+        // Should switch to 404 view
+        expect(mockDoc.title).toBe('404: Page Not Found · eBird Wrapped');
+        expect(containerHtml).toContain('Looks like this bird flew the coop!');
+
+        // Simulate popstate back to valid root with hash
+        mockWin.location.pathname = '/ebirdwrapped/';
+        mockWin.location.hash = '#/about';
+        popHandler!();
+
+        // Should switch to about view
+        expect(mockDoc.title).toBe(`${getMessages('en').infoPages.about.title} · eBird Wrapped`);
+        expect(containerHtml).toContain(getMessages('en').infoPages.about.title);
 
         unmount();
       } finally {
