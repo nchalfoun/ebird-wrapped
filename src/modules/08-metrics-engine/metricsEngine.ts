@@ -928,6 +928,116 @@ export function toShareSafeMetrics(
   return cloned;
 }
 
+interface YearlyHistoricalSummaryStats {
+  readonly checklistsCount: number;
+  readonly activeDatesSorted: string[];
+  readonly observedMonthsCount: number;
+  readonly firstObservedMonth: number | null;
+  readonly lastObservedMonth: number | null;
+  readonly uniqueCountableSpeciesCount: number;
+  readonly highConfidenceSpeciesCount: number;
+  readonly mediumConfidenceSpeciesCount: number;
+}
+
+function parseIsoMonthString(iso: string): number | null {
+  if (!iso) return null;
+  const m = iso.split('-')[1];
+  return m ? Number.parseInt(m, 10) : null;
+}
+
+/**
+ * Pre-aggregates historical scalar metrics (checklists, active dates, months, countable species)
+ * across all available years in a single linear pass over checklists and observations, eliminating
+ * the redundant O(Years * N) reconstruction of full YearDatasetSlices for prior years.
+ */
+function computeYearlyHistoricalStats(
+  dataset: ProcessedDataset
+): Map<number, YearlyHistoricalSummaryStats> {
+  const years = dataset.availableYearsDesc;
+  if (!years || years.length <= 1) {
+    return new Map();
+  }
+
+  // 1. Single pass over checklistsMap: accumulate checklist count, dates, and months by year
+  const checklistAccByYear = new Map<
+    number,
+    {
+      count: number;
+      activeDatesSet: Set<string>;
+      monthsSet: Set<number>;
+    }
+  >();
+
+  for (const yr of years) {
+    checklistAccByYear.set(yr, {
+      count: 0,
+      activeDatesSet: new Set<string>(),
+      monthsSet: new Set<number>()
+    });
+  }
+
+  for (const chk of dataset.checklistsMap.values()) {
+    if (chk.year === null) continue;
+    const bucket = checklistAccByYear.get(chk.year);
+    if (!bucket) continue;
+    bucket.count += 1;
+    if (chk.date) {
+      bucket.activeDatesSet.add(chk.date);
+    }
+    if (chk.month !== null) {
+      bucket.monthsSet.add(chk.month);
+    }
+  }
+
+  // 2. Single pass over observations: accumulate distinct countable species binomials by year
+  const speciesSetByYear = new Map<number, Set<string>>();
+  for (const yr of years) {
+    speciesSetByYear.set(yr, new Set<string>());
+  }
+
+  for (const obs of dataset.observations) {
+    if (obs.year === null || !obs.normalizedScientificName) continue;
+    const spSet = speciesSetByYear.get(obs.year);
+    if (!spSet) continue;
+
+    const resolved = dataset.taxonCatalog.get(obs.normalizedScientificName);
+    if (resolved?.isCountableSpecies && resolved.speciesBinomial) {
+      spSet.add(resolved.speciesBinomial);
+    }
+  }
+
+  // 3. Assemble YearlyHistoricalSummaryStats per year
+  const result = new Map<number, YearlyHistoricalSummaryStats>();
+  for (const yr of years) {
+    const chkData = checklistAccByYear.get(yr)!;
+    const activeDatesSorted = Array.from(chkData.activeDatesSet).sort();
+    const firstDate = activeDatesSorted[0] ?? '';
+    const lastDate = activeDatesSorted[activeDatesSorted.length - 1] ?? '';
+
+    const spSet = speciesSetByYear.get(yr)!;
+    let high = 0;
+    let medium = 0;
+    for (const spKey of spSet) {
+      const taxon = dataset.taxonCatalog.get(spKey);
+      if (taxon?.resolutionConfidence === 'high') high += 1;
+      else medium += 1;
+    }
+
+    result.set(yr, {
+      checklistsCount: chkData.count,
+      activeDatesSorted,
+      observedMonthsCount: chkData.monthsSet.size,
+      firstObservedMonth: parseIsoMonthString(firstDate),
+      lastObservedMonth: parseIsoMonthString(lastDate),
+      uniqueCountableSpeciesCount: spSet.size,
+      highConfidenceSpeciesCount: high,
+      mediumConfidenceSpeciesCount: medium
+    });
+  }
+
+  return result;
+}
+
 function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
@@ -3458,47 +3568,74 @@ export function evaluateWrappedMetrics(
   // ---------------------------------------------------------------------------
   // 13. Year-over-Year Context & Historical Integrity Safeguards
   // ---------------------------------------------------------------------------
+  const yearlyHistoricalStats = computeYearlyHistoricalStats(dataset);
+
   const historicalYearsSummary: HistoricalYearSummaryItem[] =
     dataset.availableYearsDesc.map((yr) => {
-      const slice =
-        yr === targetYear
-          ? yearSlice
-          : getDatasetYearSlice(dataset, yr, referenceYear);
+      if (yr === targetYear) {
+        const yrContext = classifyYearTemporalContext(
+          yr,
+          dataset.availableYearsDesc,
+          yearSlice.activeDatesSorted,
+          referenceYear
+        );
+
+        let yrHigh = 0;
+        let yrMedium = 0;
+        for (const spKey of yearSlice.speciesSummariesMap.keys()) {
+          const taxon = dataset.taxonCatalog.get(spKey);
+          if (taxon?.resolutionConfidence === 'high') yrHigh += 1;
+          else yrMedium += 1;
+        }
+
+        const firstDate = yearSlice.earliestObservationDateInYear;
+        const lastDate = yearSlice.latestObservationDateInYear;
+
+        return {
+          year: yr,
+          temporalContext: yrContext,
+          historicalCompletenessVerifiable: false,
+          observedMonthsCount: yearSlice.monthsCoveredCount,
+          firstObservedMonth: parseIsoMonthString(firstDate),
+          lastObservedMonth: parseIsoMonthString(lastDate),
+          checklistsCount: yearSlice.checklistsMap.size,
+          activeDaysCount: yearSlice.activeDatesSorted.length,
+          uniqueCountableSpeciesCount: yearSlice.speciesSummariesMap.size,
+          highConfidenceSpeciesCount: yrHigh,
+          mediumConfidenceSpeciesCount: yrMedium
+        };
+      }
+
+      const stats = yearlyHistoricalStats.get(yr) ?? {
+        checklistsCount: 0,
+        activeDatesSorted: [],
+        observedMonthsCount: 0,
+        firstObservedMonth: null,
+        lastObservedMonth: null,
+        uniqueCountableSpeciesCount: 0,
+        highConfidenceSpeciesCount: 0,
+        mediumConfidenceSpeciesCount: 0
+      };
+
       const yrContext = classifyYearTemporalContext(
         yr,
         dataset.availableYearsDesc,
-        slice.activeDatesSorted,
+        stats.activeDatesSorted,
         referenceYear
       );
-
-      let yrHigh = 0;
-      let yrMedium = 0;
-      for (const spKey of slice.speciesSummariesMap.keys()) {
-        const taxon = dataset.taxonCatalog.get(spKey);
-        if (taxon?.resolutionConfidence === 'high') yrHigh += 1;
-        else yrMedium += 1;
-      }
-
-      const firstDate = slice.earliestObservationDateInYear;
-      const lastDate = slice.latestObservationDateInYear;
-      const parseIsoMonth = (iso: string): number | null => {
-        if (!iso) return null;
-        const m = iso.split('-')[1];
-        return m ? Number.parseInt(m, 10) : null;
-      };
 
       return {
         year: yr,
         temporalContext: yrContext,
         historicalCompletenessVerifiable: false,
-        observedMonthsCount: slice.monthsCoveredCount,
-        firstObservedMonth: parseIsoMonth(firstDate),
-        lastObservedMonth: parseIsoMonth(lastDate),
-        checklistsCount: slice.checklistsMap.size,
-        activeDaysCount: slice.activeDatesSorted.length,
-        uniqueCountableSpeciesCount: slice.speciesSummariesMap.size,
-        highConfidenceSpeciesCount: yrHigh,
-        mediumConfidenceSpeciesCount: yrMedium
+        observedMonthsCount: stats.observedMonthsCount,
+        firstObservedMonth: stats.firstObservedMonth,
+        lastObservedMonth: stats.lastObservedMonth,
+        checklistsCount: stats.checklistsCount,
+        activeDaysCount: stats.activeDatesSorted.length,
+        uniqueCountableSpeciesCount: stats.uniqueCountableSpeciesCount,
+        highConfidenceSpeciesCount: stats.highConfidenceSpeciesCount,
+        mediumConfidenceSpeciesCount: stats.mediumConfidenceSpeciesCount
       };
     });
 
