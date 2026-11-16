@@ -476,6 +476,13 @@ export interface LocaleMessages {
     readonly stickerProjectName: string;
     readonly stickerProjectUrl: string;
   };
+  readonly notFound: {
+    readonly number: string;
+    readonly title: string;
+    readonly description: string;
+    readonly button: string;
+    readonly documentTitle: string;
+  };
   readonly infoPages: {
     readonly homeLabel: string;
     readonly homeAriaLabel: string;

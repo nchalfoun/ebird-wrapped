@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatHtmlTemplate, getMessages } from '../../src/i18n';
 import { renderInfoPage, renderNestHomeIcon } from '../../src/modules/10-story-player/infoPages';
 import { renderLandingPage } from '../../src/modules/10-story-player/landingPage';
+import { renderNotFoundPage } from '../../src/modules/10-story-player/notFoundPage';
 import {
   bindGlobalFooterLinks,
   renderGlobalFooter,
@@ -21,6 +22,7 @@ import {
   resolveStoryTapZone,
   resolveViewFromHash,
   syncDocumentMetaDescription,
+  syncDocumentMetaRobots,
   type StoryPlayerState
 } from '../../src/modules/10-story-player/storyPlayer';
 import {
@@ -248,8 +250,13 @@ describe('Story Player & Global Footer Components', () => {
     expect(resolveViewFromHash('#/about/')).toBe('about');
     expect(resolveViewFromHash('#/how-it-works')).toBe('how-it-works');
     expect(resolveViewFromHash('#/terms')).toBe('terms');
+    expect(resolveViewFromHash('#/preview-personalities')).toBe('preview-personalities');
+    expect(resolveViewFromHash('#/dev/personalities')).toBe('preview-personalities');
     expect(resolveViewFromHash('')).toBe('landing');
+    expect(resolveViewFromHash('#')).toBe('landing');
     expect(resolveViewFromHash('#/')).toBe('landing');
+    expect(resolveViewFromHash('#/unknown-route')).toBe('not-found');
+    expect(resolveViewFromHash('#/404')).toBe('not-found');
 
     const navigatedPages: InfoPageId[] = [];
     let prevented = false;
@@ -1412,6 +1419,320 @@ describe('Story Player & Global Footer Components', () => {
       expect(htmlEs).toContain(expectedEs);
       expect(htmlEs).not.toContain('E_INTERNAL_CRASH');
       expect(htmlEs).not.toContain('0xdeadbeef');
+    });
+  });
+
+  describe('404 Not Found View & Route Transitions', () => {
+    function createMockNotFoundContainer() {
+      let html = '';
+      const listeners: Record<string, (() => void)[]> = {};
+      const mockBtn = {
+        addEventListener: (ev: string, fn: () => void) => {
+          listeners[ev] = listeners[ev] ?? [];
+          listeners[ev].push(fn);
+        },
+        click: () => {
+          listeners['click']?.forEach((fn) => fn());
+        }
+      };
+      return {
+        get innerHTML() {
+          return html;
+        },
+        set innerHTML(val: string) {
+          html = val;
+        },
+        querySelector: (sel: string) => {
+          if (sel === '#not-found-back-btn') return mockBtn;
+          return null;
+        },
+        querySelectorAll: () => [],
+        clickBackBtn: () => mockBtn.click()
+      } as unknown as HTMLElement & { clickBackBtn: () => void };
+    }
+
+    it('renders the 404 view reusing the home landing template with approved English copy and footer', () => {
+      const container = createMockNotFoundContainer();
+      const onGoHome = vi.fn();
+      const onNavigatePage = vi.fn();
+
+      renderNotFoundPage(container, {
+        locale: 'en',
+        onGoHome,
+        onNavigatePage
+      });
+
+      // Verifies home landing structure is preserved
+      expect(container.innerHTML).toContain('id="landing-container"');
+      expect(container.innerHTML).toContain('landing-shell');
+      expect(container.innerHTML).toContain('landing-sky');
+      expect(container.innerHTML).toContain('landing-ground');
+      expect(container.innerHTML).toContain('landing-content');
+
+      // Verifies approved 404 copy
+      expect(container.innerHTML).toContain('404');
+      expect(container.innerHTML).toContain('Looks like this bird flew the coop!');
+      expect(container.innerHTML).toContain(
+        'We couldn&#39;t find the page you&#39;re looking for. It may have flown somewhere else.'
+      );
+      expect(container.innerHTML).toContain('Back to eBird Wrapped');
+
+      // Verifies home footer is preserved
+      expect(container.innerHTML).toContain('&copy; 2026 eBird Wrapped');
+      expect(container.innerHTML).toContain('How It Works');
+      expect(container.innerHTML).toContain('Terms &amp; Conditions');
+
+      // Verifies original home main block was replaced (no upload CTA, no privacy statement)
+      expect(container.innerHTML).not.toContain('Your year. Your birds.');
+      expect(container.innerHTML).not.toContain('Your eBird data is processed directly in your browser.');
+      expect(container.innerHTML).not.toContain('id="create-wrapped-cta"');
+
+      container.clickBackBtn();
+      expect(onGoHome).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders the 404 view reusing the home landing template with approved Spanish (es-419) copy', () => {
+      const container = createMockNotFoundContainer();
+      const onGoHome = vi.fn();
+
+      renderNotFoundPage(container, {
+        locale: 'es-419',
+        onGoHome
+      });
+
+      // Verifies home landing structure is preserved
+      expect(container.innerHTML).toContain('id="landing-container"');
+      expect(container.innerHTML).toContain('landing-sky');
+      expect(container.innerHTML).toContain('landing-ground');
+
+      // Verifies approved 404 copy
+      expect(container.innerHTML).toContain('404');
+      expect(container.innerHTML).toContain('¡Parece que este pájaro levantó vuelo!');
+      expect(container.innerHTML).toContain(
+        'No encontramos la página que buscás. Puede que haya volado hacia otro lado.'
+      );
+      expect(container.innerHTML).toContain('Volver a eBird Wrapped');
+
+      // Verifies home footer is preserved
+      expect(container.innerHTML).toContain('&copy; 2026 eBird Wrapped');
+      expect(container.innerHTML).toContain('Cómo Funciona');
+      expect(container.innerHTML).toContain('Términos y Condiciones');
+
+      // Verifies original home main block was replaced
+      expect(container.innerHTML).not.toContain('Tu año. Tus aves.');
+      expect(container.innerHTML).not.toContain('Tus datos de eBird se procesan directamente en tu navegador.');
+      expect(container.innerHTML).not.toContain('id="create-wrapped-cta"');
+
+      container.clickBackBtn();
+      expect(onGoHome).toHaveBeenCalledTimes(1);
+    });
+
+    it('manages meta robots tag dynamically (noindex, nofollow on 404, clean removal on landing)', () => {
+      const origDoc = globalThis.document;
+      const headChildren: HTMLElement[] = [];
+      const mockHead = {
+        appendChild: (el: HTMLElement) => {
+          headChildren.push(el);
+          return el;
+        }
+      };
+      let existingRobotsMeta: {
+        name: string;
+        content: string;
+        setAttribute: (key: string, val: string) => void;
+        remove: () => void;
+      } | null = null;
+
+      const mockDoc = {
+        head: mockHead,
+        querySelector: (selector: string) => {
+          if (selector === 'meta[name="robots"]') {
+            return existingRobotsMeta;
+          }
+          return null;
+        },
+        createElement: (tag: string) => {
+          const el = {
+            name: '',
+            content: '',
+            setAttribute: (key: string, val: string) => {
+              if (key === 'content') el.content = val;
+            },
+            remove: () => {
+              existingRobotsMeta = null;
+            }
+          };
+          if (tag === 'meta') {
+            existingRobotsMeta = el;
+          }
+          return el as unknown as HTMLElement;
+        }
+      };
+
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+
+      try {
+        // Apply noindex, nofollow
+        syncDocumentMetaRobots('noindex, nofollow');
+        expect(existingRobotsMeta).not.toBeNull();
+        expect((existingRobotsMeta as any)?.content).toBe('noindex, nofollow');
+
+        // Apply null to restore / remove
+        syncDocumentMetaRobots(null);
+        expect(existingRobotsMeta).toBeNull();
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+      }
+    });
+
+    it('mounts into 404 view when hash is unknown, sets noindex metadata and document title, and returns cleanly to landing', () => {
+      const origDoc = globalThis.document;
+      const origWin = globalThis.window;
+
+      const registeredListeners: Record<string, ((ev?: unknown) => void)[]> = {};
+      let replacedUrl = '';
+      let metaRobots: { name: string; content: string; remove: () => void } | null = null;
+
+      const mockDoc = {
+        title: '',
+        head: {
+          appendChild: (el: any) => el
+        },
+        documentElement: {
+          lang: 'en',
+          setAttribute: vi.fn(),
+          removeAttribute: vi.fn()
+        },
+        body: {
+          setAttribute: vi.fn(),
+          removeAttribute: vi.fn(),
+          classList: {
+            add: vi.fn(),
+            remove: vi.fn(),
+            contains: vi.fn().mockReturnValue(false)
+          }
+        },
+        createElement: (tag: string) => {
+          if (tag === 'meta') {
+            const meta = {
+              name: '',
+              content: '',
+              setAttribute: (_k: string, v: string) => {
+                meta.content = v;
+              },
+              remove: () => {
+                metaRobots = null;
+              }
+            };
+            metaRobots = meta;
+            return meta;
+          }
+          return {
+            setAttribute: vi.fn(),
+            focus: vi.fn(),
+            addEventListener: vi.fn()
+          };
+        },
+        querySelector: (sel: string) => {
+          if (sel === 'meta[name="robots"]') return metaRobots;
+          return null;
+        },
+        querySelectorAll: () => []
+      };
+
+      const mockWin = {
+        location: {
+          pathname: '/ebirdwrapped/',
+          search: '',
+          hash: '#/unknown-bird-route'
+        },
+        history: {
+          replaceState: (_data: any, _title: string, url: string) => {
+            replacedUrl = url;
+            mockWin.location.hash = url.includes('#') ? url.substring(url.indexOf('#')) : '';
+          }
+        },
+        addEventListener: (event: string, handler: (ev?: unknown) => void) => {
+          registeredListeners[event] = registeredListeners[event] ?? [];
+          registeredListeners[event].push(handler);
+        },
+        removeEventListener: vi.fn(),
+        scrollTo: vi.fn(),
+        setTimeout: (fn: Function) => setTimeout(fn, 0),
+        clearTimeout: (id: unknown) => clearTimeout(id as any)
+      };
+
+      (globalThis as unknown as Record<string, unknown>).document = mockDoc;
+      (globalThis as unknown as Record<string, unknown>).window = mockWin;
+
+      try {
+        let containerHtml = '';
+        let buttonHandler: (() => void) | null = null;
+
+        const rootContainer = {
+          get innerHTML() {
+            return containerHtml;
+          },
+          set innerHTML(val: string) {
+            containerHtml = val;
+          },
+          querySelector: (sel: string) => {
+            if (sel === '#not-found-back-btn') {
+              return {
+                addEventListener: (_ev: string, handler: () => void) => {
+                  buttonHandler = handler;
+                }
+              };
+            }
+            return null;
+          },
+          querySelectorAll: () => []
+        } as unknown as HTMLElement;
+
+        resetUserPreferences();
+        const unmount = mountWrappedApp(rootContainer);
+
+        // Mounted directly into 404 view because of unknown hash
+        expect(mockDoc.title).toBe('404: Page Not Found · eBird Wrapped');
+        expect((metaRobots as any)?.content).toBe('noindex, nofollow');
+        expect(containerHtml).toContain('Looks like this bird flew the coop!');
+        expect(containerHtml).toContain('404');
+        expect(buttonHandler).toBeDefined();
+
+        // Click Back to eBird Wrapped button
+        buttonHandler!();
+
+        // Navigated back to landing
+        expect(mockDoc.title).toBe(getMessages('en').document.title);
+        expect(metaRobots).toBeNull();
+        expect(replacedUrl).toBe('/ebirdwrapped/');
+        expect(containerHtml).toContain(getMessages('en').landing.ctaLabel);
+
+        // Trigger dynamic hashchange to another broken route
+        mockWin.location.hash = '#/another-broken-link';
+        const hashHandler = registeredListeners['hashchange']?.[0];
+        expect(hashHandler).toBeDefined();
+        hashHandler!();
+
+        // 404 view activated dynamically
+        expect(mockDoc.title).toBe('404: Page Not Found · eBird Wrapped');
+        expect((metaRobots as any)?.content).toBe('noindex, nofollow');
+        expect(containerHtml).toContain('Looks like this bird flew the coop!');
+
+        // Trigger dynamic hashchange to landing
+        mockWin.location.hash = '#/';
+        hashHandler!();
+
+        // Restored to landing
+        expect(mockDoc.title).toBe(getMessages('en').document.title);
+        expect(metaRobots).toBeNull();
+        expect(containerHtml).toContain(getMessages('en').landing.ctaLabel);
+
+        unmount();
+      } finally {
+        (globalThis as unknown as Record<string, unknown>).document = origDoc;
+        (globalThis as unknown as Record<string, unknown>).window = origWin;
+      }
     });
   });
 });

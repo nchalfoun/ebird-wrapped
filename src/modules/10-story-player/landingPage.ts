@@ -41,7 +41,7 @@ export interface LandingPageOptions {
   onPrepareCatalogs?: () => void;
 }
 
-function renderSceneHtml(
+export function renderSceneHtml(
   scene: SceneConfig,
   defaultAlt: string,
   isLcp: boolean = false

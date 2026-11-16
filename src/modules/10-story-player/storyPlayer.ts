@@ -58,6 +58,7 @@ import {
   type RegionalCatalogLoadState
 } from './infoPages';
 import { renderLandingPage } from './landingPage';
+import { renderNotFoundPage } from './notFoundPage';
 import { renderPersonalityGalleryHtml } from './personalityPreview';
 import { renderDevLocalizationBar } from './devLocalizationBar';
 import {
@@ -102,10 +103,30 @@ export function syncDocumentMetaDescription(description: string): void {
   }
 }
 
+export function syncDocumentMetaRobots(robots: string | null): void {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') {
+    return;
+  }
+  const existing = document.querySelector('meta[name="robots"]');
+  if (robots) {
+    if (existing) {
+      existing.setAttribute('content', robots);
+    } else if (document.head && typeof document.createElement === 'function') {
+      const meta = document.createElement('meta');
+      meta.name = 'robots';
+      meta.content = robots;
+      document.head.appendChild(meta);
+    }
+  } else if (existing) {
+    existing.remove();
+  }
+}
+
 export type AppView =
   | 'landing'
   | 'story'
   | 'preview-personalities'
+  | 'not-found'
   | InfoPageId;
 
 function isInfoPageId(view: AppView): view is InfoPageId {
@@ -114,7 +135,7 @@ function isInfoPageId(view: AppView): view is InfoPageId {
 
 export function resolveViewFromHash(
   hash: string
-): AppView | null {
+): AppView {
   const normalized = hash.trim().replace(/\/+$/, '');
   if (normalized === '#/about') {
     return 'about';
@@ -131,10 +152,10 @@ export function resolveViewFromHash(
   ) {
     return 'preview-personalities';
   }
-  if (normalized === '' || normalized === '#') {
+  if (normalized === '' || normalized === '#' || normalized === '#/') {
     return 'landing';
   }
-  return null;
+  return 'not-found';
 }
 
 export interface StoryPlayerState {
@@ -713,7 +734,7 @@ export function mountWrappedApp(
 
   const initialHash =
     typeof window !== 'undefined' ? window.location.hash : '';
-  const initialView: AppView = resolveViewFromHash(initialHash) ?? 'landing';
+  const initialView: AppView = resolveViewFromHash(initialHash);
 
   const state: StoryPlayerState = {
     dataset: null,
@@ -763,6 +784,11 @@ export function mountWrappedApp(
         return {
           page_path: '/ebirdwrapped',
           page_title: `Card 20 Personality Badges Preview · ${APP_CONFIG.appName}`
+        };
+      case 'not-found':
+        return {
+          page_path: '/ebirdwrapped',
+          page_title: `${activeMessages.notFound.documentTitle} · ${APP_CONFIG.appName}`
         };
       case 'landing':
       default:
@@ -888,11 +914,15 @@ export function mountWrappedApp(
       triggerTaxonomyWarmup();
       ensureRegionalCatalogLoaded(getUserPreferences().speciesNamePreference, false);
     }
-    if (typeof window !== 'undefined' && typeof history !== 'undefined') {
-      const targetHash = isInfoPageId(view) ? `#/${view}` : '';
+    if (typeof window !== 'undefined' && typeof window.history !== 'undefined') {
+      const targetHash = isInfoPageId(view)
+        ? `#/${view}`
+        : view === 'not-found'
+          ? (window.location.hash || '#/404')
+          : '';
       if (window.location.hash !== targetHash) {
         const cleanUrl = `${window.location.pathname}${window.location.search}${targetHash}`;
-        history.replaceState(null, '', cleanUrl);
+        window.history.replaceState(null, '', cleanUrl);
       }
       if (didChangeView && typeof window.scrollTo === 'function') {
         window.scrollTo(0, 0);
@@ -1129,6 +1159,29 @@ export function mountWrappedApp(
         document.documentElement.lang = currentLocale;
       }
       syncDocumentMetaDescription(uiMessages.document.description);
+      if (state.activeView === 'not-found') {
+        syncDocumentMetaRobots('noindex, nofollow');
+      } else {
+        syncDocumentMetaRobots(null);
+      }
+    }
+
+    if (state.activeView === 'not-found') {
+      if (typeof document !== 'undefined') {
+        document.title = `${uiMessages.notFound.documentTitle} · ${APP_CONFIG.appName}`;
+        if (document.body) {
+          document.body.classList.remove('story-mode', 'preview-mode', 'bg-[#174B3A]', 'text-[#F3F2E9]');
+          document.body.classList.add('landing-mode');
+        }
+      }
+      renderNotFoundPage(root, {
+        locale: currentLocale,
+        onGoHome: () => navigateToView('landing'),
+        onNavigatePage: handleNavigateInfoPage,
+        onOpenAnalyticsPreferences: () => consentUi?.openPreferences()
+      });
+      updateDevToolbar();
+      return;
     }
 
     if (state.activeView === 'preview-personalities') {
@@ -1857,14 +1910,12 @@ export function mountWrappedApp(
 
   window.addEventListener('hashchange', () => {
     const nextView = resolveViewFromHash(window.location.hash);
-    if (nextView) {
-      const didChange = state.activeView !== nextView;
-      state.activeView = nextView;
-      render();
-      if (didChange) {
-        trackCurrentPageView();
-        trackCurrentStoryIfNeeded();
-      }
+    const didChange = state.activeView !== nextView;
+    state.activeView = nextView;
+    render();
+    if (didChange) {
+      trackCurrentPageView();
+      trackCurrentStoryIfNeeded();
     }
   });
 

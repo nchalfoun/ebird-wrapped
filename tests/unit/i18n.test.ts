@@ -490,6 +490,26 @@ describe('i18n Architecture & Formatting Helpers (Stage 1)', () => {
       expect(info.terms.usageAnalyticsAndPrivacy.whatIsNeverTransmitted).toContain('nunca se transmiten');
     });
 
+    it('contains approved bilingual 404 notFound copy in English and Spanish', () => {
+      const en = enMessages.notFound;
+      expect(en.number).toBe('404');
+      expect(en.title).toBe('Looks like this bird flew the coop!');
+      expect(en.description).toBe(
+        "We couldn't find the page you're looking for. It may have flown somewhere else."
+      );
+      expect(en.button).toBe('Back to eBird Wrapped');
+      expect(en.documentTitle).toBe('404: Page Not Found');
+
+      const es = es419Messages.notFound;
+      expect(es.number).toBe('404');
+      expect(es.title).toBe('¡Parece que este pájaro levantó vuelo!');
+      expect(es.description).toBe(
+        'No encontramos la página que buscás. Puede que haya volado hacia otro lado.'
+      );
+      expect(es.button).toBe('Volver a eBird Wrapped');
+      expect(es.documentTitle).toBe('404: Página no encontrada');
+    });
+
     it('ensures template tokens in es-419 match English canonical templates exactly', () => {
       function extractTokens(str: string): string[] {
         const matches = str.match(/\{([a-zA-Z0-9_]+)\}/g);

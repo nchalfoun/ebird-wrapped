@@ -42,6 +42,13 @@ export const es419Messages: LocaleMessages = {
     stickerProjectName: 'huashu-bird-sticker',
     stickerProjectUrl: 'https://github.com/alchaincyf/huashu-bird-sticker'
   },
+  notFound: {
+    number: '404',
+    title: '¡Parece que este pájaro levantó vuelo!',
+    description: 'No encontramos la página que buscás. Puede que haya volado hacia otro lado.',
+    button: 'Volver a eBird Wrapped',
+    documentTitle: '404: Página no encontrada'
+  },
   infoPages: {
     homeLabel: 'Inicio',
     homeAriaLabel: 'Volver al inicio',
