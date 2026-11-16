@@ -50,13 +50,18 @@ function renderSceneHtml(
 
   if (scene.mode === 'strip') {
     const fetchPriority = scene.fetchPriority ?? defaultFetchPriority;
+    const desktopWidthAttr = scene.desktopWidth ? ` width="${scene.desktopWidth}"` : '';
+    const desktopHeightAttr = scene.desktopHeight ? ` height="${scene.desktopHeight}"` : '';
+    const mobileWidthAttr = scene.mobileWidth ? ` width="${scene.mobileWidth}"` : '';
+    const mobileHeightAttr = scene.mobileHeight ? ` height="${scene.mobileHeight}"` : '';
+
     return `
       <picture class="block w-full">
-        <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.desktopWideSrc))}" />
+        <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.desktopWideSrc))}"${desktopWidthAttr}${desktopHeightAttr} />
         <img
           src="${escapeHtml(resolveAssetUrl(scene.mobileSrc))}"
           alt="${escapeHtml(scene.alt ?? defaultAlt)}"
-          class="block w-full h-auto"
+          class="block w-full h-auto"${mobileWidthAttr}${mobileHeightAttr}
           loading="eager"
           fetchpriority="${escapeHtml(fetchPriority)}"
           decoding="async"
@@ -68,11 +73,15 @@ function renderSceneHtml(
   const backdropHtml = scene.backdrop
     ? `
       <picture class="block w-full">
-        <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.backdrop.desktopWideSrc))}" />
+        <source media="(min-width: 1024px)" srcset="${escapeHtml(resolveAssetUrl(scene.backdrop.desktopWideSrc))}"${
+          scene.backdrop.desktopWidth ? ` width="${scene.backdrop.desktopWidth}"` : ''
+        }${scene.backdrop.desktopHeight ? ` height="${scene.backdrop.desktopHeight}"` : ''} />
         <img
           src="${escapeHtml(resolveAssetUrl(scene.backdrop.mobileSrc))}"
           alt="${escapeHtml(scene.backdrop.alt ?? defaultAlt)}"
-          class="block w-full h-auto"
+          class="block w-full h-auto"${
+            scene.backdrop.mobileWidth ? ` width="${scene.backdrop.mobileWidth}"` : ''
+          }${scene.backdrop.mobileHeight ? ` height="${scene.backdrop.mobileHeight}"` : ''}
           loading="eager"
           fetchpriority="${escapeHtml(scene.backdrop.fetchPriority ?? defaultFetchPriority)}"
           decoding="async"
@@ -97,11 +106,13 @@ function renderSceneHtml(
       const fetchPriorityAttribute = element.fetchPriority
         ? ` fetchpriority="${escapeHtml(element.fetchPriority)}"`
         : '';
+      const widthAttribute = element.width ? ` width="${element.width}"` : '';
+      const heightAttribute = element.height ? ` height="${element.height}"` : '';
 
       return `
         <img
           id="${escapeHtml(element.id)}"
-          src="${escapeHtml(srcAttr)}"${srcsetAttribute}${sizesAttribute}
+          src="${escapeHtml(srcAttr)}"${srcsetAttribute}${sizesAttribute}${widthAttribute}${heightAttribute}
           alt="${escapeHtml(element.alt)}"
           class="${escapeHtml(element.className ?? 'theme-bird')}"
           loading="eager"${fetchPriorityAttribute}
@@ -160,11 +171,11 @@ export function renderLandingPage(
   const skySceneHtml = isOriginalTheme
     ? `
         <picture class="block w-full">
-          <source media="(min-width: 1024px)" srcset="${escapeHtml(skyWideUrl)}" />
+          <source media="(min-width: 1024px)" srcset="${escapeHtml(skyWideUrl)}" width="2200" height="355" />
           <img
             src="${escapeHtml(skyMobileUrl)}"
             alt="${escapeHtml(messages.skyAlt)}"
-            class="block w-full h-auto"
+            class="block w-full h-auto" width="1050" height="365"
             loading="eager"
             fetchpriority="high"
             decoding="async"
@@ -176,11 +187,11 @@ export function renderLandingPage(
   const groundSceneHtml = isOriginalTheme
     ? `
         <picture class="block w-full">
-          <source media="(min-width: 1024px)" srcset="${escapeHtml(groundWideUrl)}" />
+          <source media="(min-width: 1024px)" srcset="${escapeHtml(groundWideUrl)}" width="2640" height="490" />
           <img
             src="${escapeHtml(groundMobileUrl)}"
             alt="${escapeHtml(messages.groundAlt)}"
-            class="block w-full h-auto"
+            class="block w-full h-auto" width="1050" height="498"
             loading="eager"
             fetchpriority="auto"
             decoding="async"

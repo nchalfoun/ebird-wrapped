@@ -11,7 +11,8 @@ import {
 } from './stickerAvailability';
 import {
   getCachedTaxonomySpeciesPayload,
-  loadTaxonomyCatalogs
+  loadTaxonomyCatalogs,
+  waitForTaxonomyCatalogs
 } from '../07-taxonomy-resolver/taxonomyCatalogLoader';
 import {
   getCachedHuashuTraitsCatalog,
@@ -324,18 +325,35 @@ export async function loadStickerManifest(
  * Ensures deterministic in-memory lookup before story cards are generated.
  */
 export async function loadStickerResolverCatalogs(
-  fetchImpl?: typeof fetch
+  fetchImpl?: typeof fetch,
+  timeoutMs = 3000
 ): Promise<boolean> {
   const [manifest, , traits] = await Promise.all([
     loadStickerManifest(fetchImpl),
-    loadTaxonomyCatalogs(fetchImpl ? { fetchImpl } : undefined),
+    waitForTaxonomyCatalogs(timeoutMs, fetchImpl ? { fetchImpl } : undefined),
     loadHuashuTraitsCatalog(fetchImpl)
   ]);
 
   const taxSpecies = getCachedTaxonomySpeciesPayload();
   if (taxSpecies?.taxa) {
     applyTaxonomySpeciesIndex(taxSpecies.taxa);
+  } else {
+    // If taxonomy catalogs timed out or are still loading in the background,
+    // ensure the sticker index is applied as soon as the background load completes.
+    void loadTaxonomyCatalogs(fetchImpl ? { fetchImpl } : undefined)
+      .then((bundle) => {
+        if (bundle.isLoaded) {
+          const lateTaxSpecies = getCachedTaxonomySpeciesPayload();
+          if (lateTaxSpecies?.taxa) {
+            applyTaxonomySpeciesIndex(lateTaxSpecies.taxa);
+          }
+        }
+      })
+      .catch(() => {
+        // Ignore background errors; fallback resolvers are already active
+      });
   }
+
   const traitsCat = traits ?? getCachedHuashuTraitsCatalog();
   if (traitsCat) {
     const speciesList: Array<{ s: string; e?: string }> = [];

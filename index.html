@@ -50,6 +50,29 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Preload responsivo del recurso visual crítico LCP (Personal Collection - tema por defecto)
+         Nota de arquitectura: Al ser una SPA estática servida en CDN, este preload acelera el
+         descubrimiento temprano del LCP en paralelo con JavaScript para el 99%+ de los usuarios.
+         La condición media garantiza que cada dispositivo descargue únicamente la variante de su viewport.
+         En caso de invocarse con ?theme=original, el navegador descargará esta variante anticipada
+         antes de conmutar en runtime al tema clásico (costo marginal aceptado para maximizar el LCP estándar). -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="./assets/themes/personal-collection/landing-sky-mobile.webp"
+      media="(max-width: 1023px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="./assets/themes/personal-collection/landing-sky-wide.webp"
+      media="(min-width: 1024px)"
+      fetchpriority="high"
+    />
   </head>
   <body class="bg-[#174B3A] text-[#F3F2E9] min-h-screen antialiased">
     <div id="app"></div>

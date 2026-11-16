@@ -6,6 +6,7 @@ import {
   getStickerCatalogStats,
   isStickerManifestLoaded,
   loadStickerManifest,
+  loadStickerResolverCatalogs,
   resolveBirdSticker,
   setAutoDiskSyncEnabledForTesting,
   setStickerManifest,
@@ -381,5 +382,305 @@ describe('stickerResolver — Global Huashu Library & Multi-CDN Availability', (
 
     // Re-enable auto disk sync for subsequent test files
     setAutoDiskSyncEnabledForTesting(true);
+  });
+
+  describe('loadStickerResolverCatalogs timeout, error resilience and late resolution', () => {
+    const sampleManifest: HuashuStickerManifestSchema = {
+      metadata: {
+        version: '1.0.0',
+        taxonomy: 'AviList v2026',
+        sourceRepository: 'https://github.com/huashu/stickers',
+        credit: 'Huashu',
+        stickerLicense: 'CC BY 4.0',
+        dataLicense: 'CC BY 4.0',
+        bundledProtagonistStickersCount: 1,
+        catalogedSpeciesCount: 1
+      },
+      species: {
+        'furnarius-rufus': {
+          id: 'furnarius-rufus',
+          scientificName: 'Furnarius rufus',
+          commonNameEn: 'Rufous Hornero',
+          order: 'Passeriformes',
+          family: 'Furnariidae',
+          ebirdCode: 'rufhor1',
+          avibaseId: null,
+          assetPath: 'stickers/Passeriformes/Furnariidae/Furnarius_rufus.webp',
+          isBundledLocally: true,
+          matchLevel: 'species',
+          badgeLabelEn: 'Rufous Hornero',
+          source: 'Huashu',
+          artist: 'Huashu',
+          license: 'CC BY 4.0',
+          attributionText: 'CC BY 4.0'
+        }
+      },
+      crosswalk: {},
+      ebirdCodeMap: { rufhor1: 'Furnarius rufus' }
+    };
+
+    const sampleTaxonomySpecies = {
+      metadata: { version: 'v2026' },
+      taxa: {
+        'guira guira': {
+          code: 'guicuc1',
+          sci: 'Guira guira',
+          cat: 'species',
+          order: 'Cuculiformes',
+          family: 'Cuculidae',
+          es: 'Pirinchoc',
+          en: 'Guira Cuckoo'
+        }
+      }
+    };
+
+    const sampleTaxonomyFamilies = {
+      metadata: { version: 'v2026' },
+      families: {
+        Cuculidae: { en: 'Cuckoos', es: 'Cucos' }
+      }
+    };
+
+    const sampleHuashuTraits = {
+      metadata: { version: '1.0' },
+      species: [
+        { s: 'Guira guira', e: 'Guira Cuckoo', c: 'SA', f: 'Cuculidae', o: 'Cuculiformes' }
+      ]
+    };
+
+    beforeEach(async () => {
+      const { resetTaxonomyCatalogCacheForTesting } = await import(
+        '../../src/modules/07-taxonomy-resolver/taxonomyCatalogLoader'
+      );
+      resetTaxonomyCatalogCacheForTesting();
+      clearStickerResolverCache();
+      setAutoDiskSyncEnabledForTesting(false);
+    });
+
+    it('1. Carga normal: loads within timeout and indexes both manifest and global taxonomy', async () => {
+      const mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes('sticker-manifest.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleManifest });
+        }
+        if (url.includes('taxonomy-species.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleTaxonomySpecies });
+        }
+        if (url.includes('taxonomy-families.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleTaxonomyFamilies });
+        }
+        if (url.includes('huashu-traits.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleHuashuTraits });
+        }
+        return Promise.resolve({ ok: false, status: 404 });
+      });
+
+      const loaded = await loadStickerResolverCatalogs(mockFetch as unknown as typeof fetch, 1000);
+      expect(loaded).toBe(true);
+
+      // Tier 1 local manifest match
+      const hornero = resolveBirdSticker('Furnarius rufus', 'Rufous Hornero');
+      expect(hornero.matchLevel).toBe('species');
+      expect(hornero.isBundledLocally).toBe(true);
+
+      // Tier 2 global taxonomy match (enabled by taxonomy-species + huashu-traits)
+      const guira = resolveBirdSticker('Guira guira', 'Guira Cuckoo');
+      expect(guira.matchLevel).toBe('species');
+      expect(guira.assetPath).toBe('stickers/Cuculiformes/Cuculidae/Guira_guira.webp');
+    });
+
+    it('2. Carga que supera el timeout: returns bounded within timeoutMs without blocking on slow taxonomy', async () => {
+      let resolveSlowTaxonomy: () => void = () => {};
+      const slowTaxonomyPromise = new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve) => {
+        resolveSlowTaxonomy = () => {
+          resolve({ ok: true, json: async () => sampleTaxonomySpecies });
+        };
+      });
+
+      const mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes('sticker-manifest.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleManifest });
+        }
+        if (url.includes('taxonomy-species.json')) {
+          return slowTaxonomyPromise;
+        }
+        if (url.includes('taxonomy-families.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleTaxonomyFamilies });
+        }
+        if (url.includes('huashu-traits.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleHuashuTraits });
+        }
+        return Promise.resolve({ ok: false, status: 404 });
+      });
+
+      const start = Date.now();
+      // Bound timeout to 50ms while taxonomy promise hangs
+      const loaded = await loadStickerResolverCatalogs(mockFetch as unknown as typeof fetch, 50);
+      const elapsed = Date.now() - start;
+
+      // Must return within ~150ms max, NOT hanging for the slow taxonomy
+      expect(elapsed).toBeLessThan(400);
+      expect(loaded).toBe(true);
+
+      // Tier 1 still resolves because manifest loaded in time
+      const hornero = resolveBirdSticker('Furnarius rufus', 'Rufous Hornero');
+      expect(hornero.matchLevel).toBe('species');
+
+      // Tier 2 is safely unmatched while taxonomy is pending
+      const guiraPending = resolveBirdSticker('Guira guira', 'Guira Cuckoo');
+      expect(guiraPending.matchLevel).toBe('unmatched');
+
+      // Clean up slow promise to avoid leaking
+      resolveSlowTaxonomy();
+    });
+
+    it('3. Error de carga: handles network error in taxonomy gracefully without unhandled rejection', async () => {
+      const mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes('sticker-manifest.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleManifest });
+        }
+        if (url.includes('taxonomy-species.json') || url.includes('taxonomy-families.json')) {
+          return Promise.reject(new Error('Network 503 Service Unavailable'));
+        }
+        if (url.includes('huashu-traits.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleHuashuTraits });
+        }
+        return Promise.resolve({ ok: false, status: 404 });
+      });
+
+      // Must resolve without throwing
+      const loaded = await loadStickerResolverCatalogs(mockFetch as unknown as typeof fetch, 50);
+      expect(loaded).toBe(true);
+
+      // Tier 1 still works
+      const hornero = resolveBirdSticker('Furnarius rufus', 'Rufous Hornero');
+      expect(hornero.matchLevel).toBe('species');
+
+      // Global bird unmatched without crashing
+      const guira = resolveBirdSticker('Guira guira', 'Guira Cuckoo');
+      expect(guira.matchLevel).toBe('unmatched');
+    });
+
+    it('4. Resolución tardía: applies taxonomy index as soon as background load finishes after timeout', async () => {
+      let resolveDelayedTaxonomy: () => void = () => {};
+      const delayedTaxonomyPromise = new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve) => {
+        resolveDelayedTaxonomy = () => {
+          resolve({ ok: true, json: async () => sampleTaxonomySpecies });
+        };
+      });
+
+      const mockFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes('sticker-manifest.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleManifest });
+        }
+        if (url.includes('taxonomy-species.json')) {
+          return delayedTaxonomyPromise;
+        }
+        if (url.includes('taxonomy-families.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleTaxonomyFamilies });
+        }
+        if (url.includes('huashu-traits.json')) {
+          return Promise.resolve({ ok: true, json: async () => sampleHuashuTraits });
+        }
+        return Promise.resolve({ ok: false, status: 404 });
+      });
+
+      // 1. Initial call times out after 40ms
+      await loadStickerResolverCatalogs(mockFetch as unknown as typeof fetch, 40);
+      expect(resolveBirdSticker('Guira guira', 'Guira Cuckoo').matchLevel).toBe('unmatched');
+
+      // 2. Delayed background taxonomy load completes
+      resolveDelayedTaxonomy();
+
+      // Give microtasks time to execute the background .then()
+      await new Promise((r) => setTimeout(r, 50));
+
+      // 3. Now Tier 2 resolves because background handler applied the taxonomy index
+      const guiraAfterLateLoad = resolveBirdSticker('Guira guira', 'Guira Cuckoo');
+      expect(guiraAfterLateLoad.matchLevel).toBe('species');
+      expect(guiraAfterLateLoad.assetPath).toBe('stickers/Cuculiformes/Cuculidae/Guira_guira.webp');
+    });
+
+    it('5. Ausencia de regresiones en fallbacks de taxonomía: preserves 4-tier chain', async () => {
+      const {
+        defaultSpeciesNameResolver,
+        buildSpeciesNameResolverFromTaxonomy
+      } = await import('../../src/modules/07-taxonomy-resolver/speciesNameResolver');
+
+      // Baseline fallback with empty / uninitialized resolver
+      const fallbackResult = defaultSpeciesNameResolver.resolveSpeciesName(
+        {
+          speciesBinomial: 'Unknown bird sp.',
+          normalizedScientificName: 'Unknown bird sp.',
+          commonNameRaw: 'Fallback Sparrow'
+        },
+        'es-AR'
+      );
+      expect(fallbackResult.displayName).toBe('Fallback Sparrow');
+
+      // Full 4-tier chain with taxonomy payload
+      const fullResolver = buildSpeciesNameResolverFromTaxonomy({
+        metadata: { version: 'v2026' },
+        taxa: {
+          'furnarius rufus': {
+            code: 'rufhor1',
+            sci: 'Furnarius rufus',
+            cat: 'species',
+            es: 'Hornero común',
+            es_AR: 'Hornero',
+            en: 'Rufous Hornero'
+          },
+          'only global': {
+            code: 'onglo1',
+            sci: 'Only global',
+            cat: 'species',
+            es: 'Pájaro Global',
+            en: 'Global Bird'
+          },
+          'only english': {
+            code: 'oneng1',
+            sci: 'Only english',
+            cat: 'species',
+            en: 'English Bird'
+          },
+          'only sci': {
+            code: 'onsci1',
+            sci: 'Only scientific',
+            cat: 'species'
+          }
+        }
+      });
+
+      // Tier 1: regional Spanish (es-AR)
+      const t1 = fullResolver.resolveSpeciesName(
+        { speciesBinomial: 'Furnarius rufus', normalizedScientificName: 'Furnarius rufus', ebirdCode: 'rufhor1', commonNameRaw: 'Rufous Hornero' },
+        'es-AR'
+      );
+      expect(t1.displayName).toBe('Hornero');
+      expect(t1.source).toBe('regional_spanish');
+
+      // Tier 2: global Spanish fallback
+      const t2 = fullResolver.resolveSpeciesName(
+        { speciesBinomial: 'Only global', normalizedScientificName: 'Only global', ebirdCode: 'onglo1', commonNameRaw: 'Only global' },
+        'es-AR'
+      );
+      expect(t2.displayName).toBe('Pájaro Global');
+      expect(t2.source).toBe('global_spanish');
+
+      // Tier 3: English fallback
+      const t3 = fullResolver.resolveSpeciesName(
+        { speciesBinomial: 'Only english', normalizedScientificName: 'Only english', ebirdCode: 'oneng1', commonNameRaw: 'Only english' },
+        'es-AR'
+      );
+      expect(t3.displayName).toBe('English Bird');
+      expect(t3.source).toBe('english');
+
+      // Tier 4: Scientific name fallback
+      const t4 = fullResolver.resolveSpeciesName(
+        { speciesBinomial: 'Only scientific', normalizedScientificName: 'Only scientific', ebirdCode: 'onsci1', commonNameRaw: '' },
+        'es-AR'
+      );
+      expect(t4.displayName).toBe('Only scientific');
+      expect(t4.source).toBe('scientific');
+    });
   });
 });

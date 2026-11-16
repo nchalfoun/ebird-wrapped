@@ -1,8 +1,83 @@
-import JSZip from 'jszip';
-import Papa from 'papaparse';
+import type JSZip from 'jszip';
+import type Papa from 'papaparse';
 import { APP_CONFIG } from '../../config/constants';
 import { validateImportFile } from '../01-file-importer/fileImporter';
 import type { RawParseResult, UploadErrorCategory } from '../../types/data-spec';
+
+let cachedJSZip: typeof JSZip | null = null;
+let cachedPapa: typeof Papa | null = null;
+
+/**
+ * Dynamically loads JSZip on-demand when unpacking a ZIP archive.
+ */
+export async function loadJSZip(): Promise<typeof JSZip> {
+  if (cachedJSZip) {
+    return cachedJSZip;
+  }
+  try {
+    const mod = await import('jszip');
+    cachedJSZip = ((mod as unknown as { default?: typeof JSZip }).default ?? mod) as typeof JSZip;
+    return cachedJSZip;
+  } catch {
+    throw new ZipCsvParseError(
+      'The ZIP processing library could not be loaded.',
+      'invalid_zip'
+    );
+  }
+}
+
+/**
+ * Dynamically loads PapaParse on-demand when parsing CSV observation text.
+ */
+export async function loadPapa(): Promise<typeof Papa> {
+  if (cachedPapa) {
+    return cachedPapa;
+  }
+  try {
+    const mod = await import('papaparse');
+    cachedPapa = ((mod as unknown as { default?: typeof Papa }).default ?? mod) as typeof Papa;
+    return cachedPapa;
+  } catch {
+    throw new ZipCsvParseError(
+      'The CSV parsing library could not be loaded.',
+      'parse_error'
+    );
+  }
+}
+
+/**
+ * Synchronous resolver for PapaParse in Node / Vitest test environments or when already cached.
+ */
+export function getSyncPapa(): typeof Papa {
+  if (cachedPapa) {
+    return cachedPapa;
+  }
+  if (typeof window === 'undefined' && typeof process !== 'undefined') {
+    const nodeProcess = (globalThis as unknown as {
+      process?: {
+        getBuiltinModule?: (m: string) => unknown;
+      };
+    }).process;
+    if (nodeProcess && typeof nodeProcess.getBuiltinModule === 'function') {
+      try {
+        const moduleMod = nodeProcess.getBuiltinModule('node:module') as {
+          createRequire?: (url: string) => (id: string) => typeof Papa;
+        };
+        if (moduleMod?.createRequire) {
+          const req = moduleMod.createRequire(import.meta.url);
+          cachedPapa = req('papaparse');
+          return cachedPapa;
+        }
+      } catch {
+        // Fall through to error
+      }
+    }
+  }
+  throw new ZipCsvParseError(
+    'PapaParse is not loaded. Call "await loadPapa()" or "await parseCsvString()" before invoking synchronous parsing.',
+    'parse_error'
+  );
+}
 
 export interface ParseProgress {
   stage: 'validate' | 'unzip' | 'extract' | 'read' | 'parse' | 'done';
@@ -221,9 +296,10 @@ export async function extractCsvTextFromZipBuffer(
     percent: 20
   });
 
+  const JSZipConstructor = await loadJSZip();
   let zip: JSZip;
   try {
-    zip = await JSZip.loadAsync(zipData);
+    zip = await JSZipConstructor.loadAsync(zipData);
   } catch {
     throw new ZipCsvParseError(
       'The uploaded ZIP archive is corrupted or could not be unpacked.',
@@ -341,14 +417,12 @@ export async function extractCsvTextFromZipBuffer(
   return { csvFileName: selectedCsvName, csvText };
 }
 
-/**
- * Parses raw CSV text into headers and raw row records using PapaParse.
- */
-export function parseCsvString(
+function parseCsvStringWithPapa(
+  PapaParser: typeof Papa,
   csvText: string,
-  sourceFileName = 'MyEBirdData.csv',
-  csvFileName = sourceFileName,
-  onProgress: ProgressCallback = () => {}
+  sourceFileName: string,
+  csvFileName: string,
+  onProgress: ProgressCallback
 ): RawParseResult {
   onProgress({
     stage: 'parse',
@@ -364,7 +438,7 @@ export function parseCsvString(
     );
   }
 
-  const parsed = Papa.parse<Record<string, string>>(cleanText, {
+  const parsed = PapaParser.parse<Record<string, string>>(cleanText, {
     header: true,
     skipEmptyLines: 'greedy'
   });
@@ -391,6 +465,32 @@ export function parseCsvString(
     headers,
     rows
   };
+}
+
+/**
+ * Parses raw CSV text into headers and raw row records using dynamically loaded PapaParse.
+ */
+export async function parseCsvString(
+  csvText: string,
+  sourceFileName = 'MyEBirdData.csv',
+  csvFileName = sourceFileName,
+  onProgress: ProgressCallback = () => {}
+): Promise<RawParseResult> {
+  const PapaParser = await loadPapa();
+  return parseCsvStringWithPapa(PapaParser, csvText, sourceFileName, csvFileName, onProgress);
+}
+
+/**
+ * Synchronous variant of parseCsvString (e.g. for Node unit tests or when PapaParse is already loaded).
+ */
+export function parseCsvStringSync(
+  csvText: string,
+  sourceFileName = 'MyEBirdData.csv',
+  csvFileName = sourceFileName,
+  onProgress: ProgressCallback = () => {}
+): RawParseResult {
+  const PapaParser = getSyncPapa();
+  return parseCsvStringWithPapa(PapaParser, csvText, sourceFileName, csvFileName, onProgress);
 }
 
 /**

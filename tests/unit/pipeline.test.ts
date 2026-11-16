@@ -12,7 +12,10 @@ import {
   DEFAULT_ZIP_SECURITY_LIMITS,
   extractCsvTextFromZipBuffer,
   isSuspiciousZipPath,
+  loadJSZip,
+  loadPapa,
   parseCsvString,
+  parseCsvStringSync,
   selectCsvEntryFromZip,
   streamZipEntryToCsvString,
   ZipCsvParseError
@@ -40,7 +43,8 @@ import {
 } from '../../src/modules/07-taxonomy-resolver/taxonomyResolver';
 import {
   getDatasetYearSlice,
-  processCsvDataset
+  processCsvDataset,
+  processCsvDatasetAsync
 } from '../../src/modules/pipeline';
 
 const enFixturePath = resolve(__dirname, '../fixtures/synthetic-export-en.csv');
@@ -104,13 +108,21 @@ describe('Milestone 1 — Core Data Pipeline (Modules 01–07)', () => {
       const extracted = await extractCsvTextFromZipBuffer(zipUint8);
       expect(extracted.csvFileName).toBe('MyEBirdData.csv');
 
-      const parsed = parseCsvString(
+      const parsed = await parseCsvString(
         extracted.csvText,
         'MyEBirdData.zip',
         extracted.csvFileName
       );
       expect(parsed.rows.length).toBe(10);
       expect(parsed.headers).toContain('Submission ID');
+
+      const parsedSync = parseCsvStringSync(
+        extracted.csvText,
+        'MyEBirdData.zip',
+        extracted.csvFileName
+      );
+      expect(parsedSync.rows.length).toBe(10);
+      expect(parsedSync.headers).toContain('Submission ID');
     });
 
     it('rejects corrupt ZIP archives and ZIP archives containing no CSV file with invalid_zip category', async () => {
@@ -128,7 +140,8 @@ describe('Milestone 1 — Core Data Pipeline (Modules 01–07)', () => {
         errorCategory: 'invalid_zip'
       });
 
-      expect(() => parseCsvString('   ', 'empty.csv')).toThrow(ZipCsvParseError);
+      await expect(parseCsvString('   ', 'empty.csv')).rejects.toThrow(ZipCsvParseError);
+      expect(() => parseCsvStringSync('   ', 'empty.csv')).toThrow(ZipCsvParseError);
     });
 
     it('enforces maximum zip entries guardrail and rejects archives with too many entries', async () => {
@@ -372,6 +385,49 @@ describe('Milestone 1 — Core Data Pipeline (Modules 01–07)', () => {
         name: 'ZipCsvParseError',
         errorCategory: 'file_too_large'
       });
+    });
+
+    it('dynamically loads JSZip and PapaParse on demand and memoizes constructors', async () => {
+      const JSZipLoaded = await loadJSZip();
+      expect(typeof JSZipLoaded).toBe('function');
+      const secondJSZip = await loadJSZip();
+      expect(secondJSZip).toBe(JSZipLoaded);
+
+      const PapaLoaded = await loadPapa();
+      expect(typeof PapaLoaded.parse).toBe('function');
+      const secondPapa = await loadPapa();
+      expect(secondPapa).toBe(PapaLoaded);
+    });
+
+    it('yields identical dataset via processCsvDatasetAsync compared to synchronous processCsvDataset', async () => {
+      const syncDs = processCsvDataset(syntheticEnCsvText, 'synthetic-en.csv');
+      const asyncDs = await processCsvDatasetAsync(syntheticEnCsvText, 'synthetic-en.csv');
+
+      expect(asyncDs.observations.length).toBe(syncDs.observations.length);
+      expect(asyncDs.availableYearsDesc).toEqual(syncDs.availableYearsDesc);
+      expect(asyncDs.defaultTargetYear).toBe(syncDs.defaultTargetYear);
+      expect(Object.keys(asyncDs.checklistsMap).length).toBe(Object.keys(syncDs.checklistsMap).length);
+    });
+
+    it('emits progress callbacks across extraction and parsing stages', async () => {
+      const progressStages: string[] = [];
+      const zip = new JSZip();
+      zip.file('MyEBirdData.csv', 'Common Name,Count,Date\nHouse Sparrow,3,2024-05-01');
+      const zipBytes = await zip.generateAsync({ type: 'uint8array' });
+
+      const extracted = await extractCsvTextFromZipBuffer(zipBytes, (p) => {
+        progressStages.push(p.stage);
+      });
+      expect(progressStages).toContain('unzip');
+      expect(progressStages).toContain('extract');
+
+      const parseStages: string[] = [];
+      const parsed = await parseCsvString(extracted.csvText, 'test.csv', extracted.csvFileName, (p) => {
+        parseStages.push(p.stage);
+      });
+      expect(parseStages).toContain('parse');
+      expect(parseStages).toContain('done');
+      expect(parsed.rows.length).toBe(1);
     });
   });
 

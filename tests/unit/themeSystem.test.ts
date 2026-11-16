@@ -220,4 +220,58 @@ describe('Theme Architecture & Registry', () => {
       expect(html).toMatch(new RegExp(`<img[^>]+id="${b.id}"[^>]+fetchpriority="low"`));
     }
   });
+
+  it('renders explicit intrinsic width and height on backdrops and bird illustrations for CLS prevention', () => {
+    const container = createStubContainer();
+    renderLandingPage(container, {
+      isLoading: false,
+      errorMessage: null,
+      themeId: 'personal-collection',
+      onFileSelected: () => {}
+    });
+
+    const html = container.innerHTML;
+
+    // Sky backdrop picture
+    expect(html).toContain('landing-sky-wide.webp" width="2048" height="330"');
+    expect(html).toContain('landing-sky-mobile.webp"');
+    expect(html).toContain('width="1050" height="365"');
+
+    // Ground backdrop picture
+    expect(html).toContain('landing-ground-wide.webp" width="2048" height="380"');
+    expect(html).toContain('landing-ground-mobile.webp"');
+    expect(html).toContain('width="1050" height="498"');
+
+    // Bird illustrations
+    expect(html).toContain('id="s1-andean-motmot"');
+    expect(html).toContain('width="396" height="336"');
+
+    expect(html).toContain('id="s2-pink-headed-warbler"');
+    expect(html).toContain('width="246" height="185"');
+
+    expect(html).toContain('id="s3-collared-aracari"');
+    expect(html).toContain('width="492" height="367"');
+
+    expect(html).toContain('id="g1-roseate-spoonbill"');
+    expect(html).toContain('width="564" height="474"');
+
+    expect(html).toContain('id="g2-marvelous-spatuletail"');
+    expect(html).toContain('width="370" height="310"');
+
+    // Also check original theme dimensions
+    const origContainer = createStubContainer();
+    renderLandingPage(origContainer, {
+      isLoading: false,
+      errorMessage: null,
+      themeId: 'original',
+      onFileSelected: () => {}
+    });
+    const origHtml = origContainer.innerHTML;
+    expect(origHtml).toContain('landing-sky-wide.png" width="2200" height="355"');
+    expect(origHtml).toContain('landing-sky.png"');
+    expect(origHtml).toContain('width="1050" height="365"');
+    expect(origHtml).toContain('landing-ground-wide.png" width="2640" height="490"');
+    expect(origHtml).toContain('landing-ground.png"');
+    expect(origHtml).toContain('width="1050" height="498"');
+  });
 });

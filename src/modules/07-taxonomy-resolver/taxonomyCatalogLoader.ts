@@ -112,7 +112,7 @@ export async function loadTaxonomyCatalogs(options?: {
       const isNode = typeof window === 'undefined' && typeof process !== 'undefined';
       const activeFetch = options?.fetchImpl ?? (typeof fetch === 'function' ? fetch : undefined);
 
-      if (isNode) {
+      if (isNode && !options?.fetchImpl) {
         // Node / Vitest testing environment: load directly from disk
         try {
           const fs = await import(/* @vite-ignore */ 'node:fs/promises');

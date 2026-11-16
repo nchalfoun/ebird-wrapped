@@ -103,9 +103,6 @@ async function main() {
     const desktopMeta = await sharp(desktopPath).metadata();
     const desktopStat = fs.statSync(desktopPath);
 
-    // Also generate named aliases with explicit dpr in filename: -mobile-3x.webp and -desktop-2x.webp
-    fs.copyFileSync(mobilePath, path.join(OUTPUT_DIR, `${bird.id}-mobile-3x.webp`));
-    fs.copyFileSync(desktopPath, path.join(OUTPUT_DIR, `${bird.id}-desktop-2x.webp`));
 
     results.push({
       id: bird.id,

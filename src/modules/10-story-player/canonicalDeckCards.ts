@@ -1726,12 +1726,12 @@ function renderDiurnalExtreme(
 export const BIRDING_PERSONALITY_BADGE_ASSETS: Readonly<
   Record<BirdingPersonalityId, string>
 > = {
-  horizon_seeker: 'assets/birding-personalities/01-horizon-seeker-swallow.png',
-  life_list_pioneer: 'assets/birding-personalities/02-life-list-pioneer-kingfisher.png',
-  local_guardian: 'assets/birding-personalities/03-local-guardian-robin.png',
-  relentless_streaker: 'assets/birding-personalities/04-relentless-streaker-woodpecker.png',
-  dawn_dusk_sentinel: 'assets/birding-personalities/05-dawn-dusk-sentinel-owl.png',
-  mindful_naturalist: 'assets/birding-personalities/06-mindful-naturalist-great-tit.png'
+  horizon_seeker: 'assets/birding-personalities/01-horizon-seeker-swallow.webp',
+  life_list_pioneer: 'assets/birding-personalities/02-life-list-pioneer-kingfisher.webp',
+  local_guardian: 'assets/birding-personalities/03-local-guardian-robin.webp',
+  relentless_streaker: 'assets/birding-personalities/04-relentless-streaker-woodpecker.webp',
+  dawn_dusk_sentinel: 'assets/birding-personalities/05-dawn-dusk-sentinel-owl.webp',
+  mindful_naturalist: 'assets/birding-personalities/06-mindful-naturalist-great-tit.webp'
 };
 
 export function getBirdingPersonalityBadgeUrl(

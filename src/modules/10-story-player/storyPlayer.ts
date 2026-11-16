@@ -38,7 +38,10 @@ import {
   loadStickerResolverCatalogs
 } from '../12-sticker-resolver/stickerResolver';
 import { analytics } from '../13-privacy-analytics/privacyAnalytics';
-import { processCsvDataset, type ProcessedDataset } from '../pipeline';
+import {
+  processCsvDatasetAsync,
+  type ProcessedDataset
+} from '../pipeline';
 import type { CanonicalFieldKey } from '../../types/data-spec';
 import {
   computeCanonicalCardScale,
@@ -934,7 +937,7 @@ export function mountWrappedApp(
       const imported = validateImportFile(file);
       const huashuLoadPromise = loadHuashuTraitsCatalog();
       const stickerManifestPromise = loadStickerManifest();
-      const stickerCatalogsPromise = loadStickerResolverCatalogs();
+      const stickerCatalogsPromise = loadStickerResolverCatalogs(undefined, 3000);
       const taxonomyCatalogsPromise = Promise.all([
         waitForTaxonomyCatalogs(3000),
         waitForSpeciesNamePreferenceCatalog(getUserPreferences().speciesNamePreference, 3000)
@@ -946,10 +949,10 @@ export function mountWrappedApp(
         const { csvFileName, csvText } = await extractCsvTextFromZipBuffer(
           new Uint8Array(buffer)
         );
-        dataset = processCsvDataset(csvText, imported.fileName, csvFileName);
+        dataset = await processCsvDatasetAsync(csvText, imported.fileName, csvFileName);
       } else {
         const csvText = await file.text();
-        dataset = processCsvDataset(csvText, imported.fileName);
+        dataset = await processCsvDatasetAsync(csvText, imported.fileName);
       }
 
       await Promise.all([

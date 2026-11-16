@@ -1,4 +1,4 @@
-import { parseCsvString } from './02-zip-csv-parser/zipCsvParser';
+import { parseCsvString, parseCsvStringSync } from './02-zip-csv-parser/zipCsvParser';
 import {
   buildValidationReport,
   DataValidationError,
@@ -64,16 +64,13 @@ export function getDatasetYearSlice(
 }
 
 /**
- * Orchestrates Modules 02 through 07 from raw CSV text into a validated,
- * normalized, checklist-reconstructed, and taxonomically resolved dataset.
- * Compatible with synchronous execution or Web Worker execution.
+ * Core transformation pipeline from RawParseResult into ProcessedDataset.
  */
-export function processCsvDataset(
-  csvText: string,
-  sourceFileName = 'MyEBirdData.csv',
-  csvFileName = sourceFileName
+function processParsedRawResult(
+  raw: ReturnType<typeof parseCsvStringSync>,
+  sourceFileName: string,
+  csvFileName: string
 ): ProcessedDataset {
-  const raw = parseCsvString(csvText, sourceFileName, csvFileName);
   const {
     headerMap,
     detectedLanguage,
@@ -137,4 +134,31 @@ export function processCsvDataset(
     availableYearsDesc,
     defaultTargetYear
   };
+}
+
+/**
+ * Orchestrates Modules 02 through 07 from raw CSV text into a validated,
+ * normalized, checklist-reconstructed, and taxonomically resolved dataset.
+ * Synchronous variant using parseCsvStringSync (e.g. for testing environments).
+ */
+export function processCsvDataset(
+  csvText: string,
+  sourceFileName = 'MyEBirdData.csv',
+  csvFileName = sourceFileName
+): ProcessedDataset {
+  const raw = parseCsvStringSync(csvText, sourceFileName, csvFileName);
+  return processParsedRawResult(raw, sourceFileName, csvFileName);
+}
+
+/**
+ * Orchestrates Modules 02 through 07 asynchronously with dynamic PapaParse resolution.
+ * Used during runtime browser file ingestion.
+ */
+export async function processCsvDatasetAsync(
+  csvText: string,
+  sourceFileName = 'MyEBirdData.csv',
+  csvFileName = sourceFileName
+): Promise<ProcessedDataset> {
+  const raw = await parseCsvString(csvText, sourceFileName, csvFileName);
+  return processParsedRawResult(raw, sourceFileName, csvFileName);
 }
