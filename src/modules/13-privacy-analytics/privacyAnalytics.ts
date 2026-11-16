@@ -373,6 +373,156 @@ export interface GA4AnalyticsAdapterOptions {
 }
 
 /**
+ * Detects whether a cookie name corresponds to Google Analytics 4 (_ga or _ga_*).
+ */
+export function isGA4CookieName(name: string): boolean {
+  return /^_ga(_.*)?$/i.test(name.trim());
+}
+
+/**
+ * Returns candidate cookie domains to ensure cookies set on top-level or subdomains are reached.
+ */
+export function getCandidateCookieDomains(hostname?: string): string[] {
+  if (!hostname || typeof hostname !== 'string') {
+    return [''];
+  }
+  const cleanHost = hostname.trim().toLowerCase();
+  if (!cleanHost) {
+    return [''];
+  }
+
+  const domains = new Set<string>(['']); // '' means host-only cookie (no domain attribute)
+  domains.add(cleanHost);
+  domains.add(`.${cleanHost}`);
+
+  // For domain names (not IPs or localhost), resolve parent domain hierarchies
+  const isIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(cleanHost) || cleanHost.includes(':');
+  if (!isIp && cleanHost.includes('.')) {
+    const parts = cleanHost.split('.');
+    for (let i = 1; i < parts.length - 1; i++) {
+      const parentDomain = parts.slice(i).join('.');
+      domains.add(parentDomain);
+      domains.add(`.${parentDomain}`);
+    }
+  }
+
+  return Array.from(domains);
+}
+
+/**
+ * Returns candidate cookie paths where GA4 or the application might have placed cookies.
+ */
+export function getCandidateCookiePaths(pathname?: string): string[] {
+  const paths = new Set<string>(['/', CANONICAL_BASE_PATH, `${CANONICAL_BASE_PATH}/`]);
+  if (pathname && typeof pathname === 'string') {
+    const clean = pathname.trim();
+    if (clean) {
+      paths.add(clean);
+      if (!clean.endsWith('/')) {
+        paths.add(`${clean}/`);
+      }
+      const segments = clean.split('/').filter(Boolean);
+      let current = '';
+      for (const seg of segments) {
+        current += `/${seg}`;
+        paths.add(current);
+        paths.add(`${current}/`);
+      }
+    }
+  }
+  return Array.from(paths);
+}
+
+export interface ClearCookiesOptions {
+  documentRef?: Document | null;
+  measurementId?: string | null;
+  hostname?: string;
+  pathname?: string;
+}
+
+/**
+ * Deletes all Google Analytics 4 cookies (_ga, _ga_*) across candidate domains and paths
+ * without modifying any cookies unrelated to GA4.
+ *
+ * Wrapped in safe exception handling so strict browser security policies (e.g. sandboxed
+ * iframes or SecurityError on document.cookie access) never disrupt the revocation lifecycle.
+ */
+export function clearGA4Cookies(options?: ClearCookiesOptions): string[] {
+  try {
+    const targetDoc =
+      options?.documentRef !== undefined
+        ? options.documentRef
+        : typeof document !== 'undefined'
+          ? document
+          : null;
+
+    if (!targetDoc || typeof targetDoc.cookie !== 'string') {
+      return [];
+    }
+
+    const host =
+      options?.hostname !== undefined
+        ? options.hostname
+        : typeof window !== 'undefined' && window.location
+          ? window.location.hostname
+          : '';
+    const path =
+      options?.pathname !== undefined
+        ? options.pathname
+        : typeof window !== 'undefined' && window.location
+          ? window.location.pathname
+          : '/';
+
+    const candidateDomains = getCandidateCookieDomains(host);
+    const candidatePaths = getCandidateCookiePaths(path);
+
+    // Collect GA4 cookie names from current document.cookie
+    const targetNames = new Set<string>();
+    const rawCookie = targetDoc.cookie;
+    if (rawCookie && rawCookie.trim()) {
+      const entries = rawCookie.split(';');
+      for (const entry of entries) {
+        const eqIdx = entry.indexOf('=');
+        const rawName = eqIdx === -1 ? entry : entry.slice(0, eqIdx);
+        const name = rawName.trim();
+        if (name && isGA4CookieName(name)) {
+          targetNames.add(name);
+        }
+      }
+    }
+
+    // Also proactively target '_ga' and the specific stream container '_ga_<id>' if known
+    targetNames.add('_ga');
+    if (options?.measurementId) {
+      const containerSuffix = options.measurementId.replace(/^G-/i, '').trim();
+      if (containerSuffix) {
+        targetNames.add(`_ga_${containerSuffix}`);
+      }
+    }
+
+    const deletedCookieNames: string[] = [];
+
+    for (const name of targetNames) {
+      for (const domain of candidateDomains) {
+        for (const p of candidatePaths) {
+          const domainAttr = domain ? `; domain=${domain}` : '';
+          try {
+            targetDoc.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; path=${p}${domainAttr}`;
+          } catch {
+            // Ignore individual cookie write restrictions
+          }
+        }
+      }
+      deletedCookieNames.push(name);
+    }
+
+    return deletedCookieNames;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Privacy-Preserving Google Analytics 4 Adapter.
  *
  * - Never injects gtag.js or initializes GA4 until `initialize()` is called after explicit consent.
@@ -480,6 +630,17 @@ export class GA4AnalyticsAdapter implements IAnalyticsAdapter {
     const win = this.resolveWindow();
     if (win && this.measurementId) {
       win[`ga-disable-${this.measurementId}`] = true;
+    }
+    try {
+      const doc = this.resolveDocument();
+      clearGA4Cookies({
+        documentRef: doc,
+        measurementId: this.measurementId,
+        hostname: (win as unknown as { location?: Location })?.location?.hostname,
+        pathname: (win as unknown as { location?: Location })?.location?.pathname
+      });
+    } catch {
+      // Guard against cookie clearance failures (e.g. strict sandbox/SecurityError)
     }
   }
 
@@ -617,7 +778,18 @@ export class PrivacyAnalyticsManager implements IAnalyticsService {
   public declineConsent(): void {
     this.consentState = 'declined';
     this.persistConsent('declined');
-    this.customAdapter?.disable?.();
+    try {
+      this.customAdapter?.disable?.();
+    } catch {
+      // Guard against adapter disable failures
+    }
+    try {
+      clearGA4Cookies({
+        measurementId: readConfiguredMeasurementId()
+      });
+    } catch {
+      // Guard against cookie clearance failures
+    }
     this.notifyConsentListeners();
   }
 

@@ -11,8 +11,12 @@ import {
   ALLOWED_STORY_TYPES,
   ANALYTICS_CONSENT_STORAGE_KEY,
   CANONICAL_PAGE_TITLE,
+  clearGA4Cookies,
   containsSensitivePattern,
   GA4AnalyticsAdapter,
+  getCandidateCookieDomains,
+  getCandidateCookiePaths,
+  isGA4CookieName,
   NoOpAnalyticsAdapter,
   PrivacyAnalyticsManager,
   sanitizeAnalyticsPayload,
@@ -458,6 +462,9 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
         attributes: Record<string, string>;
       }> = [];
 
+      const cookieJar = new Map<string, string>();
+      const rawCookieWrites: string[] = [];
+
       const mockDocument = {
         head: {
           appendChild: (node: {
@@ -492,15 +499,61 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
         }
       } as unknown as Document;
 
+      Object.defineProperty(mockDocument, 'cookie', {
+        get: () => {
+          return Array.from(cookieJar.entries())
+            .map(([k, v]) => `${k}=${v}`)
+            .join('; ');
+        },
+        set: (cookieStr: string) => {
+          if (!cookieStr) return;
+          rawCookieWrites.push(cookieStr);
+          const parts = cookieStr.split(';');
+          const pair = parts[0] ?? '';
+          if (!pair) return;
+          const eqIdx = pair.indexOf('=');
+          const key = (eqIdx === -1 ? pair : pair.slice(0, eqIdx)).trim();
+          const val = eqIdx === -1 ? '' : pair.slice(eqIdx + 1).trim();
+          const directives = parts.slice(1);
+
+          const isExpiring = directives.some((d) => {
+            const trimmed = d.trim().toLowerCase();
+            return (
+              trimmed.startsWith('max-age=0') ||
+              trimmed.includes('1970') ||
+              trimmed.includes('expires=thu, 01 jan 1970')
+            );
+          });
+
+          if (isExpiring || !val) {
+            cookieJar.delete(key);
+          } else {
+            cookieJar.set(key, val);
+          }
+        },
+        configurable: true
+      });
+
       const gtagCalls: unknown[][] = [];
       const mockWindow: GA4WindowLike = {
         dataLayer: [],
+        location: {
+          hostname: 'noeliachalfoun.com',
+          pathname: '/ebirdwrapped'
+        } as unknown as Location,
         gtag: (...args: unknown[]) => {
           gtagCalls.push(args);
         }
       };
 
-      return { appendedScripts, gtagCalls, mockDocument, mockWindow };
+      return {
+        appendedScripts,
+        gtagCalls,
+        mockDocument,
+        mockWindow,
+        cookieJar,
+        rawCookieWrites
+      };
     }
 
     it('does not load gtag.js or send events while consent is pending', () => {
@@ -671,6 +724,173 @@ describe('Module 13 — Privacy & Analytics Interfaces (Milestone 1 Boundary)', 
       expect(
         declinedEnv.gtagCalls.filter((c) => c[0] === 'event' && c[1] === 'page_view')
       ).toHaveLength(1);
+    });
+
+    it('deletes GA4 cookies (_ga and _ga_*) across candidate domains and paths while leaving non-GA4 cookies intact upon revoking consent', () => {
+      const env = createMockBrowserEnv();
+      const adapter = new GA4AnalyticsAdapter('G-TEST1234', {
+        documentRef: env.mockDocument,
+        windowRef: env.mockWindow
+      });
+      const manager = new PrivacyAnalyticsManager({
+        storage: mockStorage,
+        adapter
+      });
+
+      // 1. Accept consent -> GA4 works normally
+      manager.grantConsent();
+      expect(manager.getConsentState()).toBe('granted');
+      expect(manager.getActiveAdapterName()).toBe('ga4');
+      manager.trackEvent('page_view', { page_path: '/ebirdwrapped' });
+      expect(env.gtagCalls).toHaveLength(3); // js, config, event
+
+      // 2. Simulate GA4 and non-GA4 cookies in document
+      env.mockDocument.cookie = '_ga=GA1.1.987654321.1731700000; path=/';
+      env.mockDocument.cookie = '_ga_TEST1234=GS1.1.1731700000.1.1.1731700060; path=/';
+      env.mockDocument.cookie = '_ga_EXTRA=GS1.1.999999.1.0; path=/';
+      env.mockDocument.cookie = 'user_session=token_abc_123; path=/';
+      env.mockDocument.cookie = 'theme_preference=personal-collection; path=/';
+
+      expect(env.mockDocument.cookie).toContain('_ga=');
+      expect(env.mockDocument.cookie).toContain('_ga_TEST1234=');
+      expect(env.mockDocument.cookie).toContain('_ga_EXTRA=');
+      expect(env.mockDocument.cookie).toContain('user_session=');
+      expect(env.mockDocument.cookie).toContain('theme_preference=');
+
+      // 3. Revoke consent
+      manager.declineConsent();
+      expect(manager.getConsentState()).toBe('declined');
+      expect(manager.getActiveAdapterName()).toBe('noop');
+      expect(env.mockWindow['ga-disable-G-TEST1234']).toBe(true);
+
+      // Verify GA4 cookies are deleted
+      expect(env.mockDocument.cookie).not.toContain('_ga=');
+      expect(env.mockDocument.cookie).not.toContain('_ga_TEST1234=');
+      expect(env.mockDocument.cookie).not.toContain('_ga_EXTRA=');
+
+      // Verify non-GA4 cookies remain intact
+      expect(env.mockDocument.cookie).toContain('user_session=token_abc_123');
+      expect(env.mockDocument.cookie).toContain('theme_preference=personal-collection');
+
+      // Verify no new events are sent after revoking
+      const callsAfterRevoke = env.gtagCalls.length;
+      manager.trackEvent('story_viewed', { story_type: 'cover', story_index: 0 });
+      expect(env.gtagCalls.length).toBe(callsAfterRevoke);
+
+      // Verify candidate domains and paths were targeted in cookie writes
+      const gaWriteDirectives = env.rawCookieWrites.filter((w) => w.startsWith('_ga='));
+      expect(gaWriteDirectives.length).toBeGreaterThan(0);
+      expect(gaWriteDirectives.some((w) => w.includes('domain=noeliachalfoun.com'))).toBe(true);
+      expect(gaWriteDirectives.some((w) => w.includes('domain=.noeliachalfoun.com'))).toBe(true);
+      expect(gaWriteDirectives.some((w) => w.includes('path=/'))).toBe(true);
+      expect(gaWriteDirectives.some((w) => w.includes('path=/ebirdwrapped'))).toBe(true);
+
+      // 4. Accepting again reactivates Analytics properly
+      manager.grantConsent();
+      expect(manager.getConsentState()).toBe('granted');
+      expect(manager.getActiveAdapterName()).toBe('ga4');
+      expect(env.mockWindow['ga-disable-G-TEST1234']).toBe(false);
+
+      manager.trackEvent('page_view', { page_path: '/ebirdwrapped' });
+      expect(env.gtagCalls.length).toBe(callsAfterRevoke + 1);
+    });
+
+    it('accurately identifies GA4 cookies and computes candidate domains and paths', () => {
+      expect(isGA4CookieName('_ga')).toBe(true);
+      expect(isGA4CookieName('_ga_TEST1234')).toBe(true);
+      expect(isGA4CookieName('_ga_12345')).toBe(true);
+      expect(isGA4CookieName(' _ga ')).toBe(true);
+      expect(isGA4CookieName('_GA')).toBe(true);
+      expect(isGA4CookieName('_GA_XYZ')).toBe(true);
+
+      expect(isGA4CookieName('user_session')).toBe(false);
+      expect(isGA4CookieName('theme')).toBe(false);
+      expect(isGA4CookieName('_gad')).toBe(false);
+      expect(isGA4CookieName('_game')).toBe(false);
+      expect(isGA4CookieName('_gate')).toBe(false);
+      expect(isGA4CookieName('analytics_opt_out')).toBe(false);
+
+      // Candidate domains
+      expect(getCandidateCookieDomains('noeliachalfoun.com')).toEqual([
+        '',
+        'noeliachalfoun.com',
+        '.noeliachalfoun.com'
+      ]);
+      expect(getCandidateCookieDomains('sub.app.example.com')).toContain('');
+      expect(getCandidateCookieDomains('sub.app.example.com')).toContain('sub.app.example.com');
+      expect(getCandidateCookieDomains('sub.app.example.com')).toContain('.sub.app.example.com');
+      expect(getCandidateCookieDomains('sub.app.example.com')).toContain('example.com');
+      expect(getCandidateCookieDomains('localhost')).toContain('');
+      expect(getCandidateCookieDomains('localhost')).toContain('localhost');
+      expect(getCandidateCookieDomains('')).toEqual(['']);
+
+      // Candidate paths
+      const paths = getCandidateCookiePaths('/ebirdwrapped/stories');
+      expect(paths).toContain('/');
+      expect(paths).toContain('/ebirdwrapped');
+      expect(paths).toContain('/ebirdwrapped/');
+      expect(paths).toContain('/ebirdwrapped/stories');
+
+      // Direct clearGA4Cookies invocation safely handles null or empty documentRef
+      expect(clearGA4Cookies({ documentRef: null })).toEqual([]);
+      const standaloneDoc = { cookie: '_ga=test; custom=kept' } as unknown as Document;
+      const cleared = clearGA4Cookies({ documentRef: standaloneDoc });
+      expect(cleared).toContain('_ga');
+    });
+
+    it('handles document.cookie SecurityError gracefully without interrupting declineConsent, activating ga-disable and notifying listeners', () => {
+      const env = createMockBrowserEnv();
+
+      // Configure mockDocument.cookie to throw a SecurityError on read or write
+      Object.defineProperty(env.mockDocument, 'cookie', {
+        get: () => {
+          throw new Error('SecurityError: The operation is insecure.');
+        },
+        set: () => {
+          throw new Error('SecurityError: The operation is insecure.');
+        },
+        configurable: true
+      });
+
+      const adapter = new GA4AnalyticsAdapter('G-TEST1234', {
+        documentRef: env.mockDocument,
+        windowRef: env.mockWindow
+      });
+      const manager = new PrivacyAnalyticsManager({
+        storage: mockStorage,
+        adapter
+      });
+
+      // Initially grant consent
+      manager.grantConsent();
+      expect(manager.getConsentState()).toBe('granted');
+      expect(manager.getActiveAdapterName()).toBe('ga4');
+
+      // Register a consent change listener to verify notification delivery
+      const listenerNotifications: string[] = [];
+      manager.subscribeConsentChange((state) => {
+        listenerNotifications.push(state);
+      });
+
+      // Revoke consent with throwing cookie jar
+      expect(() => manager.declineConsent()).not.toThrow();
+
+      // 1. El consentimiento queda en declined
+      expect(manager.getConsentState()).toBe('declined');
+      expect(mockStorageMap.get(ANALYTICS_CONSENT_STORAGE_KEY)).toBe('declined');
+      expect(manager.getActiveAdapterName()).toBe('noop');
+
+      // 2. ga-disable queda activado
+      expect(env.mockWindow['ga-disable-G-TEST1234']).toBe(true);
+
+      // 3. No se envían nuevos eventos
+      const callsBefore = env.gtagCalls.length;
+      manager.trackEvent('page_view', { page_path: '/ebirdwrapped' });
+      manager.trackEvent('story_viewed', { story_type: 'cover', story_index: 0 });
+      expect(env.gtagCalls.length).toBe(callsBefore);
+
+      // 4. Los listeners reciben la notificación
+      expect(listenerNotifications).toEqual(['declined']);
     });
 
     it('falls back safely to NoOp when Measurement ID is missing, empty, or placeholder', () => {
