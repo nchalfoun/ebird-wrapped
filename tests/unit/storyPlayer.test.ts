@@ -821,19 +821,64 @@ describe('Story Player & Global Footer Components', () => {
       }
     });
 
-    it('verifies static index.html has exact canonical title and English meta description', async () => {
+    it('verifies static index.html has exact canonical title, English meta description, JSON-LD, noscript, and sr-only semantic block', async () => {
       const fs = await import('node:fs/promises');
       const path = await import('node:path');
       const htmlPath = path.resolve(process.cwd(), 'index.html');
       const htmlContent = await fs.readFile(htmlPath, 'utf-8');
 
-      expect(htmlContent).toContain('<title>eBird Wrapped</title>');
       expect(htmlContent).toContain(
-        'content="Turn your eBird observations into a personalized year-in-review story. Explore your birding highlights, species, and milestones, and share your year."'
+        '<title>eBird Wrapped – Year in Birding Story &amp; MyEBirdData Visualizer</title>'
+      );
+      expect(htmlContent).toContain(
+        'content="Turn your eBird ZIP or CSV export into a personalized year-in-birding story. Explore lifers, AVONET &amp; IUCN standouts, birder archetypes, and shareable cards—100% private in-browser."'
       );
       // Ensure only one meta description tag exists in index.html
       const occurrences = (htmlContent.match(/name="description"/g) || []).length;
       expect(occurrences).toBe(1);
+
+      // Verify JSON-LD WebApplication schema
+      const jsonLdMatch = htmlContent.match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/
+      );
+      expect(jsonLdMatch).not.toBeNull();
+      const jsonLd = JSON.parse(jsonLdMatch![1]!);
+      expect(jsonLd['@context']).toBe('https://schema.org');
+      expect(jsonLd['@type']).toBe('WebApplication');
+      expect(jsonLd.name).toBe('eBird Wrapped');
+      expect(jsonLd.url).toBe('https://noeliachalfoun.com/ebirdwrapped/');
+      expect(jsonLd.applicationCategory).toBe('UtilitiesApplication');
+      expect(jsonLd.operatingSystem).toBe('Any');
+      expect(jsonLd.isAccessibleForFree).toBe(true);
+      expect(jsonLd.inLanguage).toEqual(['en', 'es']);
+
+      // Verify noscript and sr-only blocks exist without mentioning a fixed card count
+      expect(htmlContent).toContain('<noscript>');
+      expect(htmlContent).toContain('MyEBirdData.zip');
+      expect(htmlContent).toContain('class="sr-only"');
+      expect(htmlContent).toContain('AVONET');
+      expect(htmlContent).toContain('IUCN Red List');
+      expect(htmlContent).toContain('Birder Archetypes');
+      expect(htmlContent).not.toMatch(/20[- ]card/i);
+    });
+
+    it('verifies public/sitemap.xml and public/robots.txt SEO directives', async () => {
+      const fs = await import('node:fs/promises');
+      const path = await import('node:path');
+      const sitemap = await fs.readFile(
+        path.resolve(process.cwd(), 'public/sitemap.xml'),
+        'utf-8'
+      );
+      const robots = await fs.readFile(
+        path.resolve(process.cwd(), 'public/robots.txt'),
+        'utf-8'
+      );
+
+      expect(sitemap).toContain('<loc>https://noeliachalfoun.com/ebirdwrapped/</loc>');
+      expect(sitemap).toContain('<lastmod>2026-11-20</lastmod>');
+      expect(sitemap).toContain('<changefreq>weekly</changefreq>');
+      expect(sitemap).toContain('<priority>1.0</priority>');
+      expect(robots).toContain('Sitemap: https://noeliachalfoun.com/ebirdwrapped/sitemap.xml');
     });
   });
 

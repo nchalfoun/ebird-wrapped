@@ -4,12 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <base href="/ebirdwrapped/" />
-    <title>eBird Wrapped</title>
+    <title>eBird Wrapped – Year in Birding Story &amp; MyEBirdData Visualizer</title>
     <meta
       name="description"
-      content="Turn your eBird observations into a personalized year-in-review story. Explore your birding highlights, species, and milestones, and share your year."
+      content="Turn your eBird ZIP or CSV export into a personalized year-in-birding story. Explore lifers, AVONET &amp; IUCN standouts, birder archetypes, and shareable cards—100% private in-browser."
     />
     <link rel="canonical" href="https://noeliachalfoun.com/ebirdwrapped/" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "eBird Wrapped",
+        "url": "https://noeliachalfoun.com/ebirdwrapped/",
+        "description": "Turn your eBird ZIP or CSV export into a personalized year-in-birding story. Explore lifers, AVONET & IUCN standouts, birder archetypes, and shareable cards—100% private in-browser.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "inLanguage": ["en", "es"],
+        "author": {
+          "@type": "Person",
+          "name": "Noelia Chalfoun",
+          "url": "https://noeliachalfoun.com"
+        }
+      }
+    </script>
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -77,6 +96,48 @@
   </head>
   <body class="bg-[#174B3A] text-[#F3F2E9] min-h-screen antialiased">
     <div id="app"></div>
+    <section class="sr-only" aria-label="About eBird Wrapped">
+      <h2>eBird Wrapped – Year in Birding Story &amp; MyEBirdData Visualizer</h2>
+      <p>
+        eBird Wrapped is a free, 100% client-side web application that turns personal
+        eBird exports (MyEBirdData.zip or .csv) into a personalized sequence of
+        year-in-birding narrative story cards—entirely in your browser, with English and
+        Spanish support.
+      </p>
+      <ul>
+        <li>
+          Personal milestones: lifer bookends and peak discovery months, consecutive
+          birding streaks, taxonomic family diversity, and an interactive world map
+          footprint.
+        </li>
+        <li>
+          Ecological insights (The Standouts): body mass extremes, migratory travelers,
+          predators, and conservation watch highlights powered by AVONET and IUCN Red List
+          data.
+        </li>
+        <li>
+          Birder Archetypes: 6 birding personalities with custom illustrated emblems based
+          on your field habits.
+        </li>
+        <li>
+          Client-side PNG card export: generate high-resolution shareable story cards
+          directly on your device without uploading checklists or coordinates.
+        </li>
+      </ul>
+    </section>
+    <noscript>
+      <div
+        style="max-width: 36rem; margin: 2rem auto; padding: 1.5rem; font-family: system-ui, -apple-system, sans-serif; line-height: 1.6;"
+      >
+        <h1>eBird Wrapped</h1>
+        <p>
+          eBird Wrapped requires JavaScript to process your
+          <code>MyEBirdData.zip</code> or <code>.csv</code> export 100% locally in your
+          browser—your birding records, checklists, and coordinates are never sent to any
+          server. Please enable JavaScript to continue.
+        </p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
