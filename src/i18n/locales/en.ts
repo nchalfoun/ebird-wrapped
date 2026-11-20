@@ -3,9 +3,9 @@ import type { LocaleMessages } from '../types';
 export const enMessages: LocaleMessages = {
   locale: 'en',
   document: {
-    title: 'eBird Wrapped',
+    title: 'eBird Wrapped – Year in Birding Story & MyEBirdData Visualizer',
     description:
-      'Turn your eBird observations into a personalized year-in-review story. Explore your birding highlights, species, and milestones, and share your year.'
+      'Turn your eBird ZIP or CSV export into a personalized year-in-birding story. Explore lifers, AVONET & IUCN standouts, birder archetypes, and shareable cards—100% private in-browser.'
   },
   landing: {
     pageAriaLabel: 'eBird Wrapped Landing Page',
@@ -19,6 +19,8 @@ export const enMessages: LocaleMessages = {
     ctaLoadingLabel: 'Processing your eBird export…',
     ctaAriaLabel:
       'Create your eBird Wrapped by uploading your eBird ZIP or CSV export',
+    demoCtaLabel: 'Explore Demo',
+    demoCtaAriaLabel: 'Explore eBird Wrapped with sample demo data',
     trustSignals: 'Free · No account required',
     privacyStatement:
       'Your eBird data is processed directly in your browser.',
@@ -266,6 +268,13 @@ export const enMessages: LocaleMessages = {
       }
     }
   },
+  demoBanner: {
+    ariaLabel: 'Demo mode banner',
+    badge: 'Demo Mode',
+    message: 'Exploring sample eBird Wrapped recap.',
+    uploadOwnCta: 'Upload my CSV',
+    uploadOwnAriaLabel: 'Upload your own eBird CSV or ZIP export'
+  },
   player: {
     viewportAriaLabel: 'eBird Wrapped Story Player',
     progressNavAriaLabel: 'Story progress',
@@ -281,7 +290,10 @@ export const enMessages: LocaleMessages = {
     shareSavingLabel: 'Saving…',
     shareSuccessToast: 'Story card saved as PNG',
     shareErrorToast: 'Could not export story card image',
-    cardYearAriaTemplate: 'Selected birding year {year}'
+    cardYearAriaTemplate: 'Selected birding year {year}',
+    formatSelectorAriaLabel: 'Card export format',
+    formatStoryLabel: 'Story (9:16)',
+    formatPostLabel: 'Post (4:5)'
   },
   cardFooter: {
     disclaimer: 'eBird Wrapped is an independent project, not affiliated with eBird.',

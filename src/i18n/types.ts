@@ -83,6 +83,14 @@ export interface TermsUsageAnalyticsMessages {
   readonly yourChoice: string;
 }
 
+export interface DemoBannerMessages {
+  readonly ariaLabel: string;
+  readonly badge: string;
+  readonly message: string;
+  readonly uploadOwnCta: string;
+  readonly uploadOwnAriaLabel: string;
+}
+
 export interface PlayerChromeMessages {
   readonly viewportAriaLabel: string;
   readonly progressNavAriaLabel: string;
@@ -98,6 +106,9 @@ export interface PlayerChromeMessages {
   readonly shareSuccessToast: string;
   readonly shareErrorToast: string;
   readonly cardYearAriaTemplate: string;
+  readonly formatSelectorAriaLabel?: string;
+  readonly formatStoryLabel?: string;
+  readonly formatPostLabel?: string;
 }
 
 export interface CardFooterMessages {
@@ -456,6 +467,8 @@ export interface LocaleMessages {
     readonly ctaLabel: string;
     readonly ctaLoadingLabel: string;
     readonly ctaAriaLabel: string;
+    readonly demoCtaLabel: string;
+    readonly demoCtaAriaLabel: string;
     readonly trustSignals: string;
     readonly privacyStatement: string;
     readonly supportingBlockAriaLabel: string;
@@ -535,6 +548,7 @@ export interface LocaleMessages {
     readonly manageButtonLabel: string;
   };
   readonly personalities: BirdingPersonalitiesMessages;
+  readonly demoBanner: DemoBannerMessages;
   readonly player: PlayerChromeMessages;
   readonly cardFooter: CardFooterMessages;
   readonly temporal: TemporalMessages;

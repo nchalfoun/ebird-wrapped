@@ -32,9 +32,11 @@ describe('i18n Architecture & Formatting Helpers (Stage 1)', () => {
     it('returns the English dictionary when requested explicitly', () => {
       const messages = getMessages('en');
       expect(messages.locale).toBe('en');
-      expect(messages.document.title).toBe('eBird Wrapped');
+      expect(messages.document.title).toBe(
+        'eBird Wrapped – Year in Birding Story & MyEBirdData Visualizer'
+      );
       expect(messages.document.description).toBe(
-        'Turn your eBird observations into a personalized year-in-review story. Explore your birding highlights, species, and milestones, and share your year.'
+        'Turn your eBird ZIP or CSV export into a personalized year-in-birding story. Explore lifers, AVONET & IUCN standouts, birder archetypes, and shareable cards—100% private in-browser.'
       );
       expect(messages.landing.ctaLabel).toBe('Create your eBird Wrapped');
       expect(messages.cardFooter.disclaimer).toContain('independent project');
@@ -44,9 +46,11 @@ describe('i18n Architecture & Formatting Helpers (Stage 1)', () => {
     it('returns the es-419 dictionary when requested', () => {
       const messages = getMessages('es-419');
       expect(messages.locale).toBe('es-419');
-      expect(messages.document.title).toBe('eBird Wrapped');
+      expect(messages.document.title).toBe(
+        'eBird Wrapped – Historia de tu año de pajareo y visualizador MyEBirdData'
+      );
       expect(messages.document.description).toBe(
-        'Convertí tus observaciones de eBird en una historia personalizada de tu año de avistamiento de aves. Descubrí tus momentos destacados, especies y logros, y compartí tu año.'
+        'Convertí tu archivo ZIP o CSV de eBird en una historia personalizada de tu año en aves. Explorá lifers, destacados AVONET e IUCN, arquetipos y tarjetas compartibles—100% privado en tu navegador.'
       );
       expect(messages.landing.ctaLabel).toBeDefined();
       expect(messages.storyCards.time_well_spent.title).toBeDefined();

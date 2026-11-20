@@ -3,9 +3,9 @@ import type { LocaleMessages } from '../types';
 export const es419Messages: LocaleMessages = {
   locale: 'es-419',
   document: {
-    title: 'eBird Wrapped',
+    title: 'eBird Wrapped – Historia de tu año de pajareo y visualizador MyEBirdData',
     description:
-      'Convertí tus observaciones de eBird en una historia personalizada de tu año de avistamiento de aves. Descubrí tus momentos destacados, especies y logros, y compartí tu año.'
+      'Convertí tu archivo ZIP o CSV de eBird en una historia personalizada de tu año en aves. Explorá lifers, destacados AVONET e IUCN, arquetipos y tarjetas compartibles—100% privado en tu navegador.'
   },
   landing: {
     pageAriaLabel: 'Página de inicio de eBird Wrapped',
@@ -19,6 +19,8 @@ export const es419Messages: LocaleMessages = {
     ctaLoadingLabel: 'Procesando tu archivo de eBird…',
     ctaAriaLabel:
       'Crea tu eBird Wrapped subiendo tu archivo ZIP o CSV exportado de eBird',
+    demoCtaLabel: 'Ver Demo',
+    demoCtaAriaLabel: 'Explora eBird Wrapped con datos de ejemplo',
     trustSignals: 'Gratis · No necesitás crear una cuenta',
     privacyStatement:
       'Tus datos de eBird se procesan directamente en tu navegador.',
@@ -266,6 +268,13 @@ export const es419Messages: LocaleMessages = {
       }
     }
   },
+  demoBanner: {
+    ariaLabel: 'Banner de modo demo',
+    badge: 'Modo Demo',
+    message: 'Explorando resumen con datos de ejemplo.',
+    uploadOwnCta: 'Subir mi CSV',
+    uploadOwnAriaLabel: 'Sube tu propio archivo CSV o ZIP de eBird'
+  },
   player: {
     viewportAriaLabel: 'Reproductor de historias de eBird Wrapped',
     progressNavAriaLabel: 'Progreso de historias',
@@ -281,7 +290,10 @@ export const es419Messages: LocaleMessages = {
     shareSavingLabel: 'Guardando…',
     shareSuccessToast: 'Historia guardada como imagen PNG',
     shareErrorToast: 'No se pudo exportar la imagen de la historia',
-    cardYearAriaTemplate: 'Año de pajareo seleccionado: {year}'
+    cardYearAriaTemplate: 'Año de pajareo seleccionado: {year}',
+    formatSelectorAriaLabel: 'Formato de exportación de la historia',
+    formatStoryLabel: 'Story (9:16)',
+    formatPostLabel: 'Post (4:5)'
   },
   cardFooter: {
     disclaimer: 'eBird Wrapped es un proyecto independiente, no afiliado con eBird.',
