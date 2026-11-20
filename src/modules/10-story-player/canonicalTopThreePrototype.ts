@@ -4,9 +4,16 @@ import type { StickerResolution, WrappedStoryCard } from '../../types/story';
 
 export const CANONICAL_CARD_WIDTH_PX = 360;
 export const CANONICAL_CARD_HEIGHT_PX = 640;
-export const CANONICAL_EXPORT_SCALE = 3; // 360×3 = 1080, 640×3 = 1920 (exact 9:16)
+export const CANONICAL_POST_CARD_HEIGHT_PX = 450;
+export const CANONICAL_EXPORT_SCALE = 3; // 360×3 = 1080, 640×3 = 1920 (exact 9:16), 450×3 = 1350 (exact 4:5)
 export const CANONICAL_MIN_VIEWER_SCALE = 0.3;
 export const CANONICAL_MAX_VIEWER_SCALE = 1.55;
+
+export interface RenderStoryCardOptions {
+  readonly showAboutCreditsTrigger?: boolean;
+  readonly aboutCreditsLabel?: string;
+  readonly format?: '9:16' | '4:5';
+}
 
 /**
  * Instagram Stories organic safe-zone insets calibrated on the 360×640 logical canvas
@@ -150,7 +157,8 @@ function renderCanonicalBackdropArtwork(theme: CanonicalCardTheme): string {
 
 function renderCanonicalSticker(
   sticker: StickerResolution | undefined,
-  placement: 'left' | 'right' = 'left'
+  placement: 'left' | 'right' = 'left',
+  sizeClass = 'w-[88px] h-[88px]'
 ): string {
   if (!sticker) {
     return '';
@@ -168,7 +176,7 @@ function renderCanonicalSticker(
       ? `https://cdn.jsdelivr.net/gh/alchaincyf/huashu-bird-sticker@main/${rawAsset}`
       : '';
     return `
-      <div class="w-[88px] h-[88px] ${alignmentClasses} shrink-0 flex items-center pointer-events-none select-none">
+      <div class="${sizeClass} ${alignmentClasses} shrink-0 flex items-center pointer-events-none select-none">
         <img
           src="${escapeHtml(sticker.imageUrl)}"
           data-raw-src="${escapeHtml(sticker.imageUrl)}"
@@ -187,7 +195,7 @@ function renderCanonicalSticker(
   }
   if (sticker.svgMarkup) {
     return `
-      <div class="w-[88px] h-[88px] ${alignmentClasses} shrink-0 flex items-center story-sticker-float">
+      <div class="${sizeClass} ${alignmentClasses} shrink-0 flex items-center story-sticker-float">
         ${sticker.svgMarkup}
       </div>
     `;
@@ -225,19 +233,32 @@ export function renderCanonicalCardHeader(
  */
 export function renderCanonicalTopThreeCard(
   card: WrappedStoryCard,
-  theme: CanonicalCardTheme
+  theme: CanonicalCardTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
+  const canvasAttr = isPost4x5 ? '360x450' : '360x640';
+  const postClass = isPost4x5 ? 'is-post-4-5 pt-[24px] pb-[24px]' : 'pt-[80px] pb-[106px]';
+  const formatAttr = isPost4x5 ? ' data-canonical-format="4:5"' : '';
   const entries = card.rankedList ?? [];
   const guardrails = getTopThreeContentGuardrails(card);
 
+  const listGapClass = isPost4x5 ? 'gap-[6px]' : 'gap-[12px]';
+  const titleGapClass = isPost4x5 ? 'gap-[6px]' : 'gap-[18px]';
+  const stickerSize = isPost4x5 ? 'w-[58px] h-[58px]' : 'w-[88px] h-[88px]';
+  const cellPyClass = isPost4x5 ? 'py-[3.5px]' : 'py-[7px]';
+  const titleFontPx = isPost4x5
+    ? Math.min(17, guardrails.titleFontPx - 2)
+    : guardrails.titleFontPx;
+
   return `
     <article
-      class="canonical-card-canvas story-card-frame relative flex flex-col justify-between rounded-[24px] ${theme.cardBgClass} border ${theme.cardBorderClass} pt-[80px] pb-[106px] px-[22px] shadow-2xl"
+      class="canonical-card-canvas story-card-frame relative flex flex-col justify-between rounded-[24px] ${theme.cardBgClass} border ${theme.cardBorderClass} ${postClass} px-[22px] shadow-2xl"
       data-story-card-id="${escapeHtml(card.cardId)}"
       data-story-archetype="${escapeHtml(card.layoutArchetype)}"
       data-story-theme="${escapeHtml(theme.tone)}"
       data-story-year="${card.targetYear}"
-      data-canonical-canvas="360x640"
+      data-canonical-canvas="${canvasAttr}"${formatAttr}
       aria-labelledby="story-card-title"
     >
       ${renderCanonicalBackdropArtwork(theme)}
@@ -245,53 +266,58 @@ export function renderCanonicalTopThreeCard(
       ${renderCanonicalCardHeader(card, theme)}
 
       <div class="relative z-10 flex-1 flex flex-col justify-center min-h-0">
-        <div class="my-auto flex flex-col gap-[18px] pt-[6px] pb-[2px]">
+        <div class="my-auto flex flex-col ${titleGapClass} ${isPost4x5 ? 'py-0' : 'pt-[6px] pb-[2px]'}">
           <h2
             id="story-card-title"
             class="canonical-line-clamp font-black tracking-[-0.025em] text-left ${theme.inkPrimary}"
-            style="font-size: ${guardrails.titleFontPx}px; line-height: 1.13; -webkit-line-clamp: ${guardrails.titleLineClamp};"
+            style="font-size: ${titleFontPx}px; line-height: 1.12; -webkit-line-clamp: ${guardrails.titleLineClamp};"
           >
             ${escapeHtml(card.title)}
           </h2>
 
-          <ol class="flex flex-col gap-[12px]" aria-label="Top 3 most frequently encountered species">
+          <ol class="flex flex-col ${listGapClass}" aria-label="Top 3 most frequently encountered species">
             ${entries
               .map((entry, idx) => {
                 const entryGuard = guardrails.entries[idx] ?? {
                   primaryFontPx: 13.5,
                   secondaryFontPx: 10
                 };
+                const primaryPx = isPost4x5
+                  ? (entry.primaryLabel.length > 20 ? 11.5 : 12.5)
+                  : entryGuard.primaryFontPx;
+                const secondaryPx = isPost4x5 ? 9 : entryGuard.secondaryFontPx;
                 const isMiddleEntry = idx === 1;
                 const stickerMarkup = renderCanonicalSticker(
                   entry.sticker,
-                  isMiddleEntry ? 'right' : 'left'
+                  isMiddleEntry ? 'right' : 'left',
+                  stickerSize
                 );
                 const infoCellMarkup = `
-                <div class="flex-1 min-w-0 rounded-[16px] ${theme.surfaceTileClass} px-[12px] py-[7px] text-left flex flex-col gap-[3px]">
-                  <div class="flex items-baseline gap-[6px] min-w-0">
-                    <span class="text-[13.5px] leading-[16px] font-black shrink-0 ${
+                <div class="flex-1 min-w-0 ${isPost4x5 ? 'rounded-[14px]' : 'rounded-[16px]'} ${theme.surfaceTileClass} ${isPost4x5 ? 'px-[10px]' : 'px-[12px]'} ${cellPyClass} text-left flex flex-col ${isPost4x5 ? 'gap-[2px]' : 'gap-[3px]'}">
+                  <div class="flex items-baseline gap-[5px] min-w-0">
+                    <span class="${isPost4x5 ? 'text-[12px] leading-[14px]' : 'text-[13.5px] leading-[16px]'} font-black shrink-0 ${
                       idx === 0 ? 'text-[#E85A2A]' : 'text-[#438222]'
                     } tabular-nums">#${idx + 1}</span>
                     <p
                       class="canonical-line-clamp min-w-0 font-extrabold ${theme.inkPrimary}"
-                      style="font-size: ${entryGuard.primaryFontPx}px; line-height: 1.18; -webkit-line-clamp: 2;"
+                      style="font-size: ${primaryPx}px; line-height: 1.15; -webkit-line-clamp: 2;"
                     >
                       ${escapeHtml(entry.primaryLabel)}
                     </p>
                   </div>
                   <p
                     class="canonical-line-clamp italic ${theme.inkMuted}"
-                    style="font-size: ${entryGuard.secondaryFontPx}px; line-height: 1.2; -webkit-line-clamp: 2;"
+                    style="font-size: ${secondaryPx}px; line-height: 1.15; -webkit-line-clamp: 1;"
                   >
                     ${escapeHtml(entry.secondaryLabel)}
                   </p>
-                  <div class="flex flex-wrap items-center gap-[4px] pt-[2px]">
-                    <span class="inline-block rounded-full ${theme.pillChipClass} px-[8px] py-[2px] text-[9.5px] leading-[12px] font-bold tabular-nums">
+                  <div class="flex flex-wrap items-center gap-[4px] ${isPost4x5 ? 'pt-[1px]' : 'pt-[2px]'}">
+                    <span class="inline-block rounded-full ${theme.pillChipClass} ${isPost4x5 ? 'px-[6px] py-[1.5px] text-[8.5px] leading-[11px]' : 'px-[8px] py-[2px] text-[9.5px] leading-[12px]'} font-bold tabular-nums">
                       ${escapeHtml(entry.metricBadge)}
                     </span>
                     ${
                       entry.subMetricBadge
-                        ? `<span class="inline-block rounded-full bg-[#E8B85B]/45 text-[#174B3A] px-[8px] py-[2px] text-[9.5px] leading-[12px] font-extrabold tabular-nums">${escapeHtml(entry.subMetricBadge)}</span>`
+                        ? `<span class="inline-block rounded-full bg-[#E8B85B]/45 text-[#174B3A] ${isPost4x5 ? 'px-[6px] py-[1.5px] text-[8.5px] leading-[11px]' : 'px-[8px] py-[2px] text-[9.5px] leading-[12px]'} font-extrabold tabular-nums">${escapeHtml(entry.subMetricBadge)}</span>`
                         : ''
                     }
                   </div>
@@ -307,7 +333,7 @@ export function renderCanonicalTopThreeCard(
         </div>
       </div>
 
-      <footer class="relative z-10 mt-[6px] pt-[6px] border-t ${theme.dividerClass} flex flex-col gap-[2px] text-center">
+      <footer class="relative z-10 ${isPost4x5 ? 'mt-[4px] pt-[4px]' : 'mt-[6px] pt-[6px]'} border-t ${theme.dividerClass} flex flex-col gap-[2px] text-center">
         <p class="text-[8.5px] leading-[11px] font-medium ${theme.inkMuted}">
           ${escapeHtml(getMessages(card.locale).cardFooter.disclaimer)}
         </p>

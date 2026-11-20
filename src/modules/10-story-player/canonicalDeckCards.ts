@@ -9,14 +9,12 @@ import type {
 import { getMessages, type SupportedLocale } from '../../i18n';
 import {
   renderCanonicalCardHeader,
-  type CanonicalCardTheme
+  type CanonicalCardTheme,
+  type RenderStoryCardOptions
 } from './canonicalTopThreePrototype';
 import { renderWorldMapSvg } from './worldMapSvg';
 
-export interface RenderStoryCardOptions {
-  readonly showAboutCreditsTrigger?: boolean;
-  readonly aboutCreditsLabel?: string;
-}
+export type { RenderStoryCardOptions };
 
 export interface CanonicalDeckTheme extends CanonicalCardTheme {
   readonly metricChipClass: string;
@@ -157,16 +155,22 @@ function renderCanonicalShell(
   card: WrappedStoryCard,
   theme: CanonicalDeckTheme,
   bodyHtml: string,
-  microCaveat?: string | null
+  microCaveat?: string | null,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
+  const canvasAttr = isPost4x5 ? '360x450' : '360x640';
+  const postClass = isPost4x5 ? 'is-post-4-5 pt-[24px] pb-[24px]' : 'pt-[80px] pb-[106px]';
+  const formatAttr = isPost4x5 ? ' data-canonical-format="4:5"' : '';
+
   return `
     <article
-      class="canonical-card-canvas story-card-frame relative flex flex-col justify-between rounded-[24px] ${theme.cardBgClass} border ${theme.cardBorderClass} pt-[80px] pb-[106px] px-[22px] shadow-2xl"
+      class="canonical-card-canvas story-card-frame relative flex flex-col justify-between rounded-[24px] ${theme.cardBgClass} border ${theme.cardBorderClass} ${postClass} px-[22px] shadow-2xl"
       data-story-card-id="${escapeHtml(card.cardId)}"
       data-story-archetype="${escapeHtml(card.layoutArchetype)}"
       data-story-theme="${escapeHtml(theme.tone)}"
       data-story-year="${card.targetYear}"
-      data-canonical-canvas="360x640"
+      data-canonical-canvas="${canvasAttr}"${formatAttr}
       aria-labelledby="story-card-title"
     >
       ${renderCanonicalBackdrop(card, theme)}
@@ -409,7 +413,8 @@ function renderSpotlightCard(
 // =============================================================================
 function renderTimeWellSpent(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const [leftPart, rightPart] = card.heroStat.value.split(' / ');
   const activeSpanMatchEn = card.narrative.match(/active from ([^.]+)\./i);
@@ -468,7 +473,7 @@ function renderTimeWellSpent(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body, card.contextNote);
+  return renderCanonicalShell(card, theme, body, card.contextNote, options);
 }
 
 // =============================================================================
@@ -476,7 +481,8 @@ function renderTimeWellSpent(
 // =============================================================================
 function renderUnbrokenMomentum(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const body = `
     <div class="my-auto flex flex-col gap-[18px] py-[8px] text-left">
@@ -502,7 +508,7 @@ function renderUnbrokenMomentum(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -510,7 +516,8 @@ function renderUnbrokenMomentum(
 // =============================================================================
 function renderHoursAndTrails(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const heroSection = card.secondaryHeroStat
     ? `
@@ -566,7 +573,7 @@ function renderHoursAndTrails(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body, card.contextNote);
+  return renderCanonicalShell(card, theme, body, card.contextNote, options);
 }
 
 // =============================================================================
@@ -645,7 +652,8 @@ function renderFeathersEndpointCell(
 
 function renderYourYearInFeathers(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const firstNode = card.spotlightPair?.[0];
   const centerNode = card.spotlightPair?.[1];
@@ -778,7 +786,7 @@ function renderYourYearInFeathers(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -786,7 +794,8 @@ function renderYourYearInFeathers(
 // =============================================================================
 function renderEveryBirdCounted(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const topSpeciesNode = card.spotlightPair?.[0];
   const heroDigitsLen = card.heroStat.value.length;
@@ -820,7 +829,7 @@ function renderEveryBirdCounted(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -855,7 +864,8 @@ function parseFlockSpeciesLabel(unitLabel: string): {
 
 function renderBiggestFlock(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const { commonLine, scientificLine } = parseFlockSpeciesLabel(
     card.heroStat.unitLabel
@@ -914,7 +924,7 @@ function renderBiggestFlock(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -922,7 +932,8 @@ function renderBiggestFlock(
 // =============================================================================
 function renderFamilyDiversity(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const familyNumberOnly = card.heroStat.value.replace(
     /\s+(famil(y|ies)|familias)$/i,
@@ -991,7 +1002,7 @@ function renderFamilyDiversity(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -999,28 +1010,30 @@ function renderFamilyDiversity(
 // =============================================================================
 function renderFirstAndFinalLifer(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const nodesHtml = (card.spotlightPair ?? [])
     .map((node) =>
       renderSpotlightCard(node, theme, {
-        stickerSizeClass: 'w-[76px] h-[76px]',
+        stickerSizeClass: isPost4x5 ? 'w-[62px] h-[62px]' : 'w-[76px] h-[76px]',
         compact: true
       })
     )
     .join('');
 
   const body = `
-    <div class="my-auto flex flex-col gap-[8px] py-[2px] text-left">
+    <div class="my-auto flex flex-col ${isPost4x5 ? 'gap-[6px]' : 'gap-[8px]'} py-[2px] text-left">
       <div class="flex flex-col gap-[2px]">
-        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: 38px; line-height: 0.92;">
+        <p class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em]" style="font-size: ${isPost4x5 ? '32px' : '38px'}; line-height: 0.92;">
           ${escapeHtml(card.heroStat.value)}
         </p>
         <p class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
           ${escapeHtml(card.heroStat.unitLabel)}
         </p>
         <div class="pt-[2px]">
-          ${renderTitle(card.title, theme, 20)}
+          ${renderTitle(card.title, theme, isPost4x5 ? 18 : 20)}
         </div>
       </div>
 
@@ -1034,13 +1047,13 @@ function renderFirstAndFinalLifer(
 
       ${
         nodesHtml
-          ? `<div class="flex flex-col gap-[8px]">${nodesHtml}</div>`
+          ? `<div class="flex flex-col ${isPost4x5 ? 'gap-[6px]' : 'gap-[8px]'}">${nodesHtml}</div>`
           : ''
       }
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1048,10 +1061,12 @@ function renderFirstAndFinalLifer(
 // =============================================================================
 function renderMonthlyBarChartCard(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const valLen = card.heroStat.value.length;
-  const heroPx = valLen > 16 ? 24 : valLen > 10 ? 31 : 40;
+  const heroPx = valLen > 16 ? 24 : valLen > 10 ? 31 : (isPost4x5 ? 34 : 40);
   const chart = card.monthlyChart;
   const isDiscovery = card.cardId === 'peak_discovery_month';
   const boxSurfaceClass = isDiscovery
@@ -1064,13 +1079,16 @@ function renderMonthlyBarChartCard(
       ? cardMessages.storyCards.peak_discovery_month.chartHeading
       : cardMessages.storyCards.most_active_month.chartHeading);
 
+  const chartHeightClass = isPost4x5 ? 'h-[92px]' : 'h-[116px]';
+  const boxPaddingClass = isPost4x5 ? 'px-[10px] pt-[8px] pb-[8px]' : 'px-[10px] pt-[10px] pb-[11px]';
+
   const chartHtml = chart
     ? `
-      <div class="rounded-[16px] ${boxSurfaceClass} px-[10px] pt-[10px] pb-[11px] shadow-inner text-[#FDF5E8]">
+      <div class="rounded-[16px] ${boxSurfaceClass} ${boxPaddingClass} shadow-inner text-[#FDF5E8]">
         <p class="text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.08em] text-[#A9C86A] mb-[8px] text-left">
           ${escapeHtml(chartHeading)}
         </p>
-        <div class="grid grid-cols-12 gap-[3px] items-end h-[116px]" role="img" aria-label="${escapeHtml(chart.chartTitle)}">
+        <div class="grid grid-cols-12 gap-[3px] items-end ${chartHeightClass}" role="img" aria-label="${escapeHtml(chart.chartTitle)}">
           ${chart.bars
             .map(
               (m) => `
@@ -1120,7 +1138,7 @@ function renderMonthlyBarChartCard(
     : '';
 
   const body = `
-    <div class="my-auto flex flex-col gap-[12px] py-[2px] text-left">
+    <div class="my-auto flex flex-col ${isPost4x5 ? 'gap-[8px]' : 'gap-[12px]'} py-[2px] text-left">
       <div class="flex flex-col gap-[4px]">
         ${renderTitle(card.title, theme, 20)}
         <p class="font-black ${theme.heroInk} tracking-[-0.03em] pt-[2px]" style="font-size: ${heroPx}px; line-height: 1.02;">
@@ -1140,7 +1158,7 @@ function renderMonthlyBarChartCard(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1148,8 +1166,10 @@ function renderMonthlyBarChartCard(
 // =============================================================================
 function renderWhereYouLookedUp(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const mapSvg = renderWorldMapSvg(
     card.visitedCountryCodes ?? [],
     card.topCountryCodes ?? []
@@ -1163,7 +1183,7 @@ function renderWhereYouLookedUp(
         idx === 0
           ? 'bg-[#102E24]/95 border border-[#F5B718]/55'
           : theme.surfaceTileClass
-      } px-[10px] py-[6px]">
+      } ${isPost4x5 ? 'px-[8px] py-[3.5px]' : 'px-[10px] py-[6px]'}">
         <div class="min-w-0 flex items-center gap-[6px] text-left">
           <span class="font-black text-[12px] leading-[14px] ${
             idx === 0 ? 'text-[#E85A2A]' : theme.heroInk
@@ -1174,23 +1194,23 @@ function renderWhereYouLookedUp(
               : ''
           }
           <div class="min-w-0">
-            <p class="canonical-line-clamp text-[11.5px] leading-[13px] font-extrabold ${theme.inkPrimary}" style="-webkit-line-clamp: 1;">
+            <p class="canonical-line-clamp ${isPost4x5 ? 'text-[11px]' : 'text-[11.5px]'} leading-[13px] font-extrabold ${theme.inkPrimary}" style="-webkit-line-clamp: 1;">
               ${escapeHtml(entry.primaryLabel)}
             </p>
             ${
               entry.secondaryLabel
-                ? `<p class="text-[9px] leading-[11px] font-semibold ${theme.inkMuted} tabular-nums">${escapeHtml(entry.secondaryLabel)}</p>`
+                ? `<p class="${isPost4x5 ? 'text-[8.5px] leading-[10px]' : 'text-[9px] leading-[11px]'} font-semibold ${theme.inkMuted} tabular-nums">${escapeHtml(entry.secondaryLabel)}</p>`
                 : ''
             }
           </div>
         </div>
         <div class="shrink-0 flex items-center gap-[4px]">
-          <span class="w-[68px] inline-flex items-center justify-center text-center rounded-full ${theme.metricChipClass} px-[4px] py-[2px] text-[9px] leading-[11px] font-extrabold tabular-nums whitespace-nowrap">
+          <span class="${isPost4x5 ? 'w-[66px] py-[1.5px] text-[8.5px] leading-[10.5px]' : 'w-[68px] py-[2px] text-[9px] leading-[11px]'} inline-flex items-center justify-center text-center rounded-full ${theme.metricChipClass} px-[4px] font-extrabold tabular-nums whitespace-nowrap">
             ${escapeHtml(entry.metricBadge)}
           </span>
           ${
             entry.subMetricBadge
-              ? `<span class="w-[68px] inline-flex items-center justify-center text-center rounded-full ${theme.pillChipClass} px-[4px] py-[2px] text-[9px] leading-[11px] font-bold tabular-nums whitespace-nowrap">${escapeHtml(entry.subMetricBadge)}</span>`
+              ? `<span class="${isPost4x5 ? 'w-[66px] py-[1.5px] text-[8.5px] leading-[10.5px]' : 'w-[68px] py-[2px] text-[9px] leading-[11px]'} inline-flex items-center justify-center text-center rounded-full ${theme.pillChipClass} px-[4px] font-bold tabular-nums whitespace-nowrap">${escapeHtml(entry.subMetricBadge)}</span>`
               : ''
           }
         </div>
@@ -1199,43 +1219,50 @@ function renderWhereYouLookedUp(
     )
     .join('');
 
+  const legendNoSightings = card.locale === 'es-419' ? 'Sin registros' : 'No sightings';
+  const legendSightings = card.locale === 'es-419' ? 'Registros' : 'Sightings';
+  const legendTopThree = card.locale === 'es-419' ? 'Top 3 en especies' : 'Top 3 by species';
+  const listAria = card.locale === 'es-419' ? 'Principales países por especies observadas' : 'Top countries by species observed';
+
   const body = `
-    <div class="my-auto flex flex-col gap-[8px] py-[2px] text-left">
+    <div class="my-auto flex flex-col ${isPost4x5 ? 'gap-[6px]' : 'gap-[8px]'} py-[2px] text-left">
       <div class="flex flex-col gap-[2px]">
-        ${renderTitle(card.title, theme, 20)}
+        ${renderTitle(card.title, theme, isPost4x5 ? 19 : 20)}
         <p class="text-[11px] leading-[14px] font-extrabold ${theme.accentInk}">
           ${escapeHtml(card.heroStat.value)} ${escapeHtml(card.heroStat.unitLabel)}
         </p>
       </div>
 
-      <div class="w-full overflow-hidden rounded-[14px]">
-        ${mapSvg}
+      <div class="w-full flex justify-center">
+        <div class="w-full ${isPost4x5 ? 'max-w-[260px]' : ''}">
+          ${mapSvg}
+        </div>
       </div>
 
       <div class="flex items-center justify-end gap-[10px] text-[8.5px] leading-[11px] font-bold uppercase tracking-[0.05em] ${theme.inkMuted}">
         <span class="inline-flex items-center gap-[4px] whitespace-nowrap">
           <span class="inline-block w-[9px] h-[9px] rounded-[2px] bg-[#2A473C] border border-[#397B58]/60" aria-hidden="true"></span>
-          No sightings
+          ${escapeHtml(legendNoSightings)}
         </span>
         <span class="inline-flex items-center gap-[4px] whitespace-nowrap">
           <span class="inline-block w-[9px] h-[9px] rounded-[2px] bg-[#E8B85B]/45 border border-[#E8B85B]/80" aria-hidden="true"></span>
-          Sightings
+          ${escapeHtml(legendSightings)}
         </span>
         <span class="inline-flex items-center gap-[4px] whitespace-nowrap">
           <span class="inline-block w-[9px] h-[9px] rounded-[2px] bg-[#E8B85B] border border-[#FDF5E8]" aria-hidden="true"></span>
-          Top 3 by species
+          ${escapeHtml(legendTopThree)}
         </span>
       </div>
 
       ${
         podiumHtml
-          ? `<ol class="flex flex-col gap-[5px]" aria-label="Top countries by species observed">${podiumHtml}</ol>`
+          ? `<ol class="flex flex-col ${isPost4x5 ? 'gap-[3px]' : 'gap-[5px]'}" aria-label="${escapeHtml(listAria)}">${podiumHtml}</ol>`
           : ''
       }
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1243,8 +1270,10 @@ function renderWhereYouLookedUp(
 // =============================================================================
 function renderFavoritePatch(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const loc = card.locationShowcase;
   const geoLine = loc
     ? [loc.countyName, loc.regionDisplay, loc.countryName]
@@ -1310,7 +1339,7 @@ function renderFavoritePatch(
       ${
         topSpeciesNode
           ? renderSpotlightCard(topSpeciesNode, theme, {
-              stickerSizeClass: 'w-[84px] h-[84px]',
+              stickerSizeClass: isPost4x5 ? 'w-[64px] h-[64px]' : 'w-[84px] h-[84px]',
               compact: true,
               fallbackSticker: card.sticker
             })
@@ -1319,7 +1348,7 @@ function renderFavoritePatch(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1328,8 +1357,10 @@ function renderFavoritePatch(
 // =============================================================================
 function renderRichestHotspot(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const loc = card.locationShowcase;
   const geoLine = loc
     ? [loc.countyName, loc.regionDisplay, loc.countryName]
@@ -1347,11 +1378,11 @@ function renderRichestHotspot(
         <p class="text-[8.5px] leading-[11px] font-extrabold uppercase tracking-[0.07em] ${theme.accentInk}">
           ${escapeHtml(getMessages(card.locale).storyCards.richest_hotspot.topSpeciesBadge ?? (card.locale === 'es-419' ? 'Especies Destacadas' : 'Top Species'))}
         </p>
-        <div class="flex flex-col gap-[5px]">
+        <div class="flex flex-col ${isPost4x5 ? 'gap-[3px]' : 'gap-[5px]'}">
           ${topSpeciesNodes
             .map(
               (node) => `
-            <div class="rounded-[14px] ${theme.surfaceTileClass} px-[11px] py-[5px] flex items-center justify-between gap-[8px]">
+            <div class="rounded-[14px] ${theme.surfaceTileClass} px-[11px] ${isPost4x5 ? 'py-[3px]' : 'py-[5px]'} flex items-center justify-between gap-[8px]">
               <div class="min-w-0 flex-1 flex flex-col gap-[1px] text-left">
                 <p class="canonical-line-clamp text-[12.5px] font-extrabold ${theme.inkPrimary}" style="line-height: 1.18; -webkit-line-clamp: 1;">
                   ${escapeHtml(node.title)}
@@ -1364,7 +1395,7 @@ function renderRichestHotspot(
                     : ''
                 }
               </div>
-              ${renderCanonicalSticker(node.sticker, 'w-[50px] h-[50px]', 'justify-end')}
+              ${renderCanonicalSticker(node.sticker, isPost4x5 ? 'w-[40px] h-[40px]' : 'w-[50px] h-[50px]', 'justify-end')}
             </div>
           `
             )
@@ -1381,7 +1412,7 @@ function renderRichestHotspot(
       ${
         loc
           ? `<div class="flex items-baseline gap-[8px]">
-              <span class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em] shrink-0" style="font-size: 42px; line-height: 0.9;">
+              <span class="font-black ${theme.heroInk} tabular-nums tracking-[-0.04em] shrink-0" style="font-size: ${isPost4x5 ? '36px' : '42px'}; line-height: 0.9;">
                 ${escapeHtml(speciesNum)}
               </span>
               <span class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.05em] whitespace-nowrap ${theme.accentInk}">
@@ -1389,7 +1420,7 @@ function renderRichestHotspot(
               </span>
             </div>
 
-            <div class="rounded-[15px] ${theme.surfaceTileClass} px-[12px] py-[8px] flex flex-col gap-[2px]">
+            <div class="rounded-[15px] ${theme.surfaceTileClass} px-[12px] ${isPost4x5 ? 'py-[6px]' : 'py-[8px]'} flex flex-col gap-[2px]">
               <div class="flex items-center gap-[5px]">
                 ${
                   loc.flagEmoji
@@ -1400,7 +1431,7 @@ function renderRichestHotspot(
                   ${escapeHtml(geoLine)}
                 </span>
               </div>
-              <h3 class="canonical-line-clamp text-[15.5px] font-black tracking-[-0.02em] ${theme.inkPrimary}" style="line-height: 1.15; -webkit-line-clamp: 2;">
+              <h3 class="canonical-line-clamp ${isPost4x5 ? 'text-[14px]' : 'text-[15.5px]'} font-black tracking-[-0.02em] ${theme.inkPrimary}" style="line-height: 1.15; -webkit-line-clamp: 2;">
                 ${escapeHtml(loc.hotspotName)}
               </h3>
               ${
@@ -1416,7 +1447,7 @@ function renderRichestHotspot(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1424,12 +1455,14 @@ function renderRichestHotspot(
 // =============================================================================
 function renderPeakSpeciesDay(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const topSpeciesNode = card.spotlightPair?.[0];
   const liferSummaryNode = card.spotlightPair?.[1];
   const heroLen = card.heroStat.value.length;
-  const heroPx = heroLen > 11 ? 42 : 48;
+  const heroPx = heroLen > 11 ? (isPost4x5 ? 36 : 42) : (isPost4x5 ? 42 : 48);
 
   // Extract Lifers & Checklists cleanly into a compact 2-pill row
   let liferValue = '';
@@ -1503,7 +1536,7 @@ function renderPeakSpeciesDay(
     : '';
 
   const body = `
-    <div class="my-auto flex flex-col gap-[10px] py-[2px] text-left">
+    <div class="my-auto flex flex-col ${isPost4x5 ? 'gap-[7px]' : 'gap-[10px]'} py-[2px] text-left">
       ${renderTitle(card.title, theme, 21)}
 
       <div class="flex flex-col gap-[4px]">
@@ -1518,12 +1551,12 @@ function renderPeakSpeciesDay(
       ${
         topSpeciesNode
           ? renderSpotlightCard(topSpeciesNode, theme, {
-              stickerSizeClass: 'w-[88px] h-[88px]',
+              stickerSizeClass: isPost4x5 ? 'w-[64px] h-[64px]' : 'w-[88px] h-[88px]',
               compact: true,
               fallbackSticker: card.sticker
             })
           : card.sticker
-            ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, 'w-[96px] h-[96px]')}</div>`
+            ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, isPost4x5 ? 'w-[72px] h-[72px]' : 'w-[96px] h-[96px]')}</div>`
             : ''
       }
 
@@ -1532,7 +1565,7 @@ function renderPeakSpeciesDay(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1540,8 +1573,10 @@ function renderPeakSpeciesDay(
 // =============================================================================
 function renderMostProductiveDay(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const loc = card.locationShowcase;
   const geoLine = loc
     ? [loc.countyName, loc.regionDisplay, loc.countryName]
@@ -1549,7 +1584,7 @@ function renderMostProductiveDay(
         .join(' · ') || 'Birding Location'
     : '';
   const heroLen = card.heroStat.value.length;
-  const heroPx = heroLen > 10 ? 44 : 52;
+  const heroPx = heroLen > 10 ? (isPost4x5 ? 38 : 44) : (isPost4x5 ? 44 : 52);
 
   const diversityParts = (loc?.secondaryBadgeValue ?? '')
     .split(' · ')
@@ -1587,7 +1622,7 @@ function renderMostProductiveDay(
         : '';
 
   const body = `
-    <div class="my-auto flex flex-col gap-[14px] py-[4px] text-left">
+    <div class="my-auto flex flex-col ${isPost4x5 ? 'gap-[10px]' : 'gap-[14px]'} py-[4px] text-left">
       ${renderTitle(card.title, theme, 21)}
 
       <div class="flex flex-col gap-[4px]">
@@ -1628,7 +1663,7 @@ function renderMostProductiveDay(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 // =============================================================================
@@ -1636,8 +1671,10 @@ function renderMostProductiveDay(
 // =============================================================================
 function renderDiurnalExtreme(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const isDawn = card.diurnalTheme === 'dawn';
   const skyIconSvg = isDawn
     ? `<svg viewBox="0 0 36 36" class="w-[30px] h-[30px] text-[#E85A2A] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -1679,13 +1716,13 @@ function renderDiurnalExtreme(
     : '';
 
   const body = `
-    <div class="my-auto flex flex-col gap-[12px] py-[2px] text-left">
+    <div class="my-auto flex flex-col ${isPost4x5 ? 'gap-[8px]' : 'gap-[12px]'} py-[2px] text-left">
       <div class="flex items-center gap-[8px]">
         ${skyIconSvg}
         ${renderTitle(card.title, theme, 21)}
       </div>
 
-      <div class="rounded-[16px] ${theme.surfaceTileClass} px-[14px] py-[11px] flex items-center justify-between gap-[8px]">
+      <div class="rounded-[16px] ${theme.surfaceTileClass} px-[14px] ${isPost4x5 ? 'py-[8px]' : 'py-[11px]'} flex items-center justify-between gap-[8px]">
         <div class="min-w-0 flex-1">
           <p class="text-[9.5px] leading-[12px] font-extrabold uppercase tracking-[0.06em] ${theme.accentInk}">
             ${escapeHtml(card.heroStat.unitLabel)}
@@ -1696,7 +1733,7 @@ function renderDiurnalExtreme(
               : ''
           }
         </div>
-        <p class="font-black ${theme.heroInk} shrink-0 font-mono tabular-nums tracking-[-0.04em]" style="font-size: 38px; line-height: 0.95;">
+        <p class="font-black ${theme.heroInk} shrink-0 font-mono tabular-nums tracking-[-0.04em]" style="font-size: ${isPost4x5 ? '32px' : '38px'}; line-height: 0.95;">
           ${escapeHtml(card.heroStat.value)}
         </p>
       </div>
@@ -1704,12 +1741,12 @@ function renderDiurnalExtreme(
       ${
         speciesNode
           ? renderSpotlightCard(speciesNode, theme, {
-              stickerSizeClass: 'w-[104px] h-[104px]',
+              stickerSizeClass: isPost4x5 ? 'w-[78px] h-[78px]' : 'w-[104px] h-[104px]',
               compact: true,
               fallbackSticker: card.sticker
             })
           : card.sticker
-            ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, 'w-[108px] h-[108px]')}</div>`
+            ? `<div class="flex justify-end">${renderCanonicalSticker(card.sticker, isPost4x5 ? 'w-[80px] h-[80px]' : 'w-[108px] h-[108px]')}</div>`
             : ''
       }
 
@@ -1717,7 +1754,7 @@ function renderDiurnalExtreme(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, card.contextNote, options);
 }
 
 // =============================================================================
@@ -1749,11 +1786,12 @@ export function getBirdingPersonalityBadgeUrl(
 }
 
 function renderPersonaBadgeIllustration(
-  card: WrappedStoryCard
+  card: WrappedStoryCard,
+  badgeSizeClass = 'w-[112px] h-[112px]'
 ): string {
   const badgeUrl = getBirdingPersonalityBadgeUrl(card.personalityId);
   return `
-    <div class="relative mx-auto w-[112px] h-[112px] flex items-center justify-center pointer-events-none select-none">
+    <div class="relative mx-auto ${badgeSizeClass} flex items-center justify-center pointer-events-none select-none">
       <img
         src="${escapeHtml(badgeUrl)}"
         data-raw-src="${escapeHtml(badgeUrl)}"
@@ -1771,6 +1809,7 @@ function renderBirdingPersonality(
   theme: CanonicalDeckTheme,
   options?: RenderStoryCardOptions
 ): string {
+  const isPost4x5 = options?.format === '4:5';
   const showAboutCreditsTrigger = Boolean(options?.showAboutCreditsTrigger);
   const aboutCreditsLabel = options?.aboutCreditsLabel || 'About & Credits';
   const aboutLinkHtml = showAboutCreditsTrigger
@@ -1795,17 +1834,17 @@ function renderBirdingPersonality(
       : escapeHtml(card.title);
 
   const body = `
-    <div class="my-auto flex flex-col items-center gap-[11px] py-[2px] text-center">
-      ${renderPersonaBadgeIllustration(card)}
+    <div class="my-auto flex flex-col items-center ${isPost4x5 ? 'gap-[7px]' : 'gap-[11px]'} py-[2px] text-center">
+      ${renderPersonaBadgeIllustration(card, isPost4x5 ? 'w-[88px] h-[88px]' : 'w-[112px] h-[112px]')}
 
-      <div class="flex flex-col items-center gap-[6px]">
+      <div class="flex flex-col items-center gap-[5px]">
         <p class="text-[10px] leading-[13px] font-extrabold uppercase tracking-[0.09em] ${theme.accentInk}">
           ${escapeHtml(card.heroStat.supportingLine)}
         </p>
         <h2
           id="story-card-title"
           class="canonical-line-clamp font-black tracking-[-0.03em] ${theme.heroInk}"
-          style="font-size: 28px; line-height: 1.05; -webkit-line-clamp: 2;"
+          style="font-size: ${isPost4x5 ? '24px' : '28px'}; line-height: 1.05; -webkit-line-clamp: 2;"
         >
           ${personaTitleHtml}
         </h2>
@@ -1825,7 +1864,7 @@ function renderBirdingPersonality(
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body);
+  return renderCanonicalShell(card, theme, body, null, options);
 }
 
 function getStandoutBadgeClass(theme: CanonicalDeckTheme): string {
@@ -1947,7 +1986,8 @@ function formatStandoutScientificNames(
 
 function renderEcologicalInsights(
   card: WrappedStoryCard,
-  theme: CanonicalDeckTheme
+  theme: CanonicalDeckTheme,
+  options?: RenderStoryCardOptions
 ): string {
   const standouts = card.ecologicalStandouts ?? [];
   if (standouts.length === 0) {
@@ -1955,11 +1995,13 @@ function renderEcologicalInsights(
       card,
       theme,
       renderTitle(card.title, theme, 20),
-      card.contextNote
+      card.contextNote,
+      options
     );
   }
 
   const count = standouts.length;
+  const isPost4x5 = options?.format === '4:5';
 
   // Single standout hero showcase
   if (count === 1) {
@@ -1971,8 +2013,8 @@ function renderEcologicalInsights(
 
     const singleBody = `
       <div class="flex flex-col items-center gap-[12px] text-center">
-        ${renderTitle(card.title, theme, 22, 'text-center')}
-        <div class="w-full rounded-[18px] ${theme.surfaceTileClass} px-[18px] py-[18px] flex flex-col items-center gap-[8px]" data-standout-category="${escapeHtml(item.categoryId)}">
+        ${renderTitle(card.title, theme, isPost4x5 ? 20 : 22, 'text-center')}
+        <div class="w-full rounded-[18px] ${theme.surfaceTileClass} px-[18px] ${isPost4x5 ? 'py-[12px]' : 'py-[18px]'} flex flex-col items-center gap-[8px]" data-standout-category="${escapeHtml(item.categoryId)}">
           ${stickerSlot}
           <div class="flex flex-wrap items-center justify-center gap-[6px]">
             <span class="inline-block rounded-full ${badgeClass} px-[9px] py-[2.5px] text-[9px] leading-[11px] font-extrabold uppercase tracking-[0.06em]">
@@ -1993,7 +2035,7 @@ function renderEcologicalInsights(
         </div>
       </div>
     `;
-    return renderCanonicalShell(card, theme, singleBody, card.contextNote);
+    return renderCanonicalShell(card, theme, singleBody, card.contextNote, options);
   }
 
   // 2 × 2 Featured Species Grid (Tiny Wonder, Giant / Traveler, Conservation Watch)
@@ -2009,7 +2051,9 @@ function renderEcologicalInsights(
         if (withStickers.length === 1) {
           stickerImgHtml = renderStandoutStickerImg(
             withStickers[0]!,
-            'w-[84px] h-[84px] mx-auto standout-sticker-slot',
+            isPost4x5
+              ? 'w-[58px] h-[58px] mx-auto standout-sticker-slot'
+              : 'w-[84px] h-[84px] mx-auto standout-sticker-slot',
             'my-[1px]'
           );
         } else if (withStickers.length > 1) {
@@ -2018,8 +2062,8 @@ function renderEcologicalInsights(
             .map((s, idx) =>
               renderStandoutStickerImg(
                 s,
-                'w-[58px] h-[58px]',
-                idx > 0 ? '-ml-[14px]' : ''
+                isPost4x5 ? 'w-[42px] h-[42px]' : 'w-[58px] h-[58px]',
+                idx > 0 ? (isPost4x5 ? '-ml-[10px]' : '-ml-[14px]') : ''
               )
             )
             .join('');
@@ -2028,10 +2072,10 @@ function renderEcologicalInsights(
 
         return `
           <div
-            class="rounded-[16px] ${theme.surfaceTileClass} px-[10px] py-[8px] flex flex-col justify-between items-center text-center gap-[4px] min-h-0 standout-cell"
+            class="rounded-[16px] ${theme.surfaceTileClass} ${isPost4x5 ? 'px-[8px] py-[6px] gap-[2px]' : 'px-[10px] py-[8px] gap-[4px]'} flex flex-col justify-between items-center text-center min-h-0 standout-cell"
             data-standout-category="${escapeHtml(item.categoryId)}"
           >
-            <div class="w-full flex flex-col items-center gap-[2px]">
+            <div class="w-full flex flex-col items-center gap-[1px]">
               <span class="inline-block rounded-full ${badgeClass} px-[7px] py-[1.5px] text-[8.5px] leading-[10.5px] font-extrabold uppercase tracking-[0.06em]">
                 ${escapeHtml(item.categoryLabel)}${escapeHtml(tiedBadgeSuffix)}
               </span>
@@ -2041,12 +2085,12 @@ function renderEcologicalInsights(
             </div>
             ${stickerImgHtml}
             <div class="w-full flex flex-col items-center gap-[1px]">
-              <p class="w-full canonical-line-clamp text-[12px] leading-[14px] font-black ${theme.inkPrimary}" style="-webkit-line-clamp: 2;">
+              <p class="w-full canonical-line-clamp ${isPost4x5 ? 'text-[11px] leading-[13px]' : 'text-[12px] leading-[14px]'} font-black ${theme.inkPrimary}" style="-webkit-line-clamp: 2;">
                 ${commonNamesHtml}
               </p>
               ${
                 sciNamesHtml
-                  ? `<p class="w-full truncate text-[9px] leading-[11px] italic ${theme.inkMuted}">${sciNamesHtml}</p>`
+                  ? `<p class="w-full truncate text-[8.5px] leading-[10.5px] italic ${theme.inkMuted}">${sciNamesHtml}</p>`
                   : ''
               }
             </div>
@@ -2056,34 +2100,28 @@ function renderEcologicalInsights(
       .join('');
 
     const body = `
-      <div class="standouts-grid-container flex flex-col gap-[10px] text-center">
-        ${renderTitle(card.title, theme, 20)}
-        <div class="standouts-grid grid grid-cols-2 gap-[8px]">
+      <div class="standouts-grid-container flex flex-col ${isPost4x5 ? 'gap-[6px]' : 'gap-[10px]'} text-center">
+        ${renderTitle(card.title, theme, isPost4x5 ? 18 : 20)}
+        <div class="standouts-grid grid grid-cols-2 ${isPost4x5 ? 'gap-[6px]' : 'gap-[8px]'}">
           ${tilesHtml}
         </div>
       </div>
     `;
 
-    return renderCanonicalShell(card, theme, body, card.contextNote);
+    return renderCanonicalShell(card, theme, body, card.contextNote, options);
   }
 
   // Fallback linear layout for variable count (<4 or >4)
   const isFiveRows = count >= 5;
-  const padClass = isFiveRows
-    ? 'px-[11px] py-[6px] h-[64px]'
-    : count === 3
-      ? 'px-[12px] py-[8px] h-[86px]'
-      : 'px-[14px] py-[10px] h-[102px]';
-  const stackGapClass = isFiveRows
-    ? 'gap-[6px]'
-    : count === 3
-      ? 'gap-[9px]'
-      : 'gap-[11px]';
-  const nameFontClass = isFiveRows
-    ? 'text-[13px] leading-[15.5px]'
-    : count === 3
-      ? 'text-[14.5px] leading-[17.5px]'
-      : 'text-[16px] leading-[19.5px]';
+  const padClass = isPost4x5
+    ? (isFiveRows ? 'px-[9px] py-[3px] h-[46px]' : count === 3 ? 'px-[12px] py-[5px] h-[64px]' : 'px-[14px] py-[7px] h-[80px]')
+    : (isFiveRows ? 'px-[11px] py-[6px] h-[64px]' : count === 3 ? 'px-[12px] py-[8px] h-[86px]' : 'px-[14px] py-[10px] h-[102px]');
+  const stackGapClass = isPost4x5
+    ? (isFiveRows ? 'gap-[4px]' : count === 3 ? 'gap-[6px]' : 'gap-[8px]')
+    : (isFiveRows ? 'gap-[6px]' : count === 3 ? 'gap-[9px]' : 'gap-[11px]');
+  const nameFontClass = isPost4x5
+    ? (isFiveRows ? 'text-[12px] leading-[14px]' : count === 3 ? 'text-[13px] leading-[15.5px]' : 'text-[15px] leading-[18px]')
+    : (isFiveRows ? 'text-[13px] leading-[15.5px]' : count === 3 ? 'text-[14.5px] leading-[17.5px]' : 'text-[16px] leading-[19.5px]');
 
   const rowsHtml = standouts
     .map((item: EcologicalStandoutItem, idx: number) => {
@@ -2133,14 +2171,14 @@ function renderEcologicalInsights(
 
   const body = `
     <div class="flex flex-col ${stackGapClass}">
-      ${renderTitle(card.title, theme, isFiveRows ? 20 : 21)}
+      ${renderTitle(card.title, theme, isFiveRows ? (isPost4x5 ? 18 : 20) : (isPost4x5 ? 19 : 21))}
       <div class="flex flex-col ${stackGapClass}">
         ${rowsHtml}
       </div>
     </div>
   `;
 
-  return renderCanonicalShell(card, theme, body, card.contextNote);
+  return renderCanonicalShell(card, theme, body, card.contextNote, options);
 }
 
 /**
@@ -2154,42 +2192,42 @@ export function renderCanonicalStoryCard(
 ): string {
   switch (card.cardId) {
     case 'time_well_spent':
-      return renderTimeWellSpent(card, theme);
+      return renderTimeWellSpent(card, theme, options);
     case 'unbroken_momentum':
-      return renderUnbrokenMomentum(card, theme);
+      return renderUnbrokenMomentum(card, theme, options);
     case 'hours_and_trails':
-      return renderHoursAndTrails(card, theme);
+      return renderHoursAndTrails(card, theme, options);
     case 'your_year_in_feathers':
-      return renderYourYearInFeathers(card, theme);
+      return renderYourYearInFeathers(card, theme, options);
     case 'every_bird_counted':
-      return renderEveryBirdCounted(card, theme);
+      return renderEveryBirdCounted(card, theme, options);
     case 'biggest_flock':
-      return renderBiggestFlock(card, theme);
+      return renderBiggestFlock(card, theme, options);
     case 'family_diversity':
-      return renderFamilyDiversity(card, theme);
+      return renderFamilyDiversity(card, theme, options);
     case 'ecological_insights':
-      return renderEcologicalInsights(card, theme);
+      return renderEcologicalInsights(card, theme, options);
     case 'first_and_final_lifer':
-      return renderFirstAndFinalLifer(card, theme);
+      return renderFirstAndFinalLifer(card, theme, options);
     case 'peak_discovery_month':
     case 'most_active_month':
-      return renderMonthlyBarChartCard(card, theme);
+      return renderMonthlyBarChartCard(card, theme, options);
     case 'where_you_looked_up':
-      return renderWhereYouLookedUp(card, theme);
+      return renderWhereYouLookedUp(card, theme, options);
     case 'favorite_patch':
-      return renderFavoritePatch(card, theme);
+      return renderFavoritePatch(card, theme, options);
     case 'richest_hotspot':
-      return renderRichestHotspot(card, theme);
+      return renderRichestHotspot(card, theme, options);
     case 'peak_species_day':
-      return renderPeakSpeciesDay(card, theme);
+      return renderPeakSpeciesDay(card, theme, options);
     case 'most_productive_day':
-      return renderMostProductiveDay(card, theme);
+      return renderMostProductiveDay(card, theme, options);
     case 'early_birder':
     case 'night_owl':
-      return renderDiurnalExtreme(card, theme);
+      return renderDiurnalExtreme(card, theme, options);
     case 'birding_personality':
       return renderBirdingPersonality(card, theme, options);
     default:
-      return renderUnbrokenMomentum(card, theme);
+      return renderUnbrokenMomentum(card, theme, options);
   }
 }

@@ -1,6 +1,8 @@
 import { APP_CONFIG } from '../../config/constants';
+import type { ShareCardAspectRatio } from '../../types/analytics';
 import type { WrappedStoryCard } from '../../types/story';
 import { getBirdingPersonalityBadgeUrl } from '../10-story-player/canonicalDeckCards';
+import type { RenderStoryCardOptions } from '../10-story-player/canonicalTopThreePrototype';
 import {
   hydrateCanonicalDieCutStickers,
   resolveDieCutStickerDataUrl
@@ -11,6 +13,7 @@ const LEGACY_EXPORT_BASE_WIDTH_PX = 392;
 const LEGACY_EXPORT_BASE_HEIGHT_PX = 697;
 const CANONICAL_EXPORT_BASE_WIDTH_PX = 360;
 const CANONICAL_EXPORT_BASE_HEIGHT_PX = 640;
+const CANONICAL_POST_EXPORT_BASE_HEIGHT_PX = 450;
 
 const inlinedImageCache = new Map<string, string>();
 
@@ -71,18 +74,31 @@ function utf8ToBase64(input: string): string {
   return btoa(binary);
 }
 
-function getExportBaseDimensions(cardElement: HTMLElement): {
+function getExportBaseDimensions(
+  cardElement: HTMLElement,
+  targetWidth: number = APP_CONFIG.shareCardDimensions['9:16'].width,
+  targetHeight: number = APP_CONFIG.shareCardDimensions['9:16'].height
+): {
   readonly baseWidth: number;
   readonly baseHeight: number;
   readonly isCanonical: boolean;
 } {
+  const is4x5 =
+    cardElement.dataset.canonicalCanvas === '360x450' ||
+    cardElement.dataset.canonicalFormat === '4:5' ||
+    (targetWidth === APP_CONFIG.shareCardDimensions['4:5'].width &&
+      targetHeight === APP_CONFIG.shareCardDimensions['4:5'].height);
   const isCanonical =
     cardElement.classList.contains('canonical-card-canvas') ||
-    cardElement.dataset.canonicalCanvas === '360x640';
+    cardElement.dataset.canonicalCanvas === '360x640' ||
+    cardElement.dataset.canonicalCanvas === '360x450' ||
+    cardElement.dataset.canonicalFormat === '4:5';
   if (isCanonical) {
     return {
       baseWidth: CANONICAL_EXPORT_BASE_WIDTH_PX,
-      baseHeight: CANONICAL_EXPORT_BASE_HEIGHT_PX,
+      baseHeight: is4x5
+        ? CANONICAL_POST_EXPORT_BASE_HEIGHT_PX
+        : CANONICAL_EXPORT_BASE_HEIGHT_PX,
       isCanonical: true
     };
   }
@@ -482,10 +498,14 @@ function scaleInlineStylesForExport(root: HTMLElement, scale: number): void {
 export function buildStandaloneExportSvgMarkup(
   cardElement: HTMLElement,
   cssText: string,
-  targetWidth = APP_CONFIG.shareCardDimensions['9:16'].width,
-  targetHeight = APP_CONFIG.shareCardDimensions['9:16'].height
+  targetWidth: number = APP_CONFIG.shareCardDimensions['9:16'].width,
+  targetHeight: number = APP_CONFIG.shareCardDimensions['9:16'].height
 ): string {
-  const { baseWidth, isCanonical } = getExportBaseDimensions(cardElement);
+  const { baseWidth, isCanonical } = getExportBaseDimensions(
+    cardElement,
+    targetWidth,
+    targetHeight
+  );
   const scale = baseWidth > 0 && targetWidth > 0 ? targetWidth / baseWidth : 1;
   const clone = cardElement.cloneNode(true) as HTMLElement;
   if (typeof clone.querySelectorAll === 'function') {
@@ -582,21 +602,27 @@ export function buildStandaloneExportSvgMarkup(
 
 /**
  * Renders the given story card cleanly from its standalone HTML markup into a
- * 1080×1920 PNG Blob without including any player navigation or overlay UI.
+ * PNG Blob (9:16 1080×1920 or 4:5 1080×1350) without including any player navigation or overlay UI.
  */
 export async function renderStoryCardToPngBlob(
   card: WrappedStoryCard,
-  renderCardHtml: (card: WrappedStoryCard) => string
+  renderCardHtml: (card: WrappedStoryCard, options?: RenderStoryCardOptions) => string,
+  aspectRatio: ShareCardAspectRatio = '9:16'
 ): Promise<Blob> {
-  const { width, height } = APP_CONFIG.shareCardDimensions['9:16'];
-  const html = renderCardHtml(card);
+  const { width, height } = APP_CONFIG.shareCardDimensions[aspectRatio];
+  const html = renderCardHtml(card, { format: aspectRatio });
   const isCanonicalHtml =
-    html.includes('canonical-card-canvas') || html.includes('data-canonical-canvas="360x640"');
+    html.includes('canonical-card-canvas') ||
+    html.includes('data-canonical-canvas="360x640"') ||
+    html.includes('data-canonical-canvas="360x450"') ||
+    html.includes('data-canonical-format="4:5"');
   const hostWidth = isCanonicalHtml
     ? CANONICAL_EXPORT_BASE_WIDTH_PX
     : LEGACY_EXPORT_BASE_WIDTH_PX;
   const hostHeight = isCanonicalHtml
-    ? CANONICAL_EXPORT_BASE_HEIGHT_PX
+    ? (aspectRatio === '4:5'
+        ? CANONICAL_POST_EXPORT_BASE_HEIGHT_PX
+        : CANONICAL_EXPORT_BASE_HEIGHT_PX)
     : LEGACY_EXPORT_BASE_HEIGHT_PX;
 
   const host = document.createElement('div');
@@ -698,10 +724,12 @@ export async function renderStoryCardToPngBlob(
 
 export async function shareOrDownloadStoryCard(
   card: WrappedStoryCard,
-  renderCardHtml: (card: WrappedStoryCard) => string
+  renderCardHtml: (card: WrappedStoryCard, options?: RenderStoryCardOptions) => string,
+  aspectRatio: ShareCardAspectRatio = '9:16'
 ): Promise<ExportCardResult> {
-  const fileName = `ebird-wrapped-${card.targetYear}-${card.cardId}.png`;
-  const pngBlob = await renderStoryCardToPngBlob(card, renderCardHtml);
+  const formatSuffix = aspectRatio === '4:5' ? '-post-4x5' : '';
+  const fileName = `ebird-wrapped-${card.targetYear}-${card.cardId}${formatSuffix}.png`;
+  const pngBlob = await renderStoryCardToPngBlob(card, renderCardHtml, aspectRatio);
 
   if (
     typeof navigator !== 'undefined' &&
