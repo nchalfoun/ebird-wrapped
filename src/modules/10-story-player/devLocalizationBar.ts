@@ -19,6 +19,30 @@ export interface DevToolbarOptions {
   readonly onLoadDemoFile: (file: File) => void;
 }
 
+const QA_BAR_MINIMIZED_KEY = 'ebird_qa_bar_minimized';
+let inMemoryMinimized = false;
+
+export function isDevToolbarMinimized(): boolean {
+  try {
+    const val = localStorage.getItem(QA_BAR_MINIMIZED_KEY);
+    if (val !== null) {
+      return val === 'true';
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  return inMemoryMinimized;
+}
+
+export function setDevToolbarMinimized(minimized: boolean): void {
+  inMemoryMinimized = minimized;
+  try {
+    localStorage.setItem(QA_BAR_MINIMIZED_KEY, minimized ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 const DEMO_CSV_CONTENT = `Submission ID,Common Name,Scientific Name,Taxonomic Order,Count,State/Province,County,Location ID,Location,Latitude,Longitude,Date,Time,Protocol,Duration (Min),All Obs Reported,Distance Traveled (km),Area Covered (ha),Number of Observers,Breeding Code,Observation Details,Checklist Comments,ML Catalog Numbers
 S1001,Rufous Hornero,Furnarius rufus,14210,4,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2024-10-12,07:30 AM,eBird - Traveling Count,120,1,3.2,,2,,,Morning walk,612345678
 S1001,Rufous-collared Sparrow,Zonotrichia capensis,31200,8,AR-C,Comuna 1,L9001,Reserva Ecológica Costanera Sur,-34.6083,-58.3516,2024-10-12,07:30 AM,eBird - Traveling Count,120,1,3.2,,2,,,Morning walk,
@@ -60,18 +84,54 @@ export function renderDevLocalizationBar(
   const currentPrefs = getUserPreferences();
   const currentLocale = currentPrefs.interfaceLocale;
   const isEs = currentLocale === 'es-419';
+  const isMinimized = isDevToolbarMinimized();
 
   const bar = document.createElement('aside');
   bar.id = 'ebird-dev-qa-bar';
   bar.setAttribute('aria-label', 'Development QA Toolbar');
+
+  if (isMinimized) {
+    bar.className = 'fixed bottom-3 right-3 z-50 select-none';
+    bar.innerHTML = `
+      <button
+        type="button"
+        id="dev-btn-toggle-qa"
+        class="group flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0D281F]/95 hover:bg-[#174B3A] border-2 border-[#E8B85B]/70 hover:border-[#E8B85B] text-[#E8B85B] font-extrabold text-[10px] tracking-wider uppercase shadow-2xl backdrop-blur-md cursor-pointer transition-all hover:scale-105 active:scale-95"
+        title="${isEs ? 'Expandir barra QA' : 'Expand QA toolbar'}"
+        aria-label="${isEs ? 'Expandir barra QA' : 'Expand QA toolbar'}"
+        aria-expanded="false"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-[#E8B85B] group-hover:scale-125 transition-transform"></span>
+        <span>QA DEV</span>
+        <svg class="w-3.5 h-3.5 text-[#FDF5E8]/80 group-hover:text-white transition-transform group-hover:-translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+        </svg>
+      </button>
+    `;
+
+    document.body.appendChild(bar);
+
+    bar.querySelector('#dev-btn-toggle-qa')?.addEventListener('click', () => {
+      setDevToolbarMinimized(false);
+      renderDevLocalizationBar(options);
+    });
+    return;
+  }
+
   bar.className =
-    'fixed bottom-3 right-3 z-50 flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#0D281F]/95 border-2 border-[#E8B85B]/60 text-[#FDF5E8] shadow-2xl backdrop-blur-md text-[11px] font-sans select-none';
+    'fixed bottom-3 right-3 z-50 flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#0D281F]/95 border-2 border-[#E8B85B]/60 text-[#FDF5E8] shadow-2xl backdrop-blur-md text-[11px] font-sans select-none max-w-[calc(100vw-1.5rem)]';
 
   bar.innerHTML = `
-    <!-- QA Badge -->
-    <span class="px-2 py-0.5 rounded-full bg-[#E8B85B] text-[#174B3A] font-extrabold text-[10px] tracking-wider uppercase">
+    <!-- QA Badge (clickable to collapse) -->
+    <button
+      type="button"
+      id="dev-badge-minimize"
+      class="px-2 py-0.5 rounded-full bg-[#E8B85B] hover:bg-[#F2CD7E] text-[#174B3A] font-extrabold text-[10px] tracking-wider uppercase transition-colors cursor-pointer"
+      title="${isEs ? 'Minimizar barra QA' : 'Minimize QA toolbar'}"
+      aria-label="${isEs ? 'Minimizar barra QA' : 'Minimize QA toolbar'}"
+    >
       QA DEV
-    </span>
+    </button>
 
     <!-- Language Selector Pill -->
     <div class="inline-flex items-center rounded-xl bg-[#174B3A] p-0.5 border border-[#A9C86A]/20" role="group" aria-label="Language Selector">
@@ -151,11 +211,33 @@ export function renderDevLocalizationBar(
     `
           : ''
     }
+
+    <!-- Minimize Toggle Button -->
+    <button
+      type="button"
+      id="dev-btn-toggle-qa"
+      class="w-6 h-6 rounded-xl bg-[#174B3A] hover:bg-[#1D6147] border border-[#A9C86A]/25 text-[#FDF5E8]/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+      title="${isEs ? 'Minimizar barra QA' : 'Minimize QA toolbar'}"
+      aria-label="${isEs ? 'Minimizar barra QA' : 'Minimize QA toolbar'}"
+      aria-expanded="true"
+    >
+      <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" />
+      </svg>
+    </button>
   `;
 
   document.body.appendChild(bar);
 
+  const handleMinimize = (): void => {
+    setDevToolbarMinimized(true);
+    renderDevLocalizationBar(options);
+  };
+
   // Bind interactions
+  bar.querySelector('#dev-btn-toggle-qa')?.addEventListener('click', handleMinimize);
+  bar.querySelector('#dev-badge-minimize')?.addEventListener('click', handleMinimize);
+
   bar.querySelector('#dev-btn-lang-en')?.addEventListener('click', () => {
     setUserPreferences({ interfaceLocale: 'en' });
   });
