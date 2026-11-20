@@ -35,6 +35,7 @@ export interface LandingPageOptions {
   locale?: SupportedLocale;
   themeId?: ThemeId | string;
   onFileSelected: (file: File) => void;
+  onExploreDemo?: () => void;
   onResumeSession?: () => void;
   onNavigateInfoPage?: (page: InfoPageId) => void;
   onOpenAnalyticsPreferences?: () => void;
@@ -137,6 +138,7 @@ export function renderLandingPage(
     locale,
     themeId,
     onFileSelected,
+    onExploreDemo,
     onResumeSession,
     onNavigateInfoPage,
     onOpenAnalyticsPreferences,
@@ -270,6 +272,35 @@ export function renderLandingPage(
             }
           </button>
 
+          <!-- Secondary Actions: Continue Story & Explore Demo (in the same row) -->
+          <div class="landing-secondary-actions flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mt-3 w-full">
+            ${
+              hasActiveSession && !isLoading
+                ? `
+              <button
+                type="button"
+                id="resume-story-btn"
+                class="inline-flex items-center justify-center min-h-11 rounded-full bg-[#FDF5E8]/95 border border-[#174B3A]/30 px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-[#174B3A] hover:bg-[#174B3A] hover:text-[#F3F2E9] active:scale-[0.98] transition-all shadow-xs cursor-pointer focus-visible:outline-3 focus-visible:outline-[#E8B85B] focus-visible:outline-offset-2"
+              >
+                ${resumeLabelHtml}
+              </button>
+            `
+                : ''
+            }
+            <button
+              type="button"
+              id="explore-demo-cta"
+              ${isLoading ? 'disabled aria-busy="true"' : ''}
+              class="landing-demo-btn inline-flex items-center justify-center min-h-11 gap-2 rounded-full border border-[#154D38]/30 hover:border-[#154D38] hover:bg-[#154D38]/5 active:scale-[0.98] px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-[#154D38] transition-all cursor-pointer focus-visible:outline-3 focus-visible:outline-[#E8B85B] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-wait"
+              aria-label="${escapeHtml(messages.demoCtaAriaLabel)}"
+            >
+              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#154D38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="6 3 20 12 6 21 6 3"></polygon>
+              </svg>
+              <span>${escapeHtml(messages.demoCtaLabel)}</span>
+            </button>
+          </div>
+
           <!-- Hidden Native File Input -->
           <input
             id="ebird-file-input"
@@ -281,27 +312,12 @@ export function renderLandingPage(
             aria-hidden="true"
           />
 
-          <!-- Upload Status, Preserved Session Shortcut & Accessible Error Live Region -->
+          <!-- Upload Status & Accessible Error Live Region -->
           <div
             id="upload-status"
             aria-live="polite"
-            class="${errorMessage || hasActiveSession ? 'mt-2.5 ' : ''}max-w-sm w-full text-xs text-center space-y-2"
+            class="${errorMessage ? 'mt-2.5 ' : ''}max-w-sm w-full text-xs text-center space-y-2"
           >
-            ${
-              hasActiveSession && !isLoading
-                ? `
-              <div>
-                <button
-                  type="button"
-                  id="resume-story-btn"
-                  class="inline-flex items-center justify-center min-h-11 rounded-full bg-[#FDF5E8]/95 border border-[#174B3A]/30 px-4 py-1.5 text-xs font-bold text-[#174B3A] hover:bg-[#174B3A] hover:text-[#F3F2E9] transition-colors shadow-xs cursor-pointer"
-                >
-                  ${resumeLabelHtml}
-                </button>
-              </div>
-            `
-                : ''
-            }
             ${
               errorMessage
                 ? `
@@ -354,6 +370,7 @@ export function renderLandingPage(
 
   // Bind interactive triggers
   const ctaButton = container.querySelector<HTMLButtonElement>('#create-wrapped-cta');
+  const demoButton = container.querySelector<HTMLButtonElement>('#explore-demo-cta');
   const fileInput = container.querySelector<HTMLInputElement>('#ebird-file-input');
   const landingMain = container.querySelector<HTMLElement>('#landing-container');
 
@@ -367,10 +384,22 @@ export function renderLandingPage(
     ctaButton?.addEventListener('focus', triggerWarmup, { passive: true });
     ctaButton?.addEventListener('touchstart', triggerWarmup, { passive: true });
 
+    demoButton?.addEventListener('pointerenter', triggerWarmup, { passive: true });
+    demoButton?.addEventListener('focus', triggerWarmup, { passive: true });
+    demoButton?.addEventListener('touchstart', triggerWarmup, { passive: true });
+
     landingMain?.addEventListener('dragenter', triggerWarmup, { passive: true });
     landingMain?.addEventListener('dragover', triggerWarmup, { passive: true });
 
     fileInput?.addEventListener('focus', triggerWarmup, { passive: true });
+  }
+
+  if (demoButton && onExploreDemo && !isLoading) {
+    demoButton.addEventListener('click', (e) => {
+      onPrepareCatalogs?.();
+      e.preventDefault();
+      onExploreDemo();
+    });
   }
 
   if (ctaButton && fileInput && !isLoading) {

@@ -59,6 +59,7 @@ import {
 } from './infoPages';
 import { renderLandingPage } from './landingPage';
 import { renderNotFoundPage } from './notFoundPage';
+import { resolveAssetUrl } from '../../themes';
 import { renderPersonalityGalleryHtml } from './personalityPreview';
 import { renderDevLocalizationBar } from './devLocalizationBar';
 import {
@@ -69,6 +70,7 @@ import {
 import type {
   AnalyticsEventMap,
   IAnalyticsService,
+  ShareCardAspectRatio,
   StoryCardType,
   UploadErrorCategory
 } from '../../types/analytics';
@@ -206,6 +208,8 @@ export interface StoryPlayerState {
   isExporting: boolean;
   shareStatusMessage: string | null;
   errorMessage: string | null;
+  selectedExportFormat?: ShareCardAspectRatio;
+  isDemo?: boolean;
 }
 
 type CardSurfaceTone =
@@ -470,7 +474,7 @@ export function isInteractiveStoryTarget(target: unknown): boolean {
   }
   return Boolean(
     candidate.closest(
-      'button, a, input, select, textarea, dialog, #story-top-nav, [role="button"], [data-no-story-tap="true"]'
+      'button, a, input, select, textarea, dialog, #story-top-nav, #demo-mode-banner, [role="button"], [data-no-story-tap="true"]'
     )
   );
 }
@@ -507,7 +511,7 @@ export function renderStoryCardBody(
 ): string {
   const theme = getCardTheme(card);
   if (card.cardId === 'top_three_frequent') {
-    return renderCanonicalTopThreeCard(card, theme);
+    return renderCanonicalTopThreeCard(card, theme, options);
   }
   return renderCanonicalStoryCard(card, theme, options);
 }
@@ -789,7 +793,9 @@ export function mountWrappedApp(
     isLoading: false,
     isExporting: false,
     shareStatusMessage: null,
-    errorMessage: null
+    errorMessage: null,
+    selectedExportFormat: '9:16',
+    isDemo: false
   };
 
   let shareStatusTimer: number | null = null;
@@ -908,13 +914,26 @@ export function mountWrappedApp(
       (parseFloat(stageStyle.paddingBottom) || 0);
 
     const topNav = root.querySelector<HTMLElement>('#story-top-nav');
+    const demoBanner = root.querySelector<HTMLElement>('#demo-mode-banner');
     const viewportEl = root.querySelector<HTMLElement>('.story-player-viewport');
     if (topNav && viewportEl && typeof topNav.getBoundingClientRect === 'function') {
       const topNavHeight = Math.ceil(topNav.getBoundingClientRect().height);
-      if (topNavHeight > 0) {
+      const demoBannerHeight =
+        demoBanner && typeof demoBanner.getBoundingClientRect === 'function'
+          ? Math.ceil(demoBanner.getBoundingClientRect().height)
+          : 0;
+
+      if (demoBannerHeight > 0) {
+        viewportEl.style.setProperty(
+          '--demo-banner-height',
+          `${demoBannerHeight}px`
+        );
+      }
+      const totalHeaderHeight = topNavHeight + demoBannerHeight;
+      if (totalHeaderHeight > 0) {
         viewportEl.style.setProperty(
           '--mobile-story-header-height',
-          `${topNavHeight}px`
+          `${totalHeaderHeight}px`
         );
       }
     }
@@ -950,7 +969,21 @@ export function mountWrappedApp(
     }
   }
 
+  function clearDemoSession(): void {
+    if (!state.isDemo) return;
+    state.isDemo = false;
+    state.dataset = null;
+    state.selectedYear = null;
+    state.metrics = null;
+    state.deck = null;
+    state.currentCardIndex = 0;
+    state.shareStatusMessage = null;
+  }
+
   function navigateToView(view: AppView): void {
+    if (view === 'landing' && state.isDemo && !state.isLoading) {
+      clearDemoSession();
+    }
     const didChangeView = state.activeView !== view;
     state.activeView = view;
     if (view === 'how-it-works') {
@@ -1003,7 +1036,12 @@ export function mountWrappedApp(
     recomputeStoryPlayerDeck(state, { resetCardIndex });
   }
 
-  async function handleFileSelection(file: File): Promise<void> {
+  async function handleFileSelection(
+    file: File,
+    options?: { isDemo?: boolean }
+  ): Promise<void> {
+    const isDemo = options?.isDemo ?? false;
+    state.isDemo = isDemo;
     triggerTaxonomyWarmup();
     state.isLoading = true;
     state.errorMessage = null;
@@ -1062,6 +1100,7 @@ export function mountWrappedApp(
       }
 
       // Selecting a new file replaces any existing session cleanly.
+      state.isDemo = isDemo;
       state.dataset = dataset;
       state.selectedYear = dataset.defaultTargetYear;
       state.metrics = evaluateWrappedMetrics(state.dataset, state.selectedYear);
@@ -1088,9 +1127,10 @@ export function mountWrappedApp(
       analyticsService.trackEvent('wrapped_generated', {
         is_partial_year:
           state.deck?.temporalContext === 'current_calendar_year_in_progress',
-        is_demo: false
+        is_demo: isDemo
       });
     } catch (err) {
+      state.isDemo = false;
       state.dataset = null;
       state.selectedYear = null;
       state.metrics = null;
@@ -1188,14 +1228,39 @@ export function mountWrappedApp(
     }
   }
 
+  async function handleExploreDemo(): Promise<void> {
+    triggerTaxonomyWarmup();
+    state.isLoading = true;
+    state.errorMessage = null;
+    render();
+
+    try {
+      const demoUrl = resolveAssetUrl('demo_ebird_data.csv');
+      const response = await fetch(demoUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to load demo data: ${response.statusText}`);
+      }
+      const csvText = await response.text();
+      const demoFile = new File([csvText], 'demo_ebird_data.csv', { type: 'text/csv' });
+      await handleFileSelection(demoFile, { isDemo: true });
+    } catch (err) {
+      state.isLoading = false;
+      state.isDemo = false;
+      const activeLocale = getUserPreferences().interfaceLocale;
+      const activeMessages = getMessages(activeLocale);
+      state.errorMessage = activeMessages.landing.uploadFallbackError;
+      render();
+    }
+  }
+
   function updateDevToolbar(): void {
     if (import.meta.env.DEV) {
       renderDevLocalizationBar({
         activeView: state.activeView,
-        hasActiveDeck: Boolean(state.deck),
+        hasActiveDeck: Boolean(state.deck && !state.isDemo),
         onNavigateView: (view) => navigateToView(view),
         onLoadDemoFile: (demoFile) => {
-          void handleFileSelection(demoFile);
+          void handleFileSelection(demoFile, { isDemo: true });
         }
       });
     }
@@ -1231,7 +1296,10 @@ export function mountWrappedApp(
       }
       renderNotFoundPage(root, {
         locale: currentLocale,
-        onGoHome: () => navigateToView('landing'),
+        onGoHome: () => {
+          clearDemoSession();
+          navigateToView('landing');
+        },
         onNavigatePage: handleNavigateInfoPage,
         onOpenAnalyticsPreferences: () => consentUi?.openPreferences()
       });
@@ -1279,15 +1347,18 @@ export function mountWrappedApp(
       }
       renderInfoPage(root, {
         page: state.activeView,
-        hasActiveSession: Boolean(state.deck),
-        sessionYear: state.selectedYear,
+        hasActiveSession: Boolean(state.deck && !state.isDemo),
+        sessionYear: state.isDemo ? null : state.selectedYear,
         analyticsConsentState: analyticsService.getConsentState(),
         locale: currentLocale,
         speciesNamePreference: currentPrefs.speciesNamePreference,
         regionalCatalogLoadState,
-        onGoHome: () => navigateToView('landing'),
+        onGoHome: () => {
+          clearDemoSession();
+          navigateToView('landing');
+        },
         onResumeSession: () => {
-          if (state.deck) {
+          if (state.deck && !state.isDemo) {
             navigateToView('story');
           } else {
             navigateToView('landing');
@@ -1355,14 +1426,17 @@ export function mountWrappedApp(
       renderLandingPage(root, {
         isLoading: state.isLoading,
         errorMessage: state.errorMessage,
-        hasActiveSession: Boolean(state.deck && state.deck.cards.length > 0),
-        activeSessionYear: state.selectedYear,
+        hasActiveSession: Boolean(state.deck && state.deck.cards.length > 0 && !state.isDemo),
+        activeSessionYear: state.isDemo ? null : state.selectedYear,
         locale: currentLocale,
         onFileSelected: (file) => {
-          void handleFileSelection(file);
+          void handleFileSelection(file, { isDemo: false });
+        },
+        onExploreDemo: () => {
+          void handleExploreDemo();
         },
         onResumeSession: () => {
-          if (state.deck && state.deck.cards.length > 0) {
+          if (state.deck && state.deck.cards.length > 0 && !state.isDemo) {
             navigateToView('story');
           }
         },
@@ -1447,14 +1521,59 @@ export function mountWrappedApp(
 
     root.innerHTML = `
       <main
-        class="story-player-viewport relative flex flex-col bg-[#F3F2E9] text-[#202B27] select-none"
+        class="story-player-viewport relative flex flex-col bg-[#F3F2E9] text-[#202B27] select-none ${state.isDemo ? 'has-demo-banner' : ''}"
         data-story-theme="${escapeHtml(activeTheme.tone)}"
         data-story-light="${activeTheme.isLight ? 'true' : 'false'}"
+        data-story-demo="${state.isDemo ? 'true' : 'false'}"
         aria-label="${escapeHtml(uiMessages.player.viewportAriaLabel)}"
       >
         <p id="story-position-status" class="sr-only" aria-live="polite">
           ${escapeHtml(formatTemplate(uiMessages.player.livePositionTemplate, { current: state.currentCardIndex + 1, total: totalCards, title: activeCard.title }))}
         </p>
+
+        ${
+          state.isDemo
+            ? `
+        <!-- Demo Mode Indicator Banner -->
+        <aside
+          id="demo-mode-banner"
+          role="status"
+          aria-label="${escapeHtml(uiMessages.demoBanner.ariaLabel)}"
+          class="relative z-40 w-full bg-[#154D38] text-[#FDF5E8] px-3 sm:px-5 lg:px-6 py-2 text-xs font-medium flex items-center justify-between gap-2 shadow-md border-b border-[#A9C86A]/25 select-none"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#E8B85B] text-[#174B3A] shrink-0">
+              ${escapeHtml(uiMessages.demoBanner.badge)}
+            </span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="demo-upload-own-btn"
+              data-no-story-tap="true"
+              aria-label="${escapeHtml(uiMessages.demoBanner.uploadOwnAriaLabel)}"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF5E8] text-[#174B3A] hover:bg-white active:scale-95 text-[11px] sm:text-xs font-bold transition-all shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[#E8B85B]"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round" stroke-linejoin="round"></path>
+                <polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round" stroke-linejoin="round"></line>
+              </svg>
+              <span>${escapeHtml(uiMessages.demoBanner.uploadOwnCta)}</span>
+            </button>
+            <input
+              id="demo-file-input"
+              type="file"
+              accept=".zip,.csv,application/zip,text/csv"
+              class="sr-only"
+              tabindex="-1"
+              aria-hidden="true"
+            />
+          </div>
+        </aside>
+        `
+            : ''
+        }
 
         <!-- Top global navigation: Segmented 19-story progress bar + Return to Home -->
         <div
@@ -1504,21 +1623,64 @@ export function mountWrappedApp(
                 })}
               </section>
 
-              <button
-                type="button"
-                id="share-story-btn"
+              <div
+                id="story-export-controls"
                 data-no-story-tap="true"
-                ${state.isExporting ? 'disabled aria-busy="true"' : ''}
-                aria-label="${escapeHtml(uiMessages.player.shareAriaLabel)}"
-                class="absolute canonical-share-btn px-5 font-extrabold shadow-xl ring-2 ring-[#FDF5E8]/90 left-1/2 -translate-x-1/2 z-20 inline-flex items-center justify-center gap-1.5 min-w-11 min-h-11 rounded-full bg-[#154D38] hover:bg-[#1D6147] text-[#F3F2E9] text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait whitespace-nowrap"
+                class="canonical-export-bar z-20 inline-flex flex-nowrap items-center justify-center gap-2 select-none pointer-events-auto"
               >
-                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                  <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" stroke-linecap="round" stroke-linejoin="round" />
-                  <polyline points="16 6 12 2 8 6" stroke-linecap="round" stroke-linejoin="round" />
-                  <line x1="12" y1="2" x2="12" y2="15" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span>${state.isExporting ? escapeHtml(uiMessages.player.shareSavingLabel) : escapeHtml(uiMessages.player.shareLabel)}</span>
-              </button>
+                <div
+                  role="radiogroup"
+                  aria-label="${escapeHtml(uiMessages.player.formatSelectorAriaLabel ?? 'Card export format')}"
+                  class="h-11 inline-flex items-center p-1 rounded-full bg-[#154D38] shadow-xl ring-2 ring-[#FDF5E8]/90 text-xs font-bold text-[#F3F2E9] box-border shrink-0"
+                >
+                  <button
+                    type="button"
+                    id="format-btn-9-16"
+                    role="radio"
+                    aria-checked="${(state.selectedExportFormat ?? '9:16') === '9:16' ? 'true' : 'false'}"
+                    data-export-format="9:16"
+                    data-no-story-tap="true"
+                    class="h-full inline-flex items-center justify-center px-3 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      (state.selectedExportFormat ?? '9:16') === '9:16'
+                        ? 'bg-[#FDF5E8] text-[#154D38] shadow-xs font-extrabold'
+                        : 'text-[#F3F2E9]/85 hover:text-[#F3F2E9] hover:bg-[#1D6147]'
+                    }"
+                  >
+                    ${escapeHtml(uiMessages.player.formatStoryLabel ?? 'Story (9:16)')}
+                  </button>
+                  <button
+                    type="button"
+                    id="format-btn-4-5"
+                    role="radio"
+                    aria-checked="${(state.selectedExportFormat ?? '9:16') === '4:5' ? 'true' : 'false'}"
+                    data-export-format="4:5"
+                    data-no-story-tap="true"
+                    class="h-full inline-flex items-center justify-center px-3 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      (state.selectedExportFormat ?? '9:16') === '4:5'
+                        ? 'bg-[#FDF5E8] text-[#154D38] shadow-xs font-extrabold'
+                        : 'text-[#F3F2E9]/85 hover:text-[#F3F2E9] hover:bg-[#1D6147]'
+                    }"
+                  >
+                    ${escapeHtml(uiMessages.player.formatPostLabel ?? 'Post (4:5)')}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  id="share-story-btn"
+                  data-no-story-tap="true"
+                  ${state.isExporting ? 'disabled aria-busy="true"' : ''}
+                  aria-label="${escapeHtml(uiMessages.player.shareAriaLabel)}"
+                  class="h-11 inline-flex items-center justify-center gap-1.5 px-4 font-extrabold shadow-xl ring-2 ring-[#FDF5E8]/90 rounded-full bg-[#154D38] hover:bg-[#1D6147] active:scale-95 text-[#F3F2E9] text-xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait disabled:active:scale-100 whitespace-nowrap box-border shrink-0"
+                >
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" stroke-linecap="round" stroke-linejoin="round" />
+                    <polyline points="16 6 12 2 8 6" stroke-linecap="round" stroke-linejoin="round" />
+                    <line x1="12" y1="2" x2="12" y2="15" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>${state.isExporting ? escapeHtml(uiMessages.player.shareSavingLabel) : escapeHtml(uiMessages.player.shareLabel)}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1571,9 +1733,27 @@ export function mountWrappedApp(
     root
       .querySelector<HTMLButtonElement>('#home-btn')
       ?.addEventListener('click', () => {
-        // Return to Landing Page while preserving active dataset, deck, and story position.
+        // Return to Landing Page. User uploads preserve session; demo sessions do not persist in memory.
+        if (state.isDemo) {
+          clearDemoSession();
+        }
         navigateToView('landing');
       });
+
+    const demoUploadOwnBtn = root.querySelector<HTMLButtonElement>('#demo-upload-own-btn');
+    const demoFileInput = root.querySelector<HTMLInputElement>('#demo-file-input');
+    if (demoUploadOwnBtn && demoFileInput) {
+      demoUploadOwnBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        demoFileInput.click();
+      });
+      demoFileInput.addEventListener('change', () => {
+        const selected = demoFileInput.files?.[0];
+        if (selected) {
+          void handleFileSelection(selected, { isDemo: false });
+        }
+      });
+    }
 
     const navigateToStoryIndex = (
       nextIndex: number,
@@ -1627,6 +1807,14 @@ export function mountWrappedApp(
       root
         .querySelector<HTMLButtonElement>('#share-story-btn')
         ?.focus({ preventScroll: true });
+    } else if (focusedId === 'format-btn-9-16') {
+      root
+        .querySelector<HTMLButtonElement>('#format-btn-9-16')
+        ?.focus({ preventScroll: true });
+    } else if (focusedId === 'format-btn-4-5') {
+      root
+        .querySelector<HTMLButtonElement>('#format-btn-4-5')
+        ?.focus({ preventScroll: true });
     } else if (focusedId === 'home-btn') {
       root
         .querySelector<HTMLButtonElement>('#home-btn')
@@ -1645,6 +1833,22 @@ export function mountWrappedApp(
       });
 
     root
+      .querySelectorAll<HTMLButtonElement>('button[data-export-format]')
+      .forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const format = btn.dataset.exportFormat as ShareCardAspectRatio | undefined;
+          if (
+            format &&
+            (format === '9:16' || format === '4:5') &&
+            state.selectedExportFormat !== format
+          ) {
+            state.selectedExportFormat = format;
+            render();
+          }
+        });
+      });
+
+    root
       .querySelector<HTMLButtonElement>('#share-story-btn')
       ?.addEventListener('click', () => {
         if (state.isExporting) {
@@ -1652,19 +1856,20 @@ export function mountWrappedApp(
         }
         state.isExporting = true;
         render();
-        void shareOrDownloadStoryCard(activeCard, renderStoryCardBody)
+        const exportFormat = state.selectedExportFormat ?? '9:16';
+        void shareOrDownloadStoryCard(activeCard, renderStoryCardBody, exportFormat)
           .then((res) => {
             state.isExporting = false;
             const storyType = getStoryCardAnalyticsType(activeCard.cardId);
             analyticsService.trackEvent('share_clicked', {
               story_type: storyType,
-              card_format: '9:16',
+              card_format: exportFormat,
               share_method: res.method
             });
             if (res.method === 'download_fallback') {
               analyticsService.trackEvent('card_downloaded', {
                 story_type: storyType,
-                card_format: '9:16'
+                card_format: exportFormat
               });
             }
             setTransientShareStatus(getShareCompletionStatusMessage(res.method, currentLocale));
@@ -1969,6 +2174,9 @@ export function mountWrappedApp(
     const currentHash =
       typeof window !== 'undefined' && window.location ? window.location.hash : '';
     const nextView = resolveAppView(currentPath, currentHash);
+    if (nextView === 'landing' && state.isDemo) {
+      clearDemoSession();
+    }
     const didChange = state.activeView !== nextView;
     state.activeView = nextView;
     render();

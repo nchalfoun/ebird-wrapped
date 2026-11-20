@@ -338,8 +338,22 @@ select:focus-visible {
   overflow-wrap: break-word;
 }
 
-.canonical-share-btn {
-  bottom: max(5px, calc(53px * var(--canonical-card-scale, 1) - 22px));
+.canonical-share-btn,
+.canonical-export-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(31px * var(--canonical-card-scale, 1));
+  transform: translateX(-50%) scale(var(--canonical-card-scale, 1));
+  transform-origin: center bottom;
+  width: max-content;
+}
+
+.story-card-frame.canonical-card-canvas.is-post-4-5 {
+  height: 450px !important;
+  max-height: 450px !important;
+  aspect-ratio: 4 / 5 !important;
+  padding-top: 24px !important;
+  padding-bottom: 24px !important;
 }
 
 /* Card 9 (The Standouts) — Desktop viewport safe-zone vertical distribution */
@@ -420,6 +434,16 @@ button[data-card-index]:hover .story-progress-segment.is-pending {
     overflow: hidden;
   }
 
+  .story-player-viewport #demo-mode-banner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    padding-top: max(0.375rem, env(safe-area-inset-top, 0px));
+    padding-bottom: 0.375rem;
+  }
+
   .story-player-viewport #story-top-nav {
     position: absolute;
     top: 0;
@@ -430,6 +454,12 @@ button[data-card-index]:hover .story-progress-segment.is-pending {
     padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
     padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
     padding-bottom: 0.5rem;
+  }
+
+  .story-player-viewport.has-demo-banner #story-top-nav,
+  .story-player-viewport:has(#demo-mode-banner) #story-top-nav {
+    top: var(--demo-banner-height, calc(env(safe-area-inset-top, 0px) + 2.75rem));
+    padding-top: 0.375rem;
   }
 
   .story-player-viewport[data-story-light="false"] #story-top-nav {
@@ -527,8 +557,12 @@ button[data-card-index]:hover .story-progress-segment.is-pending {
     padding-right: max(22px, calc(env(safe-area-inset-right, 0px) + 16px));
   }
 
-  .story-player-viewport .canonical-share-btn {
+  .story-player-viewport .canonical-share-btn,
+  .story-player-viewport .canonical-export-bar {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 0.875rem);
+    transform: translateX(-50%);
+    transform-origin: center center;
+    max-width: calc(100vw - 1.5rem);
   }
 }
 
