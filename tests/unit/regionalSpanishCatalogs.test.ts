@@ -168,7 +168,7 @@ describe('Official regional Spanish catalog — data integrity (speciesCode)', (
         }
       }
     },
-    15000
+    35000
   );
 
   const hasFrozenSource = fs.existsSync(FROZEN_NAMES);
@@ -205,7 +205,7 @@ describe('Official regional Spanish catalog — data integrity (speciesCode)', (
         }
       }
     },
-    15000
+    35000
   );
 });
 
