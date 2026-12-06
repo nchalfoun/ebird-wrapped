@@ -40,6 +40,7 @@ import {
 import { analytics } from '../13-privacy-analytics/privacyAnalytics';
 import {
   processCsvDatasetAsync,
+  rehydrateDatasetTaxonomy,
   type ProcessedDataset
 } from '../pipeline';
 import type { CanonicalFieldKey } from '../../types/data-spec';
@@ -735,6 +736,19 @@ export function mountWrappedApp(
     });
   }
 
+  function rehydrateStateAfterLateTaxonomyLoad(): void {
+    if (!state.dataset) return;
+    const needsTaxonomyRehydrate = state.dataset.taxonomyMetadata.version !== 'v2026';
+    if (needsTaxonomyRehydrate) {
+      state.dataset = rehydrateDatasetTaxonomy(state.dataset);
+      state.metrics = null;
+    }
+    if (state.deck && state.selectedYear !== null) {
+      recomputeDeck(false);
+      render();
+    }
+  }
+
   let hasInitiatedTaxonomyWarmup = false;
   function triggerTaxonomyWarmup(): void {
     if (hasInitiatedTaxonomyWarmup) {
@@ -743,9 +757,8 @@ export function mountWrappedApp(
     hasInitiatedTaxonomyWarmup = true;
     prefetchTaxonomyCatalogs();
     void loadTaxonomyCatalogs().then((loaded) => {
-      if (loaded.isLoaded && state.deck && state.metrics) {
-        recomputeDeck(false);
-        render();
+      if (loaded.isLoaded && (state.dataset || (state.deck && state.metrics))) {
+        rehydrateStateAfterLateTaxonomyLoad();
       }
     });
     const currentPref = getUserPreferences().speciesNamePreference;
@@ -1061,29 +1074,44 @@ export function mountWrappedApp(
       const huashuLoadPromise = loadHuashuTraitsCatalog();
       const stickerManifestPromise = loadStickerManifest();
       const stickerCatalogsPromise = loadStickerResolverCatalogs(undefined, 3000);
-      const taxonomyCatalogsPromise = Promise.all([
-        waitForTaxonomyCatalogs(3000),
-        waitForSpeciesNamePreferenceCatalog(getUserPreferences().speciesNamePreference, 3000)
-      ]);
+      const taxonomyBasePromise = waitForTaxonomyCatalogs(3000);
+      const regionalPrefPromise = waitForSpeciesNamePreferenceCatalog(
+        getUserPreferences().speciesNamePreference,
+        3000
+      );
 
-      let dataset: ProcessedDataset;
+      let csvFileName = imported.fileName;
+      let csvText: string;
       if (imported.format === 'zip') {
         const buffer = await file.arrayBuffer();
-        const { csvFileName, csvText } = await extractCsvTextFromZipBuffer(
-          new Uint8Array(buffer)
-        );
-        dataset = await processCsvDatasetAsync(csvText, imported.fileName, csvFileName);
+        const extracted = await extractCsvTextFromZipBuffer(new Uint8Array(buffer));
+        csvFileName = extracted.csvFileName;
+        csvText = extracted.csvText;
       } else {
-        const csvText = await file.text();
-        dataset = await processCsvDatasetAsync(csvText, imported.fileName);
+        csvText = await file.text();
       }
 
-      await Promise.all([
+      const [taxonomyBundle] = await Promise.all([
+        taxonomyBasePromise,
         huashuLoadPromise,
         stickerManifestPromise,
         stickerCatalogsPromise,
-        taxonomyCatalogsPromise
+        regionalPrefPromise
       ]);
+
+      const dataset: ProcessedDataset = await processCsvDatasetAsync(
+        csvText,
+        imported.fileName,
+        csvFileName
+      );
+
+      if (!taxonomyBundle.isLoaded) {
+        void loadTaxonomyCatalogs().then((loaded) => {
+          if (loaded.isLoaded) {
+            rehydrateStateAfterLateTaxonomyLoad();
+          }
+        });
+      }
 
       analyticsService.trackEvent('upload_completed', {
         file_format: imported.format

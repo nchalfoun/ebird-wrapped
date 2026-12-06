@@ -1,5 +1,14 @@
 import taxonomyLookupJson from '../../../public/data/taxonomy-lookup.json';
 import { normalizeScientificNameString } from '../04-data-normalizer/dataNormalizer';
+import {
+  getCachedTaxonomyFamiliesPayload,
+  getCachedTaxonomySpeciesPayload
+} from './taxonomyCatalogLoader';
+import type {
+  TaxonomyFamiliesCatalogPayload,
+  TaxonomySpeciesCatalogPayload,
+  TaxonomyTaxonEntry
+} from './speciesNameResolver';
 import type {
   NormalizedObservation,
   ResolvedTaxon,
@@ -13,6 +22,240 @@ export const TAXONOMY_METADATA: TaxonomyMetadata = {
   source: taxonomyLookupJson.metadata.source,
   version: taxonomyLookupJson.metadata.version
 };
+
+export const TAXONOMY_V2026_METADATA: TaxonomyMetadata = {
+  source: 'eBird/Clements Checklist of Birds of the World',
+  version: 'v2026'
+};
+
+export interface TaxonomyResolutionCatalogContext {
+  readonly speciesPayload?: TaxonomySpeciesCatalogPayload | null;
+  readonly familiesPayload?: TaxonomyFamiliesCatalogPayload | null;
+}
+
+function resolveActiveCatalogContext(
+  catalogContext?: TaxonomyResolutionCatalogContext
+): {
+  speciesPayload: TaxonomySpeciesCatalogPayload | null;
+  familiesPayload: TaxonomyFamiliesCatalogPayload | null;
+} {
+  const speciesPayload =
+    catalogContext && 'speciesPayload' in catalogContext
+      ? (catalogContext.speciesPayload ?? null)
+      : getCachedTaxonomySpeciesPayload();
+  const familiesPayload =
+    catalogContext && 'familiesPayload' in catalogContext
+      ? (catalogContext.familiesPayload ?? null)
+      : getCachedTaxonomyFamiliesPayload();
+  return { speciesPayload, familiesPayload };
+}
+
+function formatCanonicalFamily(
+  familyInput: string | null,
+  familiesPayload: TaxonomyFamiliesCatalogPayload | null
+): string | null {
+  if (!familyInput || !familyInput.trim()) return null;
+  const trimmed = familyInput.trim();
+  const sci = trimmed.split('(')[0]?.trim() ?? '';
+  if (sci && familiesPayload?.families) {
+    const entry = familiesPayload.families[sci];
+    if (entry) {
+      return entry.en
+        ? `${entry.scientificName} (${entry.en})`
+        : entry.scientificName;
+    }
+  }
+  return trimmed;
+}
+
+function hasDomesticScientificQualifier(sci: string): boolean {
+  return /\bdomestic\b/i.test(sci) || /\bdom[eé]stic[oa]\b/i.test(sci);
+}
+
+function hasDomesticCommonNameQualifier(commonLower: string): boolean {
+  return (
+    /\bdomestic\s+type\b/i.test(commonLower) ||
+    /\bdomestic\b/i.test(commonLower) ||
+    /\bdom[eé]stic/i.test(commonLower)
+  );
+}
+
+function hasHybridScientificQualifier(sci: string): boolean {
+  return (
+    /\s[x×]\s/i.test(sci) ||
+    /\bhybrid\b/i.test(sci) ||
+    /\bh[ií]brid[oa]\b/i.test(sci)
+  );
+}
+
+function hasHybridCommonNameQualifier(commonLower: string): boolean {
+  return /\bhybrid\b/i.test(commonLower) || /\bh[ií]brid[oa]\b/i.test(commonLower);
+}
+
+function extractBinomialFromScientificName(sci: string): string | null {
+  const withoutParens = sci.replace(/\([^)]*\)/g, '').trim();
+  const words = withoutParens.split(/\s+/).filter(Boolean);
+  if (
+    words.length >= 2 &&
+    words[0] &&
+    /^[A-Z][a-zA-Z-]+$/.test(words[0]) &&
+    words[1] &&
+    /^[a-z][a-z-]+$/.test(words[1])
+  ) {
+    return `${words[0]} ${words[1]}`;
+  }
+  return null;
+}
+
+function extractFirstGenusToken(sci: string): string | null {
+  return sci.replace(/[[\]()]/g, '').split(/[\s/]+/)[0] ?? null;
+}
+
+function classifyFromV2026Entry(
+  normalizedScientificName: string,
+  commonLower: string,
+  entry: TaxonomyTaxonEntry,
+  speciesPayload: TaxonomySpeciesCatalogPayload,
+  familiesPayload: TaxonomyFamiliesCatalogPayload | null
+): {
+  normalizedScientificName: string;
+  category: TaxonCategory;
+  speciesBinomial: string | null;
+  isCountableSpecies: boolean;
+  genus: string | null;
+  familyFromLookup: string | null;
+  resolutionStatus: TaxonResolutionStatus;
+  resolutionConfidence: TaxonResolutionConfidence;
+  supportingEvidence: string[];
+} | null {
+  const genus = extractFirstGenusToken(entry.sci || normalizedScientificName);
+  const parentEntry = entry.parent
+    ? speciesPayload.taxa[entry.parent.toLowerCase().trim()]
+    : undefined;
+  const canonicalFamily = formatCanonicalFamily(
+    entry.family ?? parentEntry?.family ?? null,
+    familiesPayload
+  );
+
+  if (entry.cat === 'species') {
+    if (hasDomesticCommonNameQualifier(commonLower)) {
+      return {
+        normalizedScientificName,
+        category: 'domestic',
+        speciesBinomial: null,
+        isCountableSpecies: false,
+        genus,
+        familyFromLookup: canonicalFamily,
+        resolutionStatus: 'resolved_lookup',
+        resolutionConfidence: 'high',
+        supportingEvidence: ['ebird_v2026_exact_match', 'common_name_domestic_qualifier']
+      };
+    }
+    return {
+      normalizedScientificName,
+      category: 'species',
+      speciesBinomial: entry.sci || normalizedScientificName,
+      isCountableSpecies: true,
+      genus,
+      familyFromLookup: canonicalFamily,
+      resolutionStatus: 'resolved_lookup',
+      resolutionConfidence: 'high',
+      supportingEvidence: ['ebird_v2026_exact_match']
+    };
+  }
+
+  if (entry.cat === 'issf' || entry.cat === 'intergrade') {
+    if (hasDomesticCommonNameQualifier(commonLower)) {
+      return {
+        normalizedScientificName,
+        category: 'domestic',
+        speciesBinomial: null,
+        isCountableSpecies: false,
+        genus,
+        familyFromLookup: canonicalFamily,
+        resolutionStatus: 'resolved_lookup',
+        resolutionConfidence: 'high',
+        supportingEvidence: ['ebird_v2026_exact_match', 'common_name_domestic_qualifier']
+      };
+    }
+    const parentBinomial =
+      parentEntry?.cat === 'species'
+        ? parentEntry.sci
+        : extractBinomialFromScientificName(entry.sci || normalizedScientificName);
+    return {
+      normalizedScientificName,
+      category: 'subspecies',
+      speciesBinomial: parentBinomial,
+      isCountableSpecies: Boolean(parentBinomial),
+      genus,
+      familyFromLookup: canonicalFamily,
+      resolutionStatus: 'resolved_lookup',
+      resolutionConfidence: 'high',
+      supportingEvidence: ['ebird_v2026_exact_match']
+    };
+  }
+
+  if (entry.cat === 'form') {
+    if (parentEntry?.cat === 'species') {
+      if (hasDomesticCommonNameQualifier(commonLower)) {
+        return {
+          normalizedScientificName,
+          category: 'domestic',
+          speciesBinomial: null,
+          isCountableSpecies: false,
+          genus,
+          familyFromLookup: canonicalFamily,
+          resolutionStatus: 'resolved_lookup',
+          resolutionConfidence: 'high',
+          supportingEvidence: ['ebird_v2026_exact_match', 'common_name_domestic_qualifier']
+        };
+      }
+      return {
+        normalizedScientificName,
+        category: 'subspecies',
+        speciesBinomial: parentEntry.sci,
+        isCountableSpecies: true,
+        genus,
+        familyFromLookup: canonicalFamily,
+        resolutionStatus: 'resolved_lookup',
+        resolutionConfidence: 'high',
+        supportingEvidence: ['ebird_v2026_exact_match']
+      };
+    }
+    return {
+      normalizedScientificName,
+      category: 'unverified',
+      speciesBinomial: null,
+      isCountableSpecies: false,
+      genus,
+      familyFromLookup: canonicalFamily,
+      resolutionStatus: 'resolved_lookup',
+      resolutionConfidence: 'high',
+      supportingEvidence: ['ebird_v2026_exact_match']
+    };
+  }
+
+  if (
+    entry.cat === 'domestic' ||
+    entry.cat === 'hybrid' ||
+    entry.cat === 'slash' ||
+    entry.cat === 'spuh'
+  ) {
+    return {
+      normalizedScientificName,
+      category: entry.cat,
+      speciesBinomial: null,
+      isCountableSpecies: false,
+      genus,
+      familyFromLookup: canonicalFamily,
+      resolutionStatus: 'resolved_lookup',
+      resolutionConfidence: 'high',
+      supportingEvidence: ['ebird_v2026_exact_match']
+    };
+  }
+
+  return null;
+}
 
 interface LookupTaxonEntry {
   category: TaxonCategory;
@@ -253,7 +496,8 @@ export const GENUS_FAMILY_MAP_EN: Record<string, string> = {
 export function classifyScientificName(
   scientificNameInput: string,
   commonName = '',
-  taxonomicOrder: number | null = null
+  taxonomicOrder: number | null = null,
+  catalogContext?: TaxonomyResolutionCatalogContext
 ): {
   normalizedScientificName: string;
   category: TaxonCategory;
@@ -282,12 +526,32 @@ export function classifyScientificName(
     };
   }
 
-  // Stage 1: Check versioned eBird/Clements Lookup Table
+  const { speciesPayload, familiesPayload } = resolveActiveCatalogContext(catalogContext);
+  const lower = normalizedScientificName.toLowerCase();
+
+  // Stage 0: Canonical eBird/Clements v2026 Taxonomy Catalog (when loaded)
+  if (speciesPayload?.taxa) {
+    const v2026Hit = speciesPayload.taxa[lower];
+    if (v2026Hit) {
+      const resolvedFromV2026 = classifyFromV2026Entry(
+        normalizedScientificName,
+        c,
+        v2026Hit,
+        speciesPayload,
+        familiesPayload
+      );
+      if (resolvedFromV2026) {
+        return resolvedFromV2026;
+      }
+    }
+  }
+
+  // Stage 1: Fallback static eBird/Clements v2024 Lookup Table
   const lookupHit = CLEMENTS_LOOKUP_TABLE[normalizedScientificName];
   if (lookupHit) {
     // Even if the scientific name is a pure binomial (e.g. "Columba livia"),
     // if the common name explicitly marks it as "(Domestic type)" or "(hybrid)", honor that qualifier.
-    if (c.includes('domestic type') || c.includes('doméstic') || c.includes('domestic')) {
+    if (hasDomesticCommonNameQualifier(c)) {
       const firstWord = normalizedScientificName.split(/\s+/)[0] ?? null;
       return {
         normalizedScientificName,
@@ -295,7 +559,7 @@ export function classifyScientificName(
         speciesBinomial: null,
         isCountableSpecies: false,
         genus: firstWord,
-        familyFromLookup: lookupHit.family,
+        familyFromLookup: formatCanonicalFamily(lookupHit.family, familiesPayload),
         resolutionStatus: 'resolved_lookup',
         resolutionConfidence: 'high',
         supportingEvidence: ['clements_v2024_exact_match', 'common_name_domestic_qualifier']
@@ -309,7 +573,7 @@ export function classifyScientificName(
       speciesBinomial: lookupHit.speciesBinomial,
       isCountableSpecies: lookupHit.isCountableSpecies,
       genus: firstWord,
-      familyFromLookup: lookupHit.family,
+      familyFromLookup: formatCanonicalFamily(lookupHit.family, familiesPayload),
       resolutionStatus: 'resolved_lookup',
       resolutionConfidence: 'high',
       supportingEvidence: ['clements_v2024_exact_match']
@@ -317,14 +581,12 @@ export function classifyScientificName(
   }
 
   // Stage 2: Explicit Non-Species Taxonomic Qualifiers
-  const lower = normalizedScientificName.toLowerCase();
 
   // 2a. Domestic forms (e.g., "Columba livia (Domestic type)", "Anser anser (Domestic type)", or common name "(Domestic type)")
+  // Uses word-boundary matching so valid species epithets like "Passer domesticus" are not falsely excluded.
   if (
-    lower.includes('domestic') ||
-    lower.includes('doméstic') ||
-    c.includes('domestic type') ||
-    c.includes('doméstic')
+    hasDomesticScientificQualifier(normalizedScientificName) ||
+    hasDomesticCommonNameQualifier(c)
   ) {
     const firstWord = normalizedScientificName.split(/\s+/)[0] ?? null;
     return {
@@ -341,11 +603,10 @@ export function classifyScientificName(
   }
 
   // 2b. Hybrids (e.g., "Anas platyrhynchos x rubripes" or " × " or "(hybrid)")
+  // Uses word-boundary matching so valid species epithets like "Chloephaga hybrida" and "Chlidonias hybrida" are not falsely excluded.
   if (
-    /\s[x×]\s/i.test(normalizedScientificName) ||
-    lower.includes('hybrid') ||
-    c.includes('hybrid') ||
-    c.includes('híbrido')
+    hasHybridScientificQualifier(normalizedScientificName) ||
+    hasHybridCommonNameQualifier(c)
   ) {
     const firstWord = normalizedScientificName.split(/\s+/)[0] ?? null;
     return {
@@ -453,11 +714,32 @@ export function classifyScientificName(
       : 'subspecies';
 
   // Stage 3: Evaluate Supporting Evidence for Species / Subspecies Candidate
-  const parentLookup = CLEMENTS_LOOKUP_TABLE[candidateSpeciesBinomial];
   const hasKnownAvianGenus = Boolean(genus && GENUS_FAMILY_MAP_EN[genus] !== undefined);
   const hasPositiveTaxonomicOrder =
     taxonomicOrder !== null && Number.isFinite(taxonomicOrder) && taxonomicOrder > 0;
 
+  // Stage 3a: Check parent species binomial in canonical v2026 catalog (e.g., unlisted trinomial/subspecies)
+  const v2026ParentHit = speciesPayload?.taxa?.[candidateSpeciesBinomial.toLowerCase()];
+  if (v2026ParentHit && v2026ParentHit.cat === 'species') {
+    const evidence = ['ebird_v2026_parent_species_match'];
+    if (hasKnownAvianGenus) evidence.push('avian_genus_reference_match');
+    if (hasPositiveTaxonomicOrder) evidence.push('positive_taxonomic_order');
+
+    return {
+      normalizedScientificName,
+      category: candidateCategory,
+      speciesBinomial: v2026ParentHit.sci || candidateSpeciesBinomial,
+      isCountableSpecies: true,
+      genus,
+      familyFromLookup: formatCanonicalFamily(v2026ParentHit.family ?? null, familiesPayload),
+      resolutionStatus: 'resolved_lookup',
+      resolutionConfidence: 'high',
+      supportingEvidence: evidence
+    };
+  }
+
+  // Stage 3b: Fallback static v2024 parent species lookup
+  const parentLookup = CLEMENTS_LOOKUP_TABLE[candidateSpeciesBinomial];
   if (parentLookup) {
     const evidence = ['clements_v2024_parent_species_match'];
     if (hasKnownAvianGenus) evidence.push('avian_genus_reference_match');
@@ -469,7 +751,7 @@ export function classifyScientificName(
       speciesBinomial: candidateSpeciesBinomial,
       isCountableSpecies: true,
       genus,
-      familyFromLookup: parentLookup.family,
+      familyFromLookup: formatCanonicalFamily(parentLookup.family, familiesPayload),
       resolutionStatus: 'resolved_lookup',
       resolutionConfidence: 'high',
       supportingEvidence: evidence
@@ -521,16 +803,17 @@ export function classifyScientificName(
 export function resolveTaxonFamily(
   rawFamily: string | null,
   familyFromLookup: string | null,
-  genus: string | null
+  genus: string | null,
+  familiesPayload: TaxonomyFamiliesCatalogPayload | null = null
 ): string | null {
   if (rawFamily && rawFamily.trim()) {
-    return rawFamily.trim();
+    return formatCanonicalFamily(rawFamily.trim(), familiesPayload);
   }
   if (familyFromLookup) {
-    return familyFromLookup;
+    return formatCanonicalFamily(familyFromLookup, familiesPayload);
   }
   if (genus && GENUS_FAMILY_MAP_EN[genus]) {
-    return GENUS_FAMILY_MAP_EN[genus] ?? null;
+    return formatCanonicalFamily(GENUS_FAMILY_MAP_EN[genus] ?? null, familiesPayload);
   }
   return null;
 }
@@ -539,7 +822,11 @@ export function resolveTaxonFamily(
  * Resolves a single observation's taxonomic profile, preserving both
  * scientificNameRaw and commonNameRaw alongside normalizedScientificName.
  */
-export function resolveObservationTaxon(obs: NormalizedObservation): ResolvedTaxon {
+export function resolveObservationTaxon(
+  obs: NormalizedObservation,
+  catalogContext?: TaxonomyResolutionCatalogContext
+): ResolvedTaxon {
+  const activeContext = resolveActiveCatalogContext(catalogContext);
   const {
     normalizedScientificName,
     category,
@@ -550,9 +837,22 @@ export function resolveObservationTaxon(obs: NormalizedObservation): ResolvedTax
     resolutionStatus,
     resolutionConfidence,
     supportingEvidence
-  } = classifyScientificName(obs.scientificNameRaw, obs.commonName, obs.taxonomicOrder);
+  } = classifyScientificName(
+    obs.scientificNameRaw,
+    obs.commonName,
+    obs.taxonomicOrder,
+    activeContext
+  );
 
-  const family = resolveTaxonFamily(obs.familyRaw, familyFromLookup, genus);
+  const family = resolveTaxonFamily(
+    obs.familyRaw,
+    familyFromLookup,
+    genus,
+    activeContext.familiesPayload
+  );
+
+  const usedV2026 = supportingEvidence.some((e) => e.startsWith('ebird_v2026_'));
+  const activeMetadata = usedV2026 ? TAXONOMY_V2026_METADATA : TAXONOMY_METADATA;
 
   return {
     scientificNameRaw: obs.scientificNameRaw,
@@ -568,8 +868,8 @@ export function resolveObservationTaxon(obs: NormalizedObservation): ResolvedTax
     resolutionStatus,
     resolutionConfidence,
     supportingEvidence,
-    taxonomySource: TAXONOMY_METADATA.source,
-    taxonomyVersion: TAXONOMY_METADATA.version
+    taxonomySource: activeMetadata.source,
+    taxonomyVersion: activeMetadata.version
   };
 }
 
@@ -577,14 +877,19 @@ export function resolveObservationTaxon(obs: NormalizedObservation): ResolvedTax
  * Builds a complete map of normalized scientific names to their ResolvedTaxon metadata.
  */
 export function buildTaxonCatalog(
-  observations: NormalizedObservation[]
+  observations: NormalizedObservation[],
+  catalogContext?: TaxonomyResolutionCatalogContext
 ): Map<string, ResolvedTaxon> {
+  const activeContext = resolveActiveCatalogContext(catalogContext);
   const catalog = new Map<string, ResolvedTaxon>();
 
   for (const obs of observations) {
     if (!obs.normalizedScientificName) continue;
     if (!catalog.has(obs.normalizedScientificName)) {
-      catalog.set(obs.normalizedScientificName, resolveObservationTaxon(obs));
+      catalog.set(
+        obs.normalizedScientificName,
+        resolveObservationTaxon(obs, activeContext)
+      );
     }
   }
 

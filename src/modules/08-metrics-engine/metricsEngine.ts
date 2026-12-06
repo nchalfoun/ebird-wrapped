@@ -621,14 +621,19 @@ function buildRankedSpeciesItemsForYear(
         consolidatedSubspeciesRowsCount: 0
       };
       map.set(binomial, agg);
-    } else if (
-      resolved.category === 'species' &&
-      obs.normalizedScientificName === binomial &&
-      agg.commonName.includes('(')
-    ) {
-      agg.commonName = obs.commonName;
-      agg.commonNameRaw = obs.commonNameRaw;
-      agg.scientificNameRaw = obs.scientificNameRaw;
+    } else {
+      if (!agg.family && resolved.family) {
+        agg.family = resolved.family;
+      }
+      if (
+        resolved.category === 'species' &&
+        obs.normalizedScientificName === binomial &&
+        agg.commonName.includes('(')
+      ) {
+        agg.commonName = obs.commonName;
+        agg.commonNameRaw = obs.commonNameRaw;
+        agg.scientificNameRaw = obs.scientificNameRaw;
+      }
     }
 
     // Strict per-checklist deduplication: Set<string> guarantees each species is counted at most once per Submission ID
