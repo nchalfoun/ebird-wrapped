@@ -215,7 +215,6 @@ Created by **[Noelia Chalfoun](https://noeliachalfoun.com)** as an independent p
 
 ### Visual Assets & Typography
 - **Backgrounds (EN)**: Backgrounds — Background gradients created with [Backgrounds Supply](https://backgrounds.supply/tools/spotify-wrapped-template).
-- **Fondos (ES)**: Fondos — Degradados de fondo creados con [Backgrounds Supply](https://backgrounds.supply/tools/spotify-wrapped-template).
 - **Bird Stickers**: Adapted from [huashu-bird-sticker](https://github.com/alchaincyf/huashu-bird-sticker) by **Huashu**, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Icons**: [Lucide](https://lucide.dev) (ISC License).
 - **Typography**: [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type (SIL Open Font License 1.1).
