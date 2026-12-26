@@ -1,0 +1,6 @@
+ID de entrega,Nombre común,Nombre científico,Orden taxonómico,Cantidad,Estado/Provincia,Condado,Ubicación,ID de ubicación,Latitud,Longitud,Fecha,Hora,Protocolo,Duración (Min),Se notificaron todas las observaciones,Distancia recorrida (km),Área cubierta (ha),Número de observadores,Código de reproducción,Comentarios de la especie,Comentarios de la lista,Números de catálogo de ML
+S9001,Hornero común,Furnarius rufus,12050,3,AR-B,Capital,Reserva Ecológica Costanera Sur,L1001,-34.6083,-58.3522,15/01/2025,06:30 AM,Desplazamiento,180,1,4.2,,2,,Nido activo en poste,Mañana soleada en Costanera,ML111111
+S9001,Chingolo (australis),Zonotrichia capensis australis,29812,5,AR-B,Capital,Reserva Ecológica Costanera Sur,L1001,-34.6083,-58.3522,15/01/2025,06:30 AM,Desplazamiento,180,1,4.2,,2,,,Mañana soleada en Costanera,
+S9001,Gaviota sp.,Larus sp.,6410,X,AR-B,Capital,Reserva Ecológica Costanera Sur,L1001,-34.6083,-58.3522,15/01/2025,06:30 AM,Desplazamiento,180,1,4.2,,2,,,Mañana soleada en Costanera,
+S9002,Chingolo,Zonotrichia capensis,29810,2,AR-B,Capital,Reserva Ecológica Costanera Sur,L1001,-34.6083,-58.3522,04/02/2025,07:15 AM,Estacionario,60,1,,,1,,,,
+S9003,Benteveo común,Pitangus sulphuratus,15600,4,AR-X,Punilla,Parque Nacional Quebrada del Condorito,L2002,-31.6744,-64.6953,20/12/2025,,Incidental,,0,,,,,,

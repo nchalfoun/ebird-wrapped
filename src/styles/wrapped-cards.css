@@ -1,0 +1,3170 @@
+/* ============================================================================
+   LOCAL ARCHIVO VARIABLE FONT (SIL OFL — Zero external font dependencies)
+   ============================================================================ */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src:
+    url("../fonts/Archivo-Variable-latin-ext.woff2") format("woff2"),
+    url("/fonts/Archivo-Variable-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src:
+    url("../fonts/Archivo-Variable-latin.woff2") format("woff2"),
+    url("/fonts/Archivo-Variable-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ============================================================================
+   WRAPPED-INSPIRED STORY CARD SHELL (Strictly scoped to .wrapped-card-shell)
+   Never alters legacy .canonical-card-canvas, .is-post-4-5, or landing styles.
+   ============================================================================ */
+.wrapped-card-shell {
+  --wrapped-font-archivo: "Archivo", "Helvetica Neue", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --wrapped-card-accent: #A1A1F7;
+  --wrapped-card-accent-glow: rgba(161, 161, 247, 0.28);
+  --wrapped-card-accent-soft: rgba(161, 161, 247, 0.16);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 360px;
+  height: 640px;
+  aspect-ratio: 9 / 16;
+  max-width: none;
+  margin-inline: 0;
+  padding: 16px 24px 28px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-sizing: border-box;
+  font-family: var(--wrapped-font-archivo);
+  color: var(--wrapped-card-accent);
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 {
+  width: 360px;
+  height: 450px;
+  max-height: 450px;
+  aspect-ratio: 4 / 5;
+  padding: 12px 22px 16px;
+}
+
+/* Background WebP layer rendered as <img> for native storyExporter.ts inlining */
+.wrapped-card-shell .wrapped-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Optional contrast scrim layer */
+.wrapped-card-shell .wrapped-card-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Foreground content slot */
+.wrapped-card-shell .wrapped-card-content {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+}
+
+/* Monochrome accent typography hierarchy (scoped strictly inside shell) */
+.wrapped-card-shell,
+.wrapped-card-shell :not(svg):not(svg *) {
+  font-family: var(--wrapped-font-archivo);
+  color: var(--wrapped-card-accent);
+}
+
+.wrapped-card-shell .wrapped-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wrapped-card-shell .wrapped-hero-number {
+  margin: 0;
+  font-size: 92px;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 8px 28px var(--wrapped-card-accent-glow);
+}
+
+.wrapped-card-shell .wrapped-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.wrapped-card-shell .wrapped-subtitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.wrapped-card-shell .wrapped-narrative {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* Discreet institutional project footer (disclaimer + URL from i18n) */
+.wrapped-card-shell .wrapped-card-footer {
+  position: relative;
+  z-index: 2;
+  margin-top: 16px;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-footer-disclaimer {
+  margin: 0;
+  font-size: 8.5px;
+  line-height: 11px;
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+.wrapped-card-shell .wrapped-footer-url {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* Group 1 — Intro Cover Archetype */
+.wrapped-card-shell .wrapped-intro-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+  padding: 0 6px;
+}
+
+.wrapped-card-shell .wrapped-intro-headline {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  text-shadow:
+    0 0 32px var(--wrapped-card-accent-glow),
+    0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.wrapped-card-shell .wrapped-intro-subtitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.38;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  max-width: 248px;
+  text-wrap: balance;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Group 1 — Big Stat Hero Archetype */
+.wrapped-card-shell .wrapped-big-stat-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.wrapped-card-shell .wrapped-hero-number {
+  font-size: 96px;
+  line-height: 0.88;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 34px var(--wrapped-card-accent-glow),
+    0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.wrapped-card-shell .wrapped-hero-number--xxl {
+  font-size: 136px;
+}
+
+.wrapped-card-shell[data-story-card-id="most_productive_day"] .wrapped-eyebrow {
+  font-size: 18px;
+}
+
+.wrapped-card-shell[data-story-card-id="most_productive_day"] .wrapped-hero-number {
+  font-size: 111px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5[data-story-card-id="most_productive_day"] .wrapped-hero-number {
+  font-size: 91px;
+}
+
+.wrapped-card-shell[data-story-card-id="most_productive_day"] .wrapped-big-stat-label {
+  font-size: 18px;
+}
+
+.wrapped-card-shell[data-story-card-id="most_productive_day"] .wrapped-big-stat-footnote {
+  font-size: 12px;
+}
+
+.wrapped-card-shell .wrapped-big-stat-label {
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 1.32;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 268px;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-big-stat-conclusion {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  max-width: 260px;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-big-stat-emphasis {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.wrapped-card-shell .wrapped-big-stat-footnote {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 500;
+  max-width: 268px;
+  opacity: 0.88;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-big-stat-context {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.wrapped-card-shell .wrapped-context-hotspot {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.wrapped-card-shell .wrapped-context-region {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.3;
+  font-weight: 400;
+  font-style: italic;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-context-date {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Compact 4:5 (360x450) adjustments for Group 1 archetypes */
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-intro-stack {
+  gap: 14px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-intro-headline {
+  font-size: 32px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-big-stat-stack {
+  gap: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hero-number {
+  font-size: 76px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hero-number--xxl {
+  font-size: 104px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-big-stat-context {
+  margin-top: 8px;
+  gap: 2px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-card-footer {
+  margin-top: 12px;
+  padding-top: 6px;
+}
+
+/* Group 2 — Fraction Hero Archetype (time_well_spent) */
+.wrapped-card-shell .wrapped-fraction-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.wrapped-card-shell .wrapped-fraction-span {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.wrapped-card-shell .wrapped-fraction-figure {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 34px var(--wrapped-card-accent-glow),
+    0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.wrapped-card-shell .wrapped-fraction-num {
+  font-size: 98px;
+  line-height: 0.88;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.wrapped-card-shell .wrapped-fraction-denom {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-fraction-unit {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.wrapped-card-shell .wrapped-fraction-conclusion {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+  max-width: 264px;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-fraction-pct-value {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Group 2 — Monthly Bar Chart Archetype (most_active_month, peak_discovery_month) */
+.wrapped-card-shell .wrapped-chart-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-chart-peak {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  text-shadow:
+    0 0 28px var(--wrapped-card-accent-glow),
+    0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.wrapped-card-shell .wrapped-chart-peak--compact {
+  font-size: 28px;
+  line-height: 1.12;
+}
+
+.wrapped-card-shell .wrapped-chart-metrics {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-chart-unit,
+.wrapped-card-shell .wrapped-chart-supporting {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: inherit;
+  opacity: 1;
+  text-align: center;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="most_active_month"],
+  [data-story-card-id="peak_discovery_month"]
+) .wrapped-chart-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-chart-heading {
+  margin: 12px 0 0;
+  width: 100%;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-chart-bars {
+  margin-top: 8px;
+  width: 100%;
+  height: 156px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+}
+
+.wrapped-card-shell .wrapped-chart-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.wrapped-card-shell .wrapped-chart-track {
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.wrapped-card-shell .wrapped-chart-bar-fill {
+  width: 100%;
+  max-width: 14px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+.wrapped-card-shell .wrapped-chart-bar-fill.is-peak {
+  background-color: var(--wrapped-card-accent);
+  box-shadow: 0 0 18px var(--wrapped-card-accent-glow);
+}
+
+.wrapped-card-shell .wrapped-chart-month {
+  flex: 0 0 48px;
+  height: 48px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: end;
+  white-space: nowrap;
+  font-size: 8px;
+  line-height: 10px;
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+.wrapped-card-shell .wrapped-chart-month.is-peak {
+  font-weight: 800;
+  opacity: 1;
+}
+
+/* Group 2 — Diurnal Extreme Archetype (early_birder, night_owl) — POC Editorial Layout */
+.wrapped-card-shell .wrapped-diurnal-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 18px;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.wrapped-card-shell .wrapped-diurnal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wrapped-card-shell .wrapped-diurnal-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 12px var(--wrapped-card-accent-glow));
+}
+
+.wrapped-card-shell .wrapped-diurnal-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wrapped-card-shell .wrapped-diurnal-time-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-diurnal-time-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wrapped-card-shell .wrapped-diurnal-time-heading {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wrapped-card-shell .wrapped-diurnal-summary {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.wrapped-card-shell .wrapped-diurnal-clock {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 48px;
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 30px var(--wrapped-card-accent-glow),
+    0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+.wrapped-card-shell .wrapped-diurnal-section-label {
+  margin: 0;
+  font-size: 8.5px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.wrapped-card-shell .wrapped-diurnal-spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-diurnal-sticker {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-diurnal-species-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.wrapped-card-shell .wrapped-diurnal-species-common {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.18;
+  font-weight: 800;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-diurnal-species-sci {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.86;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-diurnal-species-count {
+  margin: 2px 0 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.wrapped-card-shell .wrapped-diurnal-species-count-val {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.wrapped-card-shell .wrapped-diurnal-species-count-label {
+  font-size: 8.5px;
+  line-height: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-diurnal-location {
+  width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.wrapped-card-shell .wrapped-diurnal-hotspot {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-diurnal-region {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.22;
+  font-weight: 500;
+  opacity: 0.86;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Dedicated compact 4:5 (360x450) compositions for Group 2 */
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-fraction-stack {
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-fraction-num {
+  font-size: 78px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-fraction-denom {
+  font-size: 22px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-stack {
+  gap: 5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-peak {
+  font-size: 34px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-peak--compact {
+  font-size: 22px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-heading {
+  margin-top: 6px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-bars {
+  margin-top: 4px;
+  height: 108px;
+  gap: 5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-metrics {
+  margin-top: 8px;
+  gap: 3px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-unit,
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-chart-supporting {
+  font-size: 13px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-diurnal-stack {
+  gap: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-diurnal-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-diurnal-clock {
+  font-size: 36px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-diurnal-spotlight {
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-diurnal-sticker {
+  width: 78px;
+  height: 78px;
+}
+
+/* Group 3 — Species Spotlight Archetype (tiny_wonder, the_giant, every_bird_counted) */
+.wrapped-card-shell .wrapped-species-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-species-title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-species-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-species-hero-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.wrapped-card-shell .wrapped-species-hero-row.has-sticker .wrapped-species-hero-metric {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-species-hero-num {
+  margin: 0;
+  font-size: 72px;
+  line-height: 0.9;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow:
+    0 0 32px var(--wrapped-card-accent-glow),
+    0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.wrapped-card-shell .wrapped-species-hero-num--compact {
+  font-size: 54px;
+}
+
+.wrapped-card-shell .wrapped-species-hero-unit {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+
+/* Inline weight unit (g / kg) exclusively for #7 tiny_wonder & #8 the_giant */
+.wrapped-card-shell[data-story-card-id="tiny_wonder"] .wrapped-species-hero-metric,
+.wrapped-card-shell[data-story-card-id="the_giant"] .wrapped-species-hero-metric,
+.wrapped-card-shell[data-story-card-id="tiny_wonder"] .wrapped-species-hero-row.has-sticker .wrapped-species-hero-metric,
+.wrapped-card-shell[data-story-card-id="the_giant"] .wrapped-species-hero-row.has-sticker .wrapped-species-hero-metric {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.wrapped-card-shell[data-story-card-id="tiny_wonder"] .wrapped-species-hero-unit,
+.wrapped-card-shell[data-story-card-id="the_giant"] .wrapped-species-hero-unit {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-species-spotlight-sticker {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-species-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 288px;
+}
+
+.wrapped-card-shell .wrapped-species-common {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-species-sci {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.25;
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+.wrapped-card-shell .wrapped-species-meta {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  opacity: 0.9;
+  text-wrap: balance;
+}
+
+/* Group 3 — Ranked List Archetype (family_diversity, top_three_frequent) */
+.wrapped-card-shell .wrapped-ranked-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-ranked-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-ranked-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.wrapped-card-shell .wrapped-ranked-hero-val {
+  margin: 0;
+  font-size: 40px;
+  line-height: 0.95;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 28px var(--wrapped-card-accent-glow),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.wrapped-card-shell .wrapped-ranked-hero-unit {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.wrapped-card-shell .wrapped-ranked-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-ranked-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-ranked-pos {
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  min-width: 24px;
+}
+
+.wrapped-card-shell .wrapped-ranked-sticker {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-ranked-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wrapped-card-shell .wrapped-ranked-primary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.2;
+  font-weight: 800;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-ranked-secondary {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wrapped-card-shell .wrapped-ranked-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-ranked-metric {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wrapped-card-shell .wrapped-ranked-submetric {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 600;
+  opacity: 0.82;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Card #21 — Family Diversity (POC open typographic ranking) */
+.wrapped-card-shell .wrapped-family-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-family-hero {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-family-hero-val {
+  font-size: 74px;
+  line-height: 0.84;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  text-shadow:
+    0 0 32px var(--wrapped-card-accent-glow),
+    0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+.wrapped-card-shell .wrapped-family-hero-unit {
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: inherit;
+}
+
+.wrapped-card-shell .wrapped-family-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-family-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 2px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-family-row.is-leader {
+  padding-top: 15px;
+  padding-bottom: 15px;
+}
+
+.wrapped-card-shell .wrapped-family-row:last-child {
+  padding-bottom: 0;
+}
+
+.wrapped-card-shell .wrapped-family-left {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-family-pos {
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  width: 34px;
+  padding-top: 1px;
+}
+
+.wrapped-card-shell .wrapped-family-row.is-leader .wrapped-family-pos {
+  font-size: 26px;
+  line-height: 24px;
+  text-shadow: 0 0 20px var(--wrapped-card-accent-glow);
+}
+
+.wrapped-card-shell .wrapped-family-row:not(.is-leader) .wrapped-family-pos {
+  font-size: 20px;
+  line-height: 20px;
+  opacity: 0.78;
+}
+
+.wrapped-card-shell .wrapped-family-names {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wrapped-card-shell .wrapped-family-common {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-family-row.is-leader .wrapped-family-common {
+  font-size: 17px;
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.wrapped-card-shell .wrapped-family-row:not(.is-leader) .wrapped-family-common {
+  font-size: 14.5px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.wrapped-card-shell .wrapped-family-sci {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 400;
+  font-style: italic;
+  opacity: 0.88;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-family-metrics {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+}
+
+.wrapped-card-shell .wrapped-family-species {
+  font-size: 13px;
+  line-height: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wrapped-card-shell .wrapped-family-checklists {
+  font-size: 10.5px;
+  line-height: 13px;
+  font-weight: 500;
+  opacity: 0.88;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Card #22 — Top Three Frequent (POC alternating editorial blocks) */
+.wrapped-card-shell .wrapped-top3-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-top3-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-top3-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-top3-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-top3-item.is-reversed {
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.wrapped-card-shell .wrapped-top3-sticker {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-top3-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 0;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-top3-item.is-reversed .wrapped-top3-info {
+  flex: 0 1 auto;
+}
+
+.wrapped-card-shell .wrapped-top3-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wrapped-card-shell .wrapped-top3-pos {
+  font-size: 18px;
+  line-height: 20px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-top3-common {
+  margin: 0;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.18;
+  font-weight: 800;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-top3-sci {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.2;
+  font-style: italic;
+  font-weight: 400;
+  opacity: 0.88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wrapped-card-shell .wrapped-top3-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.wrapped-card-shell .wrapped-top3-checklists {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wrapped-card-shell .wrapped-top3-pct {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  opacity: 0.88;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Group 3 — World Map Footprint Archetype (where_you_looked_up) */
+.wrapped-card-shell .wrapped-footprint-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-footprint-hero {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 26px var(--wrapped-card-accent-glow),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.wrapped-card-shell .wrapped-footprint-unit {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.wrapped-card-shell .wrapped-world-map {
+  width: 100%;
+  margin-top: 2px;
+}
+
+/* Scoped monochrome accent override for reused renderWorldMapSvg() */
+.wrapped-card-shell .wrapped-world-map svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--wrapped-card-accent-soft);
+}
+
+.wrapped-card-shell .wrapped-world-map svg g[stroke] {
+  stroke: var(--wrapped-card-accent);
+}
+
+.wrapped-card-shell .wrapped-world-map svg path[data-visited="false"] {
+  fill: rgba(255, 255, 255, 0.12);
+  fill-opacity: 0.55;
+  stroke: var(--wrapped-card-accent);
+  stroke-opacity: 0.2;
+}
+
+.wrapped-card-shell .wrapped-world-map svg path[data-visited="true"] {
+  fill: var(--wrapped-card-accent);
+  fill-opacity: 0.52;
+  stroke: var(--wrapped-card-accent);
+  stroke-opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-world-map svg path[data-top-country="true"] {
+  fill: var(--wrapped-card-accent);
+  fill-opacity: 0.92;
+  stroke: var(--wrapped-card-accent);
+  stroke-opacity: 1;
+}
+
+.wrapped-card-shell .wrapped-world-map svg g[data-visited-pin] circle {
+  fill: var(--wrapped-card-accent);
+}
+
+.wrapped-card-shell .wrapped-country-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-country-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-country-row:last-child {
+  padding-bottom: 0;
+}
+
+.wrapped-card-shell .wrapped-country-flag {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-country-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wrapped-card-shell .wrapped-country-name {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wrapped-card-shell .wrapped-country-sub {
+  margin: 1px 0 0;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 600;
+  opacity: 0.84;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wrapped-card-shell .wrapped-country-species {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.15;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Group 3 — Location Spotlight Archetype (favorite_patch — POC editorial layout) */
+.wrapped-card-shell .wrapped-location-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 18px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-location-eyebrow {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-location-hero-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-location-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-location-region-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wrapped-card-shell .wrapped-location-flag {
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-location-region {
+  margin: 0;
+  min-width: 0;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.92;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-location-name {
+  margin: 0;
+  width: 100%;
+  font-size: 22px;
+  line-height: 1.18;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow:
+    0 0 26px var(--wrapped-card-accent-glow),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.wrapped-card-shell .wrapped-location-dates {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-location-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  padding-top: 8px;
+}
+
+.wrapped-card-shell .wrapped-location-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 0;
+}
+
+.wrapped-card-shell .wrapped-location-stat-val {
+  margin: 0;
+  font-size: 56px;
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wrapped-card-shell .wrapped-location-stat-lbl {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.wrapped-card-shell .wrapped-location-species {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 0 0;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-location-sticker {
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-location-species-meta {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wrapped-card-shell .wrapped-location-species-badge {
+  margin: 0;
+  font-size: 9px;
+  line-height: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.wrapped-card-shell .wrapped-location-species-common {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.18;
+  font-weight: 800;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-location-species-sci {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-style: italic;
+  font-weight: 400;
+  opacity: 0.86;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Dedicated compact 4:5 (360x450) compositions for Group 3 */
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-stack {
+  gap: 7px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-title {
+  font-size: 21px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-hero-num {
+  font-size: 54px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-hero-num--compact {
+  font-size: 42px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-spotlight-sticker {
+  width: 92px;
+  height: 92px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-common {
+  font-size: 15.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-stack {
+  gap: 5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-title {
+  font-size: 19px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-hero-val {
+  font-size: 30px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-list {
+  margin-top: 2px;
+  gap: 5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-row {
+  padding: 6px 10px;
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-sticker {
+  width: 38px;
+  height: 38px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-ranked-primary {
+  font-size: 12.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-stack {
+  gap: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-hero-val {
+  font-size: 56px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-hero-unit {
+  font-size: 12px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-list {
+  margin-top: 0;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row {
+  padding: 8px 2px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row.is-leader {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row:last-child {
+  padding-bottom: 0;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row.is-leader .wrapped-family-pos {
+  font-size: 22px;
+  line-height: 20px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row:not(.is-leader) .wrapped-family-pos {
+  font-size: 18px;
+  line-height: 18px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row.is-leader .wrapped-family-common {
+  font-size: 15.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-family-row:not(.is-leader) .wrapped-family-common {
+  font-size: 13.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-stack {
+  gap: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-list {
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-sticker {
+  width: 64px;
+  height: 64px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-pos {
+  font-size: 15px;
+  line-height: 17px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-common {
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-sci {
+  font-size: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-checklists,
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-top3-pct {
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-footprint-stack {
+  gap: 4px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-footprint-hero {
+  font-size: 26px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-footprint-unit {
+  font-size: 14px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-world-map svg {
+  max-height: 122px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-country-list {
+  margin-top: 2px;
+  gap: 4px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-country-row {
+  padding: 5px 8px;
+  gap: 6px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-country-row:last-child {
+  padding-bottom: 0;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-country-name {
+  font-size: 12px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-stack {
+  gap: 12px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-hero-block {
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-name {
+  font-size: 20px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-stats {
+  padding-top: 4px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-stat {
+  padding: 0;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-stat-val {
+  font-size: 40px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-species {
+  padding: 6px 0 0;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-location-sticker {
+  width: 110.4px;
+  height: 110.4px;
+}
+
+/* Groups 4 & 5 — Date milestone modifier for Species Spotlight (first_lifer, last_lifer) */
+.wrapped-card-shell .wrapped-species-hero-num--date {
+  font-size: 26px;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-species-hero-num--date {
+  font-size: 21px;
+}
+
+/* Groups 4 & 5 — Hotspot Spotlight Archetype (richest_hotspot — POC editorial layout) */
+.wrapped-card-shell .wrapped-hotspot-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 12px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-hotspot-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-hotspot-metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-hotspot-count {
+  font-size: 56px;
+  line-height: 0.86;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  text-shadow:
+    0 0 30px var(--wrapped-card-accent-glow),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.wrapped-card-shell .wrapped-hotspot-count-label {
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.wrapped-card-shell .wrapped-hotspot-place {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-hotspot-region-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wrapped-card-shell .wrapped-hotspot-flag {
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-hotspot-region {
+  margin: 0;
+  min-width: 0;
+  font-size: 9px;
+  line-height: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wrapped-card-shell .wrapped-hotspot-name {
+  margin: 0;
+  width: 100%;
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-hotspot-dates {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-list {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 0;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row.is-reversed {
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row.is-reversed .wrapped-hotspot-sticker {
+  order: 1;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row.is-reversed .wrapped-hotspot-rank {
+  text-align: left;
+  order: 2;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row.is-reversed .wrapped-hotspot-species-meta {
+  align-items: flex-start;
+  text-align: left;
+  order: 3;
+}
+
+.wrapped-card-shell .wrapped-hotspot-rank {
+  width: auto;
+  flex-shrink: 0;
+  text-align: left;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  line-height: 20px;
+  opacity: 0.78;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row.is-leader .wrapped-hotspot-rank {
+  font-size: 26px;
+  line-height: 24px;
+  opacity: 1;
+  text-shadow: 0 0 20px var(--wrapped-card-accent-glow);
+}
+
+.wrapped-card-shell .wrapped-hotspot-sticker {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-meta {
+  min-width: 0;
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-common {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.18;
+  font-weight: 800;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-sci {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  font-style: italic;
+  font-weight: 400;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Groups 4 & 5 — Daily Record Archetype (most_productive_day, peak_species_day) */
+.wrapped-card-shell .wrapped-daily-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-daily-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-daily-hero {
+  margin: 0;
+  font-size: 46px;
+  line-height: 0.94;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 28px var(--wrapped-card-accent-glow),
+    0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.wrapped-card-shell .wrapped-daily-date {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.wrapped-card-shell .wrapped-daily-species {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-daily-sticker {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-daily-species-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wrapped-card-shell .wrapped-daily-species-badge {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-daily-species-common {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.wrapped-card-shell .wrapped-daily-species-sci {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.wrapped-card-shell .wrapped-daily-species-count {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.wrapped-card-shell .wrapped-daily-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-daily-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px;
+}
+
+.wrapped-card-shell .wrapped-daily-stat-val {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.wrapped-card-shell .wrapped-daily-stat-lbl {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.84;
+}
+
+.wrapped-card-shell .wrapped-daily-location {
+  width: 100%;
+  padding: 9px 12px 0;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.wrapped-card-shell .wrapped-daily-hotspot {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.wrapped-card-shell .wrapped-daily-region {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  line-height: 1.25;
+  font-weight: 500;
+  opacity: 0.86;
+}
+
+/* Card #29 — Peak Species Day POC editorial layout (peak_species_day) */
+.wrapped-card-shell .wrapped-peak-day-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-peak-day-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-peak-day-hero-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-peak-day-hero {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.02;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow:
+    0 0 30px var(--wrapped-card-accent-glow),
+    0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
+.wrapped-card-shell .wrapped-peak-day-date {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  text-align: center;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species-badge {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species-common {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species-sci {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.25;
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species-count {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 600;
+}
+
+.wrapped-card-shell .wrapped-peak-day-species-count-num {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.wrapped-card-shell .wrapped-peak-day-sticker {
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.wrapped-card-shell .wrapped-peak-day-location {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  text-align: center;
+}
+
+.wrapped-card-shell .wrapped-peak-day-hotspot {
+  margin: 0;
+  width: 100%;
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wrapped-card-shell .wrapped-peak-day-region {
+  margin: 0;
+  width: 100%;
+  font-size: 10px;
+  line-height: 1.22;
+  font-weight: 500;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Groups 4 & 5 — Persona Badge Archetype (birding_personality) */
+.wrapped-card-shell .wrapped-persona-stack {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 2px 0;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-persona-badge-wrap {
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.wrapped-card-shell .wrapped-persona-badge {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  filter:
+    drop-shadow(0 0 22px var(--wrapped-card-accent-glow))
+    drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+}
+
+.wrapped-card-shell .wrapped-persona-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.wrapped-card-shell .wrapped-persona-eyebrow {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-persona-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.14;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  text-shadow:
+    0 0 28px var(--wrapped-card-accent-glow),
+    0 3px 16px rgba(0, 0, 0, 0.55);
+}
+
+.wrapped-card-shell .wrapped-persona-pill {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1px solid var(--wrapped-card-accent-soft);
+  border-color: color-mix(in srgb, var(--wrapped-card-accent) 38%, transparent);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  text-align: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell .wrapped-persona-narrative {
+  margin: 0 auto;
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-weight: 400;
+  max-width: 36ch;
+  text-wrap: pretty;
+}
+
+/* Dedicated compact 4:5 (360x450) compositions for Groups 4 & 5 */
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-stack {
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-count {
+  font-size: 40px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-count-label {
+  font-size: 9.5px;
+  line-height: 12px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-place {
+  padding: 2px 0;
+  gap: 2px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-name {
+  font-size: 14.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-species-list {
+  gap: 3px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-species-row {
+  padding: 2px 0;
+  gap: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-rank {
+  width: auto;
+  font-size: 16px;
+  line-height: 16px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-species-row.is-leader .wrapped-hotspot-rank {
+  font-size: 20px;
+  line-height: 20px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-species-common {
+  font-size: 12.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-hotspot-sticker {
+  width: 48px;
+  height: 48px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-stack {
+  gap: 5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-title {
+  font-size: 18px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-hero {
+  font-size: 34px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-species {
+  padding: 6px 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-sticker {
+  width: 46px;
+  height: 46px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-stat {
+  padding: 5px 6px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-stat-val {
+  font-size: 15px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-daily-location {
+  padding: 6px 10px 0;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-stack {
+  gap: 10px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-hero-block {
+  gap: 2px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-hero {
+  font-size: 34px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-date {
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-species-common {
+  font-size: 16.5px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-sticker {
+  width: 110.4px;
+  height: 110.4px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-peak-day-hotspot {
+  font-size: 12px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-stack {
+  gap: 9px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-badge-wrap {
+  width: 84px;
+  height: 84px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-header {
+  gap: 4px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-eyebrow {
+  font-size: 9.5px;
+  line-height: 12.5px;
+  letter-spacing: 0.09em;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-title {
+  font-size: 23px;
+  line-height: 1.08;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-pill {
+  margin-top: 2px;
+  padding: 4px 12px;
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 .wrapped-persona-narrative {
+  font-size: 11px;
+  line-height: 1.4;
+  max-width: 38ch;
+}
+
+/* ============================================================================
+   APPROVED VISUAL REFINEMENTS — Migrated from wrapped-preview/preview.css
+   1. Big Stat & Fraction Hero typography normalized to total_lifers (#2)
+   2. Sticker Spotlight typography & sticker sizes normalized to first_lifer (#3)
+   ============================================================================ */
+.wrapped-card-shell:is(
+  [data-story-card-id="total_lifers"],
+  [data-story-card-id="total_species"],
+  [data-story-card-id="total_birding_time"],
+  [data-story-card-id="total_distance_traveled"],
+  [data-story-card-id="longest_session"],
+  [data-story-card-id="single_outing"],
+  [data-story-card-id="unbroken_momentum"],
+  [data-story-card-id="checklists_submitted"]
+) .wrapped-eyebrow {
+  font-size: 18px;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="total_lifers"],
+  [data-story-card-id="total_species"],
+  [data-story-card-id="total_birding_time"],
+  [data-story-card-id="total_distance_traveled"],
+  [data-story-card-id="longest_session"],
+  [data-story-card-id="single_outing"],
+  [data-story-card-id="unbroken_momentum"],
+  [data-story-card-id="checklists_submitted"]
+) .wrapped-hero-number {
+  font-size: 111px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5:is(
+  [data-story-card-id="total_lifers"],
+  [data-story-card-id="total_species"],
+  [data-story-card-id="total_birding_time"],
+  [data-story-card-id="total_distance_traveled"],
+  [data-story-card-id="longest_session"],
+  [data-story-card-id="single_outing"],
+  [data-story-card-id="unbroken_momentum"],
+  [data-story-card-id="checklists_submitted"]
+) .wrapped-hero-number {
+  font-size: 91px;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="total_lifers"],
+  [data-story-card-id="total_species"],
+  [data-story-card-id="total_birding_time"],
+  [data-story-card-id="total_distance_traveled"],
+  [data-story-card-id="longest_session"],
+  [data-story-card-id="single_outing"],
+  [data-story-card-id="unbroken_momentum"],
+  [data-story-card-id="checklists_submitted"]
+) .wrapped-big-stat-label {
+  font-size: 18px;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="total_lifers"],
+  [data-story-card-id="total_species"],
+  [data-story-card-id="total_birding_time"],
+  [data-story-card-id="total_distance_traveled"],
+  [data-story-card-id="longest_session"],
+  [data-story-card-id="single_outing"],
+  [data-story-card-id="unbroken_momentum"],
+  [data-story-card-id="checklists_submitted"]
+) .wrapped-big-stat-footnote {
+  font-size: 12px;
+}
+
+/* #14 time_well_spent (fraction_hero aligned to #2/#6 hierarchy) */
+.wrapped-card-shell[data-story-card-id="time_well_spent"] .wrapped-fraction-span {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell[data-story-card-id="time_well_spent"] .wrapped-fraction-num {
+  font-size: 111px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5[data-story-card-id="time_well_spent"] .wrapped-fraction-num {
+  font-size: 91px;
+}
+
+.wrapped-card-shell[data-story-card-id="time_well_spent"] .wrapped-fraction-unit {
+  margin-top: 4px;
+  font-size: 18px;
+  line-height: 1.32;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  max-width: 268px;
+  text-wrap: balance;
+}
+
+.wrapped-card-shell[data-story-card-id="time_well_spent"] .wrapped-fraction-conclusion {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  opacity: 0.88;
+  max-width: 268px;
+  text-wrap: balance;
+}
+
+/* Normalized Sticker Spotlight archetype (#3, #4, #5, #7, #8, #16, #26, #27) */
+.wrapped-card-shell:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="tiny_wonder"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"]
+) .wrapped-species-hero-num--date {
+  font-size: 23px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"]
+) .wrapped-species-hero-num--date {
+  font-size: 18px;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="tiny_wonder"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-spotlight-sticker {
+  width: 144px;
+  height: 144px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="tiny_wonder"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-spotlight-sticker {
+  width: 110.4px;
+  height: 110.4px;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="tiny_wonder"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-common {
+  font-size: 19px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="tiny_wonder"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-common {
+  font-size: 16.5px;
+}
+
+/* ============================================================================
+   PERMANENT SOFT GLOW HALO — Shared across all 30 Wrapped Story Cards
+   Uses each card's assigned accent color (--wrapped-card-accent: Lavender/Lime)
+   with subtle radial diffusion, no visible edges, no hover/animation dependency,
+   and proportional px scaling in 3x PNG exports.
+   ============================================================================ */
+.wrapped-card-shell {
+  --wrapped-glow-opacity: 0.34;
+  --wrapped-glow-blur: 28px;
+  --wrapped-glow-width: 112px;
+  --wrapped-glow-height: 64px;
+  --wrapped-glow-intensity: 75%;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 {
+  --wrapped-glow-width: 96px;
+  --wrapped-glow-height: 52px;
+  --wrapped-glow-blur: 24px;
+}
+
+.wrapped-card-shell :is(
+  .wrapped-intro-headline,
+  .wrapped-hero-number,
+  .wrapped-fraction-figure,
+  .wrapped-chart-peak,
+  .wrapped-diurnal-clock,
+  .wrapped-species-hero-num:not(.wrapped-species-hero-num--date),
+  .wrapped-family-hero-val,
+  .wrapped-top3-title,
+  .wrapped-ranked-hero-val,
+  .wrapped-footprint-hero,
+  .wrapped-location-stats,
+  .wrapped-hotspot-count,
+  .wrapped-peak-day-hero,
+  .wrapped-daily-hero,
+  .wrapped-persona-badge-wrap
+),
+.wrapped-card-shell:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-hero-row {
+  position: relative;
+  z-index: 0;
+}
+
+.wrapped-card-shell :is(
+  .wrapped-intro-headline,
+  .wrapped-hero-number,
+  .wrapped-fraction-figure,
+  .wrapped-chart-peak,
+  .wrapped-diurnal-clock,
+  .wrapped-species-hero-num:not(.wrapped-species-hero-num--date),
+  .wrapped-family-hero-val,
+  .wrapped-top3-title,
+  .wrapped-ranked-hero-val,
+  .wrapped-footprint-hero,
+  .wrapped-location-stats,
+  .wrapped-hotspot-count,
+  .wrapped-peak-day-hero,
+  .wrapped-daily-hero,
+  .wrapped-persona-badge-wrap
+)::before,
+.wrapped-card-shell:is(
+  [data-story-card-id="first_lifer"],
+  [data-story-card-id="last_lifer"],
+  [data-story-card-id="first_bird_of_year"],
+  [data-story-card-id="last_bird_of_year"]
+) .wrapped-species-hero-row::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(100% + var(--wrapped-glow-width));
+  height: calc(100% + var(--wrapped-glow-height));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--wrapped-card-accent) var(--wrapped-glow-intensity), transparent) 0%,
+    color-mix(in srgb, var(--wrapped-card-accent) calc(var(--wrapped-glow-intensity) * 0.38), transparent) 42%,
+    transparent 74%
+  );
+  filter: blur(var(--wrapped-glow-blur));
+  opacity: var(--wrapped-glow-opacity);
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ============================================================================
+   UNIFIED STICKER + SIDE-TEXT VISUAL UNITS (All 30 Wrapped Story Cards)
+   1. Treats sticker + accompanying side text as a single horizontally centered
+      visual block with compact spacing (8px in 9:16, 6px in 4:5).
+   2. Directional internal text alignment toward the sticker:
+      - Sticker on RIGHT -> text aligned RIGHT (extra space on outer left).
+      - Sticker on LEFT  -> text aligned LEFT  (extra space on outer right).
+   3. Preserves ranking alternations, sticker sizes, die-cut outlines, typography,
+      backgrounds, accents, and Soft Glow.
+   ============================================================================ */
+.wrapped-card-shell :is(
+  .wrapped-species-hero-row,
+  .wrapped-diurnal-spotlight,
+  .wrapped-top3-item,
+  .wrapped-top3-item.is-reversed,
+  .wrapped-location-species,
+  .wrapped-hotspot-species-row,
+  .wrapped-hotspot-species-row.is-reversed,
+  .wrapped-peak-day-species
+) {
+  justify-content: center;
+  gap: 8px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5 :is(
+  .wrapped-species-hero-row,
+  .wrapped-diurnal-spotlight,
+  .wrapped-top3-item,
+  .wrapped-top3-item.is-reversed,
+  .wrapped-location-species,
+  .wrapped-hotspot-species-row,
+  .wrapped-hotspot-species-row.is-reversed,
+  .wrapped-peak-day-species
+) {
+  justify-content: center;
+  gap: 6px;
+}
+
+.wrapped-card-shell :is(
+  .wrapped-species-hero-metric,
+  .wrapped-diurnal-species-meta,
+  .wrapped-top3-info,
+  .wrapped-location-species-meta,
+  .wrapped-hotspot-species-meta,
+  .wrapped-peak-day-species-meta
+) {
+  flex: 0 1 auto;
+}
+
+/* Sticker on RIGHT -> align accompanying text block RIGHT toward the sticker */
+.wrapped-card-shell :is(
+  .wrapped-species-hero-row.has-sticker .wrapped-species-hero-metric,
+  .wrapped-diurnal-species-meta,
+  .wrapped-top3-item.is-reversed .wrapped-top3-info,
+  .wrapped-location-species-meta,
+  .wrapped-hotspot-species-row:not(.is-reversed) .wrapped-hotspot-species-meta,
+  .wrapped-peak-day-species-meta
+) {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.wrapped-card-shell :is(
+  .wrapped-diurnal-spotlight,
+  .wrapped-location-species,
+  .wrapped-hotspot-species-row:not(.is-reversed),
+  .wrapped-peak-day-species
+) {
+  text-align: right;
+}
+
+.wrapped-card-shell :is(
+  .wrapped-diurnal-species-count,
+  .wrapped-top3-item.is-reversed .wrapped-top3-name-row,
+  .wrapped-top3-item.is-reversed .wrapped-top3-metrics
+) {
+  justify-content: flex-end;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row:not(.is-reversed) .wrapped-hotspot-rank {
+  text-align: right;
+}
+
+/* Preserve inline baseline row for tiny_wonder & the_giant while right-aligning toward sticker */
+.wrapped-card-shell:is(
+  [data-story-card-id="tiny_wonder"],
+  [data-story-card-id="the_giant"]
+) .wrapped-species-hero-row.has-sticker .wrapped-species-hero-metric {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* Sticker on LEFT -> align accompanying text block LEFT toward the sticker */
+.wrapped-card-shell :is(
+  .wrapped-top3-item:not(.is-reversed) .wrapped-top3-info,
+  .wrapped-hotspot-species-row.is-reversed .wrapped-hotspot-species-meta
+) {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-hotspot-species-row.is-reversed,
+.wrapped-card-shell .wrapped-hotspot-species-row.is-reversed .wrapped-hotspot-rank {
+  text-align: left;
+}
+
+.wrapped-card-shell .wrapped-top3-item:not(.is-reversed) :is(
+  .wrapped-top3-name-row,
+  .wrapped-top3-metrics
+) {
+  justify-content: flex-start;
+}
+
+/* Intrinsic-box sticker & tight content-fitted metric unit for #5, #8, #16
+   Eliminates horizontal letterboxing inside square 144x144 / 110.4x110.4 boxes
+   on non-square bird stickers while keeping exact sticker scale and aspect ratio. */
+.wrapped-card-shell:is(
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"]
+) .wrapped-species-hero-row {
+  gap: 6px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5:is(
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"]
+) .wrapped-species-hero-row {
+  gap: 4px;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"]
+) .wrapped-species-hero-metric {
+  min-width: 0;
+  width: fit-content;
+  flex: 0 1 auto;
+}
+
+.wrapped-card-shell:is(
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"]
+) .wrapped-species-spotlight-sticker {
+  width: auto;
+  height: auto;
+  max-width: 144px;
+  max-height: 144px;
+}
+
+.wrapped-card-shell.is-wrapped-4-5:is(
+  [data-story-card-id="biggest_flock"],
+  [data-story-card-id="the_giant"],
+  [data-story-card-id="every_bird_counted"]
+) .wrapped-species-spotlight-sticker {
+  width: auto;
+  height: auto;
+  max-width: 110.4px;
+  max-height: 110.4px;
+}
+
+/* Mobile full-bleed viewport adaptation (<640px) */
+@media (max-width: 639px) {
+  .wrapped-card-shell:not(.is-wrapped-4-5):not([data-export-offscreen="true"]) {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    aspect-ratio: auto;
+    border-radius: 0;
+    padding-top: calc(var(--mobile-story-header-height, 64px) + 16px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+    padding-left: max(22px, calc(env(safe-area-inset-left, 0px) + 16px));
+    padding-right: max(22px, calc(env(safe-area-inset-right, 0px) + 16px));
+  }
+}

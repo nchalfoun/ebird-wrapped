@@ -1,0 +1,25 @@
+/* TEAM */
+
+Product & Creative Direction: Noelia Chalfoun
+Development: AI-assisted development with Antigravity
+Technical Collaboration: ChatGPT
+
+/* THANKS */
+
+Bird taxonomy & common names: eBird / Cornell Lab of Ornithology
+Taxonomic reference: Clements Checklist of Birds of the World
+Birding community: eBird contributors and observers around the world
+
+/* TECHNOLOGY */
+
+Language: TypeScript
+Build tool: Vite
+
+/* SITE */
+
+Name: eBird Wrapped
+Description: Your birding year transformed into a story worth sharing.
+URL: https://noeliachalfoun.com/ebirdwrapped
+Last update: 2026
+
+Note: eBird Wrapped is an independent project and is not affiliated with, endorsed by, or sponsored by the Cornell Lab of Ornithology or eBird.

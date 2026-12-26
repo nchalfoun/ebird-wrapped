@@ -1,0 +1,20 @@
+import type { NaturalMotifId } from '../../types/story';
+
+/**
+ * Unified Natural Motif Library (Architecture Plan Part I, Section 1).
+ * Minimalist line-art decorative motifs rendered with aria-hidden="true"
+ * so they never clutter assistive technology while giving each Forest Green (#174B3A)
+ * card a cohesive editorial botanical/natural signature.
+ */
+const NATURAL_MOTIF_SVGS: Readonly<Record<NaturalMotifId, string>> = {
+  botanical_seeds: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" fill="none" aria-hidden="true"><path d="M24 164C78 122 140 82 214 58M146 98C136 74 144 52 162 36M178 74C198 58 224 54 248 60" stroke="#A9C86A" stroke-opacity="0.28" stroke-width="1.5" stroke-linecap="round"/><circle cx="164" cy="34" r="4" stroke="#E8B85B" stroke-opacity="0.45" stroke-width="1.5"/><circle cx="216" cy="56" r="5" stroke="#A9C86A" stroke-opacity="0.4" stroke-width="1.5"/><circle cx="250" cy="60" r="3.5" stroke="#F3F2E9" stroke-opacity="0.35" stroke-width="1.5"/></svg>`,
+  leaves_branch: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" fill="none" aria-hidden="true"><path d="M18 152C96 118 184 78 332 34" stroke="#A9C86A" stroke-opacity="0.26" stroke-width="1.5" stroke-linecap="round"/><path d="M118 112C112 88 128 70 150 74C144 96 130 108 118 112Z" stroke="#A9C86A" stroke-opacity="0.32" stroke-width="1.4"/><path d="M204 78C200 54 218 38 240 42C234 62 218 74 204 78Z" stroke="#E8B85B" stroke-opacity="0.32" stroke-width="1.4"/><path d="M162 96C180 110 202 110 218 96C198 84 178 86 162 96Z" stroke="#F3F2E9" stroke-opacity="0.24" stroke-width="1.4"/></svg>`,
+  feather_wing: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" fill="none" aria-hidden="true"><path d="M36 154C108 92 204 48 324 28" stroke="#E8B85B" stroke-opacity="0.32" stroke-width="1.6" stroke-linecap="round"/><path d="M76 122C118 70 198 36 312 28C272 68 196 112 96 134" stroke="#A9C86A" stroke-opacity="0.26" stroke-width="1.4" stroke-linecap="round"/><path d="M138 82L168 62M188 60L218 44M238 42L266 32" stroke="#F3F2E9" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+  topographic_lines: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" fill="none" aria-hidden="true"><path d="M-10 144C54 114 118 134 186 102C254 70 302 88 370 54" stroke="#A9C86A" stroke-opacity="0.24" stroke-width="1.4" stroke-linecap="round"/><path d="M-10 116C62 84 126 106 196 74C266 42 312 60 370 28" stroke="#F3F2E9" stroke-opacity="0.18" stroke-width="1.2" stroke-linecap="round"/><path d="M24 168C88 140 150 156 218 126C276 100 322 112 370 84" stroke="#E8B85B" stroke-opacity="0.22" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+  celestial_cycles: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" fill="none" aria-hidden="true"><path d="M28 148C92 64 268 64 332 148" stroke="#A9C86A" stroke-opacity="0.28" stroke-width="1.4" stroke-dasharray="4 4" stroke-linecap="round"/><circle cx="180" cy="68" r="18" stroke="#E8B85B" stroke-opacity="0.42" stroke-width="1.5"/><path d="M180 38V44M180 92V98M150 68H156M204 68H210" stroke="#E8B85B" stroke-opacity="0.38" stroke-width="1.4" stroke-linecap="round"/><path d="M286 52C279 54 274 61 276 69C278 77 286 81 294 79C287 84 277 82 272 74C267 66 270 55 279 50C281 50 284 51 286 52Z" stroke="#F3F2E9" stroke-opacity="0.32" stroke-width="1.3"/></svg>`,
+  footprints_sprouts: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180" fill="none" aria-hidden="true"><path d="M68 144L82 132M68 144L86 142M68 144L78 154M132 118L146 106M132 118L150 116M132 118L142 128M198 94L212 82M198 94L216 92M198 94L208 104" stroke="#A9C86A" stroke-opacity="0.34" stroke-width="1.5" stroke-linecap="round"/><path d="M278 136V82M278 104C264 100 256 88 262 76C274 78 278 90 278 104ZM278 94C292 90 300 78 294 66C282 68 278 80 278 94Z" stroke="#E8B85B" stroke-opacity="0.38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
+
+export function getNaturalMotifSvg(motifId: NaturalMotifId): string {
+  return NATURAL_MOTIF_SVGS[motifId];
+}

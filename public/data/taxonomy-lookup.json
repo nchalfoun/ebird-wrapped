@@ -1,0 +1,63 @@
+{
+  "metadata": {
+    "source": "eBird/Clements Checklist of Birds of the World",
+    "version": "v2024 (October 2024)",
+    "description": "Curated static taxonomic lookup table for eBird Wrapped. Maps normalized scientific names to taxonomic categories, validated species concepts, and families before heuristic fallback rules."
+  },
+  "taxa": {
+    "Furnarius rufus": {
+      "category": "species",
+      "speciesBinomial": "Furnarius rufus",
+      "isCountableSpecies": true,
+      "family": "Furnariidae (Ovenbirds and Woodcreepers)"
+    },
+    "Zonotrichia capensis": {
+      "category": "species",
+      "speciesBinomial": "Zonotrichia capensis",
+      "isCountableSpecies": true,
+      "family": "Passerellidae (New World Sparrows)"
+    },
+    "Zonotrichia capensis australis": {
+      "category": "subspecies",
+      "speciesBinomial": "Zonotrichia capensis",
+      "isCountableSpecies": true,
+      "family": "Passerellidae (New World Sparrows)"
+    },
+    "Pitangus sulphuratus": {
+      "category": "species",
+      "speciesBinomial": "Pitangus sulphuratus",
+      "isCountableSpecies": true,
+      "family": "Tyrannidae (Tyrant Flycatchers)"
+    },
+    "Cyanocorax chrysops": {
+      "category": "species",
+      "speciesBinomial": "Cyanocorax chrysops",
+      "isCountableSpecies": true,
+      "family": "Corvidae (Crows, Jays, and Magpies)"
+    },
+    "Columba livia (Domestic type)": {
+      "category": "domestic",
+      "speciesBinomial": null,
+      "isCountableSpecies": false,
+      "family": "Columbidae (Pigeons and Doves)"
+    },
+    "Anser anser (Domestic type)": {
+      "category": "domestic",
+      "speciesBinomial": null,
+      "isCountableSpecies": false,
+      "family": "Anatidae (Ducks, Geese, and Waterfowl)"
+    },
+    "Cairina moschata (Domestic type)": {
+      "category": "domestic",
+      "speciesBinomial": null,
+      "isCountableSpecies": false,
+      "family": "Anatidae (Ducks, Geese, and Waterfowl)"
+    },
+    "Gallus gallus (Domestic type)": {
+      "category": "domestic",
+      "speciesBinomial": null,
+      "isCountableSpecies": false,
+      "family": "Phasianidae (Pheasants, Grouse, and Allies)"
+    }
+  }
+}

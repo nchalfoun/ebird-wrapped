@@ -1,0 +1,1760 @@
+{
+  "metadata": {
+    "version": "v2026",
+    "taxonomySource": "eBird/Clements Checklist of Birds of the World (Cornell Lab of Ornithology)",
+    "generatedAt": "2026-11-14T02:10:49.360Z",
+    "totalFamiliesCount": 250
+  },
+  "families": {
+    "Struthionidae": {
+      "familyCode": "struth1",
+      "scientificName": "Struthionidae",
+      "order": "Struthioniformes",
+      "en": "Ostriches",
+      "es": "Avestruces"
+    },
+    "Casuariidae": {
+      "familyCode": "casuar1",
+      "scientificName": "Casuariidae",
+      "order": "Casuariiformes",
+      "en": "Cassowaries and Emu",
+      "es": "Casuarios y emúes"
+    },
+    "Apterygidae": {
+      "familyCode": "aptery1",
+      "scientificName": "Apterygidae",
+      "order": "Apterygiformes",
+      "en": "Kiwis",
+      "es": "Kiwis"
+    },
+    "Rheidae": {
+      "familyCode": "rheida1",
+      "scientificName": "Rheidae",
+      "order": "Rheiformes",
+      "en": "Rheas",
+      "es": "Ñandúes"
+    },
+    "Tinamidae": {
+      "familyCode": "tinami1",
+      "scientificName": "Tinamidae",
+      "order": "Tinamiformes",
+      "en": "Tinamous",
+      "es": "Inambúes y tinamúes"
+    },
+    "Anhimidae": {
+      "familyCode": "anhimi1",
+      "scientificName": "Anhimidae",
+      "order": "Anseriformes",
+      "en": "Screamers",
+      "es": "Chajáes y gritones"
+    },
+    "Anseranatidae": {
+      "familyCode": "ansera1",
+      "scientificName": "Anseranatidae",
+      "order": "Anseriformes",
+      "en": "Magpie Goose",
+      "es": "Ganso urraco"
+    },
+    "Anatidae": {
+      "familyCode": "anatid1",
+      "scientificName": "Anatidae",
+      "order": "Anseriformes",
+      "en": "Ducks, Geese, and Waterfowl",
+      "es": "Patos, cisnes, gansos y cauquenes"
+    },
+    "Megapodiidae": {
+      "familyCode": "megapo1",
+      "scientificName": "Megapodiidae",
+      "order": "Galliformes",
+      "en": "Megapodes",
+      "es": "Talégalos"
+    },
+    "Cracidae": {
+      "familyCode": "cracid2",
+      "scientificName": "Cracidae",
+      "order": "Galliformes",
+      "en": "Guans, Chachalacas, and Curassows",
+      "es": "Pavas, chachalacas y pavones"
+    },
+    "Numididae": {
+      "familyCode": "numidi1",
+      "scientificName": "Numididae",
+      "order": "Galliformes",
+      "en": "Guineafowl",
+      "es": "Pintadas"
+    },
+    "Odontophoridae": {
+      "familyCode": "odonto1",
+      "scientificName": "Odontophoridae",
+      "order": "Galliformes",
+      "en": "New World Quail",
+      "es": "Codornices del Nuevo Mundo"
+    },
+    "Phasianidae": {
+      "familyCode": "phasia1",
+      "scientificName": "Phasianidae",
+      "order": "Galliformes",
+      "en": "Pheasants, Grouse, and Allies",
+      "es": "Faisanes, perdices y codornices"
+    },
+    "Columbidae": {
+      "familyCode": "columb2",
+      "scientificName": "Columbidae",
+      "order": "Columbiformes",
+      "en": "Pigeons and Doves",
+      "es": "Palomas y torcazas"
+    },
+    "Mesitornithidae": {
+      "familyCode": "mesito1",
+      "scientificName": "Mesitornithidae",
+      "order": "Mesitornithiformes",
+      "en": "Mesites",
+      "es": "Mesitos"
+    },
+    "Pteroclidae": {
+      "familyCode": "pteroc1",
+      "scientificName": "Pteroclidae",
+      "order": "Pterocliformes",
+      "en": "Sandgrouse",
+      "es": "Gangas"
+    },
+    "Otididae": {
+      "familyCode": "otidid1",
+      "scientificName": "Otididae",
+      "order": "Otidiformes",
+      "en": "Bustards",
+      "es": "Avutardas y sisones"
+    },
+    "Musophagidae": {
+      "familyCode": "musoph1",
+      "scientificName": "Musophagidae",
+      "order": "Musophagiformes",
+      "en": "Turacos",
+      "es": "Turacos"
+    },
+    "Cuculidae": {
+      "familyCode": "cuculi1",
+      "scientificName": "Cuculidae",
+      "order": "Cuculiformes",
+      "en": "Cuckoos",
+      "es": "Cuclillos, pirinchos y anós"
+    },
+    "Caprimulgidae": {
+      "familyCode": "caprim2",
+      "scientificName": "Caprimulgidae",
+      "order": "Caprimulgiformes",
+      "en": "Nightjars and Allies",
+      "es": "Atajacaminos y añaperos"
+    },
+    "Nyctibiidae": {
+      "familyCode": "nyctib1",
+      "scientificName": "Nyctibiidae",
+      "order": "Nyctibiiformes",
+      "en": "Potoos",
+      "es": "Nictibios y urutaúes"
+    },
+    "Steatornithidae": {
+      "familyCode": "steato1",
+      "scientificName": "Steatornithidae",
+      "order": "Steatornithiformes",
+      "en": "Oilbird",
+      "es": "Guácharo"
+    },
+    "Podargidae": {
+      "familyCode": "podarg1",
+      "scientificName": "Podargidae",
+      "order": "Podargiformes",
+      "en": "Frogmouths",
+      "es": "Podargos"
+    },
+    "Aegothelidae": {
+      "familyCode": "aegoth1",
+      "scientificName": "Aegothelidae",
+      "order": "Aegotheliformes",
+      "en": "Owlet-nightjars",
+      "es": "Egotelos"
+    },
+    "Apodidae": {
+      "familyCode": "apodid1",
+      "scientificName": "Apodidae",
+      "order": "Apodiformes",
+      "en": "Swifts",
+      "es": "Vencejos"
+    },
+    "Hemiprocnidae": {
+      "familyCode": "hemipr1",
+      "scientificName": "Hemiprocnidae",
+      "order": "Apodiformes",
+      "en": "Treeswifts",
+      "es": "Vencejos arborícolas"
+    },
+    "Trochilidae": {
+      "familyCode": "trochi1",
+      "scientificName": "Trochilidae",
+      "order": "Apodiformes",
+      "en": "Hummingbirds",
+      "es": "Picaflores y colibríes"
+    },
+    "Sarothruridae": {
+      "familyCode": "saroth1",
+      "scientificName": "Sarothruridae",
+      "order": "Gruiformes",
+      "en": "Flufftails",
+      "es": "Polluelas de cola blanca"
+    },
+    "Rallidae": {
+      "familyCode": "rallid1",
+      "scientificName": "Rallidae",
+      "order": "Gruiformes",
+      "en": "Rails, Gallinules, and Coots",
+      "es": "Gallinetas, gallaretas y burritos"
+    },
+    "Heliornithidae": {
+      "familyCode": "helior1",
+      "scientificName": "Heliornithidae",
+      "order": "Gruiformes",
+      "en": "Finfoots",
+      "es": "Ipequíes y aves afines"
+    },
+    "Aramidae": {
+      "familyCode": "aramid1",
+      "scientificName": "Aramidae",
+      "order": "Gruiformes",
+      "en": "Limpkin",
+      "es": "Carau"
+    },
+    "Psophiidae": {
+      "familyCode": "psophi1",
+      "scientificName": "Psophiidae",
+      "order": "Gruiformes",
+      "en": "Trumpeters",
+      "es": "Trompeteros"
+    },
+    "Gruidae": {
+      "familyCode": "gruida1",
+      "scientificName": "Gruidae",
+      "order": "Gruiformes",
+      "en": "Cranes",
+      "es": "Grullas"
+    },
+    "Pluvianellidae": {
+      "familyCode": "pluvia2",
+      "scientificName": "Pluvianellidae",
+      "order": "Charadriiformes",
+      "en": "Magellanic Plover",
+      "es": "Chorlito ceniciento"
+    },
+    "Chionidae": {
+      "familyCode": "chioni1",
+      "scientificName": "Chionidae",
+      "order": "Charadriiformes",
+      "en": "Sheathbills",
+      "es": "Palomas antárticas"
+    },
+    "Burhinidae": {
+      "familyCode": "burhin2",
+      "scientificName": "Burhinidae",
+      "order": "Charadriiformes",
+      "en": "Thick-knees",
+      "es": "Alcaravanes"
+    },
+    "Pluvianidae": {
+      "familyCode": "pluvia1",
+      "scientificName": "Pluvianidae",
+      "order": "Charadriiformes",
+      "en": "Egyptian Plover",
+      "es": "Pluvial"
+    },
+    "Recurvirostridae": {
+      "familyCode": "recurv1",
+      "scientificName": "Recurvirostridae",
+      "order": "Charadriiformes",
+      "en": "Stilts and Avocets",
+      "es": "Teros reales y avocetas"
+    },
+    "Ibidorhynchidae": {
+      "familyCode": "ibidor1",
+      "scientificName": "Ibidorhynchidae",
+      "order": "Charadriiformes",
+      "en": "Ibisbill",
+      "es": "Picoibis"
+    },
+    "Haematopodidae": {
+      "familyCode": "haemat1",
+      "scientificName": "Haematopodidae",
+      "order": "Charadriiformes",
+      "en": "Oystercatchers",
+      "es": "Ostreros"
+    },
+    "Charadriidae": {
+      "familyCode": "charad1",
+      "scientificName": "Charadriidae",
+      "order": "Charadriiformes",
+      "en": "Plovers and Lapwings",
+      "es": "Chorlos, teros y chorlitos"
+    },
+    "Pedionomidae": {
+      "familyCode": "pedion1",
+      "scientificName": "Pedionomidae",
+      "order": "Charadriiformes",
+      "en": "Plains-wanderer",
+      "es": "Llanero"
+    },
+    "Thinocoridae": {
+      "familyCode": "thinoc1",
+      "scientificName": "Thinocoridae",
+      "order": "Charadriiformes",
+      "en": "Seedsnipes",
+      "es": "Agachonas"
+    },
+    "Rostratulidae": {
+      "familyCode": "rostra1",
+      "scientificName": "Rostratulidae",
+      "order": "Charadriiformes",
+      "en": "Painted-Snipes",
+      "es": "Aguateros"
+    },
+    "Jacanidae": {
+      "familyCode": "jacani1",
+      "scientificName": "Jacanidae",
+      "order": "Charadriiformes",
+      "en": "Jacanas",
+      "es": "Jacanas"
+    },
+    "Scolopacidae": {
+      "familyCode": "scolop2",
+      "scientificName": "Scolopacidae",
+      "order": "Charadriiformes",
+      "en": "Sandpipers and Allies",
+      "es": "Playeros, becasinas y afines"
+    },
+    "Turnicidae": {
+      "familyCode": "turnic1",
+      "scientificName": "Turnicidae",
+      "order": "Charadriiformes",
+      "en": "Buttonquail",
+      "es": "Torillos"
+    },
+    "Dromadidae": {
+      "familyCode": "dromad1",
+      "scientificName": "Dromadidae",
+      "order": "Charadriiformes",
+      "en": "Crab-Plover",
+      "es": "Dromas"
+    },
+    "Glareolidae": {
+      "familyCode": "glareo1",
+      "scientificName": "Glareolidae",
+      "order": "Charadriiformes",
+      "en": "Pratincoles and Coursers",
+      "es": "Canasteras y corredores"
+    },
+    "Stercorariidae": {
+      "familyCode": "sterco1",
+      "scientificName": "Stercorariidae",
+      "order": "Charadriiformes",
+      "en": "Skuas and Jaegers",
+      "es": "Escúas y salteadores"
+    },
+    "Alcidae": {
+      "familyCode": "alcida1",
+      "scientificName": "Alcidae",
+      "order": "Charadriiformes",
+      "en": "Auks, Murres, and Puffins",
+      "es": "Alcas, araos y frailecillos"
+    },
+    "Laridae": {
+      "familyCode": "larida1",
+      "scientificName": "Laridae",
+      "order": "Charadriiformes",
+      "en": "Gulls, Terns, and Skimmers",
+      "es": "Gaviotas, gaviotines y rayadores"
+    },
+    "Phoenicopteridae": {
+      "familyCode": "phoeni1",
+      "scientificName": "Phoenicopteridae",
+      "order": "Phoenicopteriformes",
+      "en": "Flamingos",
+      "es": "Flamencos"
+    },
+    "Podicipedidae": {
+      "familyCode": "podici1",
+      "scientificName": "Podicipedidae",
+      "order": "Podicipediformes",
+      "en": "Grebes",
+      "es": "Macaes y zampullines"
+    },
+    "Opisthocomidae": {
+      "familyCode": "opisth1",
+      "scientificName": "Opisthocomidae",
+      "order": "Opisthocomiformes",
+      "en": "Hoatzin",
+      "es": "Hoatzín"
+    },
+    "Rhynochetidae": {
+      "familyCode": "rhynoc1",
+      "scientificName": "Rhynochetidae",
+      "order": "Eurypygiformes",
+      "en": "Kagu",
+      "es": "Kagú"
+    },
+    "Eurypygidae": {
+      "familyCode": "eurypy1",
+      "scientificName": "Eurypygidae",
+      "order": "Eurypygiformes",
+      "en": "Sunbittern",
+      "es": "Ave sol"
+    },
+    "Phaethontidae": {
+      "familyCode": "phaeth1",
+      "scientificName": "Phaethontidae",
+      "order": "Phaethontiformes",
+      "en": "Tropicbirds",
+      "es": "Rabijuncos"
+    },
+    "Gaviidae": {
+      "familyCode": "gaviid1",
+      "scientificName": "Gaviidae",
+      "order": "Gaviiformes",
+      "en": "Loons",
+      "es": "Colimbos"
+    },
+    "Spheniscidae": {
+      "familyCode": "spheni1",
+      "scientificName": "Spheniscidae",
+      "order": "Sphenisciformes",
+      "en": "Penguins",
+      "es": "Pingüinos"
+    },
+    "Diomedeidae": {
+      "familyCode": "diomed1",
+      "scientificName": "Diomedeidae",
+      "order": "Procellariiformes",
+      "en": "Albatrosses",
+      "es": "Albatros"
+    },
+    "Oceanitidae": {
+      "familyCode": "oceani2",
+      "scientificName": "Oceanitidae",
+      "order": "Procellariiformes",
+      "en": "Southern Storm-Petrels",
+      "es": "Paiños australes"
+    },
+    "Hydrobatidae": {
+      "familyCode": "hydrob1",
+      "scientificName": "Hydrobatidae",
+      "order": "Procellariiformes",
+      "en": "Northern Storm-Petrels",
+      "es": "Paiños boreales"
+    },
+    "Procellariidae": {
+      "familyCode": "procel3",
+      "scientificName": "Procellariidae",
+      "order": "Procellariiformes",
+      "en": "Shearwaters and Petrels",
+      "es": "Petreles, pardelas y priones"
+    },
+    "Ciconiidae": {
+      "familyCode": "ciconi2",
+      "scientificName": "Ciconiidae",
+      "order": "Ciconiiformes",
+      "en": "Storks",
+      "es": "Cigüeñas, yabirúes y tuyuyúes"
+    },
+    "Fregatidae": {
+      "familyCode": "fregat1",
+      "scientificName": "Fregatidae",
+      "order": "Suliformes",
+      "en": "Frigatebirds",
+      "es": "Fragatas"
+    },
+    "Sulidae": {
+      "familyCode": "sulida1",
+      "scientificName": "Sulidae",
+      "order": "Suliformes",
+      "en": "Boobies and Gannets",
+      "es": "Piqueros y alcatraces"
+    },
+    "Anhingidae": {
+      "familyCode": "anhing3",
+      "scientificName": "Anhingidae",
+      "order": "Suliformes",
+      "en": "Anhingas",
+      "es": "Aningas"
+    },
+    "Phalacrocoracidae": {
+      "familyCode": "phalac1",
+      "scientificName": "Phalacrocoracidae",
+      "order": "Suliformes",
+      "en": "Cormorants and Shags",
+      "es": "Cormoranes y biguáes"
+    },
+    "Threskiornithidae": {
+      "familyCode": "thresk1",
+      "scientificName": "Threskiornithidae",
+      "order": "Pelecaniformes",
+      "en": "Ibises and Spoonbills",
+      "es": "Ibises y espátulas"
+    },
+    "Ardeidae": {
+      "familyCode": "ardeid1",
+      "scientificName": "Ardeidae",
+      "order": "Pelecaniformes",
+      "en": "Herons, Egrets, and Bitterns",
+      "es": "Garzas, hocós y mirasoles"
+    },
+    "Scopidae": {
+      "familyCode": "scopid1",
+      "scientificName": "Scopidae",
+      "order": "Pelecaniformes",
+      "en": "Hamerkop",
+      "es": "Avemartillo"
+    },
+    "Balaenicipitidae": {
+      "familyCode": "balaen1",
+      "scientificName": "Balaenicipitidae",
+      "order": "Pelecaniformes",
+      "en": "Shoebill",
+      "es": "Picozapato"
+    },
+    "Pelecanidae": {
+      "familyCode": "peleca1",
+      "scientificName": "Pelecanidae",
+      "order": "Pelecaniformes",
+      "en": "Pelicans",
+      "es": "Pelícanos"
+    },
+    "Cathartidae": {
+      "familyCode": "cathar2",
+      "scientificName": "Cathartidae",
+      "order": "Cathartiformes",
+      "en": "New World Vultures",
+      "es": "Cóndores y jotes"
+    },
+    "Sagittariidae": {
+      "familyCode": "sagitt1",
+      "scientificName": "Sagittariidae",
+      "order": "Accipitriformes",
+      "en": "Secretarybird",
+      "es": "Secretario"
+    },
+    "Pandionidae": {
+      "familyCode": "pandio1",
+      "scientificName": "Pandionidae",
+      "order": "Accipitriformes",
+      "en": "Osprey",
+      "es": "Águila pescadora"
+    },
+    "Accipitridae": {
+      "familyCode": "accipi1",
+      "scientificName": "Accipitridae",
+      "order": "Accipitriformes",
+      "en": "Hawks, Eagles, and Kites",
+      "es": "Águilas, gavilanes y milanos"
+    },
+    "Tytonidae": {
+      "familyCode": "tytoni1",
+      "scientificName": "Tytonidae",
+      "order": "Strigiformes",
+      "en": "Barn-Owls",
+      "es": "Lechuzas de campanario"
+    },
+    "Strigidae": {
+      "familyCode": "strigi1",
+      "scientificName": "Strigidae",
+      "order": "Strigiformes",
+      "en": "Owls",
+      "es": "Búhos, lechuzas y alilicucúes"
+    },
+    "Coliidae": {
+      "familyCode": "coliid1",
+      "scientificName": "Coliidae",
+      "order": "Coliiformes",
+      "en": "Mousebirds",
+      "es": "Pájaros ratón"
+    },
+    "Leptosomidae": {
+      "familyCode": "leptos1",
+      "scientificName": "Leptosomidae",
+      "order": "Leptosomiformes",
+      "en": "Cuckoo-roller",
+      "es": "Carraca cuclillo"
+    },
+    "Trogonidae": {
+      "familyCode": "trogon1",
+      "scientificName": "Trogonidae",
+      "order": "Trogoniformes",
+      "en": "Trogons",
+      "es": "Trogones y quetzales"
+    },
+    "Upupidae": {
+      "familyCode": "upupid1",
+      "scientificName": "Upupidae",
+      "order": "Bucerotiformes",
+      "en": "Hoopoes",
+      "es": "Abubillas"
+    },
+    "Phoeniculidae": {
+      "familyCode": "phoeni2",
+      "scientificName": "Phoeniculidae",
+      "order": "Bucerotiformes",
+      "en": "Woodhoopoes and Scimitarbills",
+      "es": "Abubillas arbóreas"
+    },
+    "Bucerotidae": {
+      "familyCode": "bucero1",
+      "scientificName": "Bucerotidae",
+      "order": "Bucerotiformes",
+      "en": "Hornbills",
+      "es": "Calaos"
+    },
+    "Meropidae": {
+      "familyCode": "meropi1",
+      "scientificName": "Meropidae",
+      "order": "Coraciiformes",
+      "en": "Bee-eaters",
+      "es": "Abejarucos"
+    },
+    "Todidae": {
+      "familyCode": "todida1",
+      "scientificName": "Todidae",
+      "order": "Coraciiformes",
+      "en": "Todies",
+      "es": "Barrancolíes y cartacubas"
+    },
+    "Momotidae": {
+      "familyCode": "momoti1",
+      "scientificName": "Momotidae",
+      "order": "Coraciiformes",
+      "en": "Motmots",
+      "es": "Momotos y barranqueros"
+    },
+    "Alcedinidae": {
+      "familyCode": "alcedi1",
+      "scientificName": "Alcedinidae",
+      "order": "Coraciiformes",
+      "en": "Kingfishers",
+      "es": "Martines pescadores"
+    },
+    "Coraciidae": {
+      "familyCode": "coraci1",
+      "scientificName": "Coraciidae",
+      "order": "Coraciiformes",
+      "en": "Rollers",
+      "es": "Carracas"
+    },
+    "Brachypteraciidae": {
+      "familyCode": "brachy2",
+      "scientificName": "Brachypteraciidae",
+      "order": "Coraciiformes",
+      "en": "Ground-Rollers",
+      "es": "Carracas terrestres"
+    },
+    "Bucconidae": {
+      "familyCode": "buccon2",
+      "scientificName": "Bucconidae",
+      "order": "Piciformes",
+      "en": "Puffbirds",
+      "es": "Chacurúes y bucos"
+    },
+    "Galbulidae": {
+      "familyCode": "galbul2",
+      "scientificName": "Galbulidae",
+      "order": "Piciformes",
+      "en": "Jacamars",
+      "es": "Jacamares"
+    },
+    "Lybiidae": {
+      "familyCode": "lybiid1",
+      "scientificName": "Lybiidae",
+      "order": "Piciformes",
+      "en": "African Barbets",
+      "es": "Barbudos africanos"
+    },
+    "Megalaimidae": {
+      "familyCode": "megala2",
+      "scientificName": "Megalaimidae",
+      "order": "Piciformes",
+      "en": "Asian Barbets",
+      "es": "Barbudos asiáticos"
+    },
+    "Capitonidae": {
+      "familyCode": "capito2",
+      "scientificName": "Capitonidae",
+      "order": "Piciformes",
+      "en": "New World Barbets",
+      "es": "Toritos y barbudos americanos"
+    },
+    "Semnornithidae": {
+      "familyCode": "semnor1",
+      "scientificName": "Semnornithidae",
+      "order": "Piciformes",
+      "en": "Toucan-Barbets",
+      "es": "Tucanes barbudos"
+    },
+    "Ramphastidae": {
+      "familyCode": "rampha1",
+      "scientificName": "Ramphastidae",
+      "order": "Piciformes",
+      "en": "Toucans",
+      "es": "Tucanes y arasaríes"
+    },
+    "Indicatoridae": {
+      "familyCode": "indica1",
+      "scientificName": "Indicatoridae",
+      "order": "Piciformes",
+      "en": "Honeyguides",
+      "es": "Guiamieles"
+    },
+    "Picidae": {
+      "familyCode": "picida1",
+      "scientificName": "Picidae",
+      "order": "Piciformes",
+      "en": "Woodpeckers",
+      "es": "Carpinteros y afines"
+    },
+    "Cariamidae": {
+      "familyCode": "cariam1",
+      "scientificName": "Cariamidae",
+      "order": "Cariamiformes",
+      "en": "Seriemas",
+      "es": "Chuñas y seriemas"
+    },
+    "Falconidae": {
+      "familyCode": "falcon1",
+      "scientificName": "Falconidae",
+      "order": "Falconiformes",
+      "en": "Falcons and Caracaras",
+      "es": "Halcones, caranchos y chimangos"
+    },
+    "Strigopidae": {
+      "familyCode": "strigo1",
+      "scientificName": "Strigopidae",
+      "order": "Psittaciformes",
+      "en": "New Zealand Parrots",
+      "es": "Loros de Nueva Zelanda y kakapo"
+    },
+    "Cacatuidae": {
+      "familyCode": "cacatu2",
+      "scientificName": "Cacatuidae",
+      "order": "Psittaciformes",
+      "en": "Cockatoos",
+      "es": "Cacatúas"
+    },
+    "Psittaculidae": {
+      "familyCode": "psitta4",
+      "scientificName": "Psittaculidae",
+      "order": "Psittaciformes",
+      "en": "Old World Parrots",
+      "es": "Loros del Viejo Mundo"
+    },
+    "Psittacidae": {
+      "familyCode": "psitta3",
+      "scientificName": "Psittacidae",
+      "order": "Psittaciformes",
+      "en": "New World and African Parrots",
+      "es": "Loros, guacamayos y cotorras"
+    },
+    "Acanthisittidae": {
+      "familyCode": "acanth1",
+      "scientificName": "Acanthisittidae",
+      "order": "Passeriformes",
+      "en": "New Zealand Wrens",
+      "es": "Acantisitas"
+    },
+    "Calyptomenidae": {
+      "familyCode": "calypt1",
+      "scientificName": "Calyptomenidae",
+      "order": "Passeriformes",
+      "en": "African and Green Broadbills",
+      "es": "Eurilaimos verdes y africanos"
+    },
+    "Eurylaimidae": {
+      "familyCode": "euryla1",
+      "scientificName": "Eurylaimidae",
+      "order": "Passeriformes",
+      "en": "Asian and Grauer's Broadbills",
+      "es": "Eurilaimos asiáticos"
+    },
+    "Sapayoidae": {
+      "familyCode": "sapayo2",
+      "scientificName": "Sapayoidae",
+      "order": "Passeriformes",
+      "en": "Sapayoa",
+      "es": "Sapayoa"
+    },
+    "Philepittidae": {
+      "familyCode": "philep1",
+      "scientificName": "Philepittidae",
+      "order": "Passeriformes",
+      "en": "Asities",
+      "es": "Filepitas"
+    },
+    "Pittidae": {
+      "familyCode": "pittid1",
+      "scientificName": "Pittidae",
+      "order": "Passeriformes",
+      "en": "Pittas",
+      "es": "Pitas"
+    },
+    "Thamnophilidae": {
+      "familyCode": "thamno3",
+      "scientificName": "Thamnophilidae",
+      "order": "Passeriformes",
+      "en": "Typical Antbirds",
+      "es": "Bataráes y chocas"
+    },
+    "Melanopareiidae": {
+      "familyCode": "melano2",
+      "scientificName": "Melanopareiidae",
+      "order": "Passeriformes",
+      "en": "Crescentchests",
+      "es": "Pecholunas"
+    },
+    "Conopophagidae": {
+      "familyCode": "conopo1",
+      "scientificName": "Conopophagidae",
+      "order": "Passeriformes",
+      "en": "Gnateaters",
+      "es": "Jejeneros"
+    },
+    "Grallariidae": {
+      "familyCode": "gralla2",
+      "scientificName": "Grallariidae",
+      "order": "Passeriformes",
+      "en": "Antpittas",
+      "es": "Tororoíes y chululúes"
+    },
+    "Rhinocryptidae": {
+      "familyCode": "rhinoc1",
+      "scientificName": "Rhinocryptidae",
+      "order": "Passeriformes",
+      "en": "Tapaculos",
+      "es": "Tapaculos, churrines y gallitos"
+    },
+    "Formicariidae": {
+      "familyCode": "formic2",
+      "scientificName": "Formicariidae",
+      "order": "Passeriformes",
+      "en": "Antthrushes",
+      "es": "Chululúes y gallitos de monte"
+    },
+    "Furnariidae": {
+      "familyCode": "furnar2",
+      "scientificName": "Furnariidae",
+      "order": "Passeriformes",
+      "en": "Ovenbirds and Woodcreepers",
+      "es": "Horneros, espineros y trepatroncos"
+    },
+    "Pipridae": {
+      "familyCode": "piprid1",
+      "scientificName": "Pipridae",
+      "order": "Passeriformes",
+      "en": "Manakins",
+      "es": "Saltarines y manaquines"
+    },
+    "Cotingidae": {
+      "familyCode": "coting1",
+      "scientificName": "Cotingidae",
+      "order": "Passeriformes",
+      "en": "Cotingas",
+      "es": "Cotingas, campaneros y cortarramas"
+    },
+    "Tityridae": {
+      "familyCode": "tityri1",
+      "scientificName": "Tityridae",
+      "order": "Passeriformes",
+      "en": "Tityras and Allies",
+      "es": "Titiras, anambés y afines"
+    },
+    "Oxyruncidae": {
+      "familyCode": "oxyrun1",
+      "scientificName": "Oxyruncidae",
+      "order": "Passeriformes",
+      "en": "Sharpbill",
+      "es": "Picoagudo y afines"
+    },
+    "Onychorhynchidae": {
+      "familyCode": "rfaall1",
+      "scientificName": "Onychorhynchidae",
+      "order": "Passeriformes",
+      "en": "Royal Flycatchers and Allies",
+      "es": "Mosqueros reales y afines"
+    },
+    "Tyrannidae": {
+      "familyCode": "tyrann2",
+      "scientificName": "Tyrannidae",
+      "order": "Passeriformes",
+      "en": "Tyrant Flycatchers",
+      "es": "Benteveos, atrapamoscas y tiranos"
+    },
+    "Menuridae": {
+      "familyCode": "menuri1",
+      "scientificName": "Menuridae",
+      "order": "Passeriformes",
+      "en": "Lyrebirds",
+      "es": "Aves lira"
+    },
+    "Atrichornithidae": {
+      "familyCode": "atrich1",
+      "scientificName": "Atrichornithidae",
+      "order": "Passeriformes",
+      "en": "Scrub-birds",
+      "es": "Matorraleros"
+    },
+    "Ptilonorhynchidae": {
+      "familyCode": "ptilon1",
+      "scientificName": "Ptilonorhynchidae",
+      "order": "Passeriformes",
+      "en": "Bowerbirds",
+      "es": "Ptilonorhynchidae"
+    },
+    "Climacteridae": {
+      "familyCode": "climac1",
+      "scientificName": "Climacteridae",
+      "order": "Passeriformes",
+      "en": "Australasian Treecreepers",
+      "es": "Trepadores australianos"
+    },
+    "Maluridae": {
+      "familyCode": "maluri1",
+      "scientificName": "Maluridae",
+      "order": "Passeriformes",
+      "en": "Fairywrens",
+      "es": "Maluros"
+    },
+    "Meliphagidae": {
+      "familyCode": "meliph3",
+      "scientificName": "Meliphagidae",
+      "order": "Passeriformes",
+      "en": "Honeyeaters",
+      "es": "Mieleros australianos"
+    },
+    "Dasyornithidae": {
+      "familyCode": "dasyor1",
+      "scientificName": "Dasyornithidae",
+      "order": "Passeriformes",
+      "en": "Bristlebirds",
+      "es": "Picocerdas"
+    },
+    "Pardalotidae": {
+      "familyCode": "pardal2",
+      "scientificName": "Pardalotidae",
+      "order": "Passeriformes",
+      "en": "Pardalotes",
+      "es": "Pardalotes"
+    },
+    "Acanthizidae": {
+      "familyCode": "acanth2",
+      "scientificName": "Acanthizidae",
+      "order": "Passeriformes",
+      "en": "Thornbills and Allies",
+      "es": "Acantizas y gerigones"
+    },
+    "Pomatostomidae": {
+      "familyCode": "pomato2",
+      "scientificName": "Pomatostomidae",
+      "order": "Passeriformes",
+      "en": "Australasian Babblers",
+      "es": "Gárrulos australianos"
+    },
+    "Orthonychidae": {
+      "familyCode": "orthon1",
+      "scientificName": "Orthonychidae",
+      "order": "Passeriformes",
+      "en": "Logrunners and Chowchilla",
+      "es": "Colaespinas"
+    },
+    "Cinclosomatidae": {
+      "familyCode": "cinclo2",
+      "scientificName": "Cinclosomatidae",
+      "order": "Passeriformes",
+      "en": "Quail-thrushes and Jewel-babblers",
+      "es": "Zordalas"
+    },
+    "Campephagidae": {
+      "familyCode": "campep2",
+      "scientificName": "Campephagidae",
+      "order": "Passeriformes",
+      "en": "Cuckooshrikes",
+      "es": "Oruguero y minivets"
+    },
+    "Mohouidae": {
+      "familyCode": "mohoui1",
+      "scientificName": "Mohouidae",
+      "order": "Passeriformes",
+      "en": "Whiteheads",
+      "es": "Mohouas"
+    },
+    "Neosittidae": {
+      "familyCode": "neosit1",
+      "scientificName": "Neosittidae",
+      "order": "Passeriformes",
+      "en": "Sittellas",
+      "es": "Neositas"
+    },
+    "Psophodidae": {
+      "familyCode": "psopho1",
+      "scientificName": "Psophodidae",
+      "order": "Passeriformes",
+      "en": "Whipbirds and Wedgebills",
+      "es": "Psophodidae"
+    },
+    "Eulacestomatidae": {
+      "familyCode": "eulace1",
+      "scientificName": "Eulacestomatidae",
+      "order": "Passeriformes",
+      "en": "Ploughbill",
+      "es": "Silbador picoarado"
+    },
+    "Oreoicidae": {
+      "familyCode": "oreoic1",
+      "scientificName": "Oreoicidae",
+      "order": "Passeriformes",
+      "en": "Australo-Papuan Bellbirds",
+      "es": "Oreoicidae"
+    },
+    "Falcunculidae": {
+      "familyCode": "falcun1",
+      "scientificName": "Falcunculidae",
+      "order": "Passeriformes",
+      "en": "Shrike-tits",
+      "es": "Falcunculidae"
+    },
+    "Paramythiidae": {
+      "familyCode": "paramy1",
+      "scientificName": "Paramythiidae",
+      "order": "Passeriformes",
+      "en": "Tit Berrypecker and Crested Berrypecker",
+      "es": "Picabayas crestados"
+    },
+    "Vireonidae": {
+      "familyCode": "vireon1",
+      "scientificName": "Vireonidae",
+      "order": "Passeriformes",
+      "en": "Vireos, Shrike-Babblers, and Erpornis",
+      "es": "Vireos y chivíes"
+    },
+    "Pachycephalidae": {
+      "familyCode": "pachyc2",
+      "scientificName": "Pachycephalidae",
+      "order": "Passeriformes",
+      "en": "Whistlers and Allies",
+      "es": "Silbadores y pitohuis"
+    },
+    "Oriolidae": {
+      "familyCode": "orioli1",
+      "scientificName": "Oriolidae",
+      "order": "Passeriformes",
+      "en": "Old World Orioles",
+      "es": "Oropéndolas del Viejo Mundo"
+    },
+    "Machaerirhynchidae": {
+      "familyCode": "machae1",
+      "scientificName": "Machaerirhynchidae",
+      "order": "Passeriformes",
+      "en": "Boatbills",
+      "es": "Machaerirhynchidae"
+    },
+    "Artamidae": {
+      "familyCode": "artami1",
+      "scientificName": "Artamidae",
+      "order": "Passeriformes",
+      "en": "Woodswallows, Bellmagpies, and Allies",
+      "es": "Artamos y verdugos"
+    },
+    "Rhagologidae": {
+      "familyCode": "rhagol1",
+      "scientificName": "Rhagologidae",
+      "order": "Passeriformes",
+      "en": "Mottled Berryhunter",
+      "es": "Silbador moteado"
+    },
+    "Platysteiridae": {
+      "familyCode": "platys1",
+      "scientificName": "Platysteiridae",
+      "order": "Passeriformes",
+      "en": "Wattle-eyes and Batises",
+      "es": "Batis y alicortos africanos"
+    },
+    "Vangidae": {
+      "familyCode": "vangid2",
+      "scientificName": "Vangidae",
+      "order": "Passeriformes",
+      "en": "Vangas, Helmetshrikes, and Allies",
+      "es": "Vangas"
+    },
+    "Pityriasidae": {
+      "familyCode": "pityri1",
+      "scientificName": "Pityriasidae",
+      "order": "Passeriformes",
+      "en": "Bristlehead",
+      "es": "Gimnocéfalo"
+    },
+    "Aegithinidae": {
+      "familyCode": "aegith1",
+      "scientificName": "Aegithinidae",
+      "order": "Passeriformes",
+      "en": "Ioras",
+      "es": "Ioras"
+    },
+    "Malaconotidae": {
+      "familyCode": "malaco2",
+      "scientificName": "Malaconotidae",
+      "order": "Passeriformes",
+      "en": "Bushshrikes and Allies",
+      "es": "Alcaudones arbóreos y bubús"
+    },
+    "Rhipiduridae": {
+      "familyCode": "rhipid1",
+      "scientificName": "Rhipiduridae",
+      "order": "Passeriformes",
+      "en": "Fantails",
+      "es": "Abanicos"
+    },
+    "Dicruridae": {
+      "familyCode": "dicrur1",
+      "scientificName": "Dicruridae",
+      "order": "Passeriformes",
+      "en": "Drongos",
+      "es": "Drongos"
+    },
+    "Paradisaeidae": {
+      "familyCode": "paradi7",
+      "scientificName": "Paradisaeidae",
+      "order": "Passeriformes",
+      "en": "Birds-of-Paradise",
+      "es": "Aves del paraíso"
+    },
+    "Ifritidae": {
+      "familyCode": "ifriti1",
+      "scientificName": "Ifritidae",
+      "order": "Passeriformes",
+      "en": "Ifrit",
+      "es": "Ifrita"
+    },
+    "Monarchidae": {
+      "familyCode": "monarc2",
+      "scientificName": "Monarchidae",
+      "order": "Passeriformes",
+      "en": "Monarch Flycatchers",
+      "es": "Monarcas y papamoscas del paraíso"
+    },
+    "Corcoracidae": {
+      "familyCode": "corcor1",
+      "scientificName": "Corcoracidae",
+      "order": "Passeriformes",
+      "en": "White-winged Chough and Apostlebird",
+      "es": "Corvinos australianos"
+    },
+    "Melampittidae": {
+      "familyCode": "melamp1",
+      "scientificName": "Melampittidae",
+      "order": "Passeriformes",
+      "en": "Melampittas",
+      "es": "Melampitas"
+    },
+    "Platylophidae": {
+      "familyCode": "platyl1",
+      "scientificName": "Platylophidae",
+      "order": "Passeriformes",
+      "en": "Crested Jayshrike",
+      "es": "Arrendajo crestado"
+    },
+    "Laniidae": {
+      "familyCode": "laniid1",
+      "scientificName": "Laniidae",
+      "order": "Passeriformes",
+      "en": "Shrikes",
+      "es": "Alcaudones"
+    },
+    "Corvidae": {
+      "familyCode": "corvid1",
+      "scientificName": "Corvidae",
+      "order": "Passeriformes",
+      "en": "Crows, Jays, and Magpies",
+      "es": "Cuervos, urracas y arrendajos"
+    },
+    "Cnemophilidae": {
+      "familyCode": "cnemop1",
+      "scientificName": "Cnemophilidae",
+      "order": "Passeriformes",
+      "en": "Satinbirds",
+      "es": "Aves del paraíso satinadas"
+    },
+    "Melanocharitidae": {
+      "familyCode": "melano1",
+      "scientificName": "Melanocharitidae",
+      "order": "Passeriformes",
+      "en": "New Guinea Longbills and Berrypeckers",
+      "es": "Picabayas de Nueva Guinea"
+    },
+    "Callaeidae": {
+      "familyCode": "callae1",
+      "scientificName": "Callaeidae",
+      "order": "Passeriformes",
+      "en": "Wattlebirds",
+      "es": "Aves carunculadas de Nueva Zelanda"
+    },
+    "Notiomystidae": {
+      "familyCode": "notiom1",
+      "scientificName": "Notiomystidae",
+      "order": "Passeriformes",
+      "en": "Stitchbird",
+      "es": "Hihi"
+    },
+    "Petroicidae": {
+      "familyCode": "petroi2",
+      "scientificName": "Petroicidae",
+      "order": "Passeriformes",
+      "en": "Australasian Robins",
+      "es": "Petirrojos australianos"
+    },
+    "Picathartidae": {
+      "familyCode": "picath1",
+      "scientificName": "Picathartidae",
+      "order": "Passeriformes",
+      "en": "Rockfowl",
+      "es": "Picatartes"
+    },
+    "Chaetopidae": {
+      "familyCode": "chaeto2",
+      "scientificName": "Chaetopidae",
+      "order": "Passeriformes",
+      "en": "Rockjumpers",
+      "es": "Saltarrocas"
+    },
+    "Eupetidae": {
+      "familyCode": "eupeti1",
+      "scientificName": "Eupetidae",
+      "order": "Passeriformes",
+      "en": "Rail-babbler",
+      "es": "Gárrulo malayo"
+    },
+    "Hyliotidae": {
+      "familyCode": "hyliot1",
+      "scientificName": "Hyliotidae",
+      "order": "Passeriformes",
+      "en": "Hyliotas",
+      "es": "Hiliotas"
+    },
+    "Stenostiridae": {
+      "familyCode": "stenos1",
+      "scientificName": "Stenostiridae",
+      "order": "Passeriformes",
+      "en": "Fairy Flycatchers",
+      "es": "Stenostiridae"
+    },
+    "Paridae": {
+      "familyCode": "parida1",
+      "scientificName": "Paridae",
+      "order": "Passeriformes",
+      "en": "Tits, Chickadees, and Titmice",
+      "es": "Carboneros y herrerillos"
+    },
+    "Remizidae": {
+      "familyCode": "remizi1",
+      "scientificName": "Remizidae",
+      "order": "Passeriformes",
+      "en": "Penduline-Tits",
+      "es": "Pájaros moscón"
+    },
+    "Alaudidae": {
+      "familyCode": "alaudi1",
+      "scientificName": "Alaudidae",
+      "order": "Passeriformes",
+      "en": "Larks",
+      "es": "Alondras"
+    },
+    "Panuridae": {
+      "familyCode": "panuri1",
+      "scientificName": "Panuridae",
+      "order": "Passeriformes",
+      "en": "Bearded Reedling",
+      "es": "Bigotudo"
+    },
+    "Nicatoridae": {
+      "familyCode": "nicato1",
+      "scientificName": "Nicatoridae",
+      "order": "Passeriformes",
+      "en": "Nicators",
+      "es": "Nicatores"
+    },
+    "Macrosphenidae": {
+      "familyCode": "macros1",
+      "scientificName": "Macrosphenidae",
+      "order": "Passeriformes",
+      "en": "African Longbills, Crombecs, and Allies",
+      "es": "Crombecs y afines africanos"
+    },
+    "Cisticolidae": {
+      "familyCode": "cistic2",
+      "scientificName": "Cisticolidae",
+      "order": "Passeriformes",
+      "en": "Cisticolas and Allies",
+      "es": "Cistícolas y prinias"
+    },
+    "Acrocephalidae": {
+      "familyCode": "acroce2",
+      "scientificName": "Acrocephalidae",
+      "order": "Passeriformes",
+      "en": "Reed Warblers and Allies",
+      "es": "Carriceros"
+    },
+    "Locustellidae": {
+      "familyCode": "locust5",
+      "scientificName": "Locustellidae",
+      "order": "Passeriformes",
+      "en": "Grassbirds and Allies",
+      "es": "Buscarlas y yerberos"
+    },
+    "Donacobiidae": {
+      "familyCode": "donaco1",
+      "scientificName": "Donacobiidae",
+      "order": "Passeriformes",
+      "en": "Donacobius",
+      "es": "Angú"
+    },
+    "Bernieridae": {
+      "familyCode": "bernie1",
+      "scientificName": "Bernieridae",
+      "order": "Passeriformes",
+      "en": "Malagasy Warblers",
+      "es": "Tetracas y bulbules malgaches"
+    },
+    "Pnoepygidae": {
+      "familyCode": "pnoepy1",
+      "scientificName": "Pnoepygidae",
+      "order": "Passeriformes",
+      "en": "Cupwings",
+      "es": "Pnoepygidae"
+    },
+    "Hirundinidae": {
+      "familyCode": "hirund2",
+      "scientificName": "Hirundinidae",
+      "order": "Passeriformes",
+      "en": "Swallows",
+      "es": "Golondrinas"
+    },
+    "Pycnonotidae": {
+      "familyCode": "pycnon4",
+      "scientificName": "Pycnonotidae",
+      "order": "Passeriformes",
+      "en": "Bulbuls",
+      "es": "Bulbules"
+    },
+    "Phylloscopidae": {
+      "familyCode": "phyllo4",
+      "scientificName": "Phylloscopidae",
+      "order": "Passeriformes",
+      "en": "Leaf Warblers",
+      "es": "Mosquiteros"
+    },
+    "Hyliidae": {
+      "familyCode": "hylias1",
+      "scientificName": "Hyliidae",
+      "order": "Passeriformes",
+      "en": "Hylias",
+      "es": "Hilias"
+    },
+    "Erythrocercidae": {
+      "familyCode": "yelfly10",
+      "scientificName": "Erythrocercidae",
+      "order": "Passeriformes",
+      "en": "Yellow Flycatchers",
+      "es": "Monarcas amarillos"
+    },
+    "Cettiidae": {
+      "familyCode": "scotoc1",
+      "scientificName": "Cettiidae",
+      "order": "Passeriformes",
+      "en": "Bush Warblers and Allies",
+      "es": "Cetias"
+    },
+    "Aegithalidae": {
+      "familyCode": "aegith2",
+      "scientificName": "Aegithalidae",
+      "order": "Passeriformes",
+      "en": "Long-tailed Tits",
+      "es": "Mitos"
+    },
+    "Sylviidae": {
+      "familyCode": "sylvii1",
+      "scientificName": "Sylviidae",
+      "order": "Passeriformes",
+      "en": "Sylviid Warblers and Allies",
+      "es": "Currucas"
+    },
+    "Paradoxornithidae": {
+      "familyCode": "parado1",
+      "scientificName": "Paradoxornithidae",
+      "order": "Passeriformes",
+      "en": "Parrotbills",
+      "es": "Picoloros y afines"
+    },
+    "Zosteropidae": {
+      "familyCode": "zoster2",
+      "scientificName": "Zosteropidae",
+      "order": "Passeriformes",
+      "en": "White-eyes, Yuhinas, and Allies",
+      "es": "Anteojitos y ojiblancos"
+    },
+    "Timaliidae": {
+      "familyCode": "timali1",
+      "scientificName": "Timaliidae",
+      "order": "Passeriformes",
+      "en": "Tree-Babblers, Scimitar-Babblers, and Allies",
+      "es": "Charlatanes y cimitarras"
+    },
+    "Pellorneidae": {
+      "familyCode": "pellor2",
+      "scientificName": "Pellorneidae",
+      "order": "Passeriformes",
+      "en": "Ground Babblers and Allies",
+      "es": "Tordales terrestres"
+    },
+    "Leiothrichidae": {
+      "familyCode": "leioth1",
+      "scientificName": "Leiothrichidae",
+      "order": "Passeriformes",
+      "en": "Laughingthrushes and Allies",
+      "es": "Charlatanes y leiotrix"
+    },
+    "Regulidae": {
+      "familyCode": "reguli1",
+      "scientificName": "Regulidae",
+      "order": "Passeriformes",
+      "en": "Kinglets",
+      "es": "Reyezuelos"
+    },
+    "Tichodromidae": {
+      "familyCode": "tichod1",
+      "scientificName": "Tichodromidae",
+      "order": "Passeriformes",
+      "en": "Wallcreeper",
+      "es": "Treparriscos"
+    },
+    "Sittidae": {
+      "familyCode": "sittid1",
+      "scientificName": "Sittidae",
+      "order": "Passeriformes",
+      "en": "Nuthatches",
+      "es": "Trepadores"
+    },
+    "Salpornithidae": {
+      "familyCode": "spocre4",
+      "scientificName": "Salpornithidae",
+      "order": "Passeriformes",
+      "en": "Spotted Creepers",
+      "es": "Agateadores moteados"
+    },
+    "Certhiidae": {
+      "familyCode": "certhi2",
+      "scientificName": "Certhiidae",
+      "order": "Passeriformes",
+      "en": "Treecreepers",
+      "es": "Agateadores"
+    },
+    "Polioptilidae": {
+      "familyCode": "poliop1",
+      "scientificName": "Polioptilidae",
+      "order": "Passeriformes",
+      "en": "Gnatcatchers",
+      "es": "Perlitas y tacuaritas"
+    },
+    "Troglodytidae": {
+      "familyCode": "troglo1",
+      "scientificName": "Troglodytidae",
+      "order": "Passeriformes",
+      "en": "Wrens",
+      "es": "Ratonas y cucaracheros"
+    },
+    "Elachuridae": {
+      "familyCode": "elachu1",
+      "scientificName": "Elachuridae",
+      "order": "Passeriformes",
+      "en": "Spotted Elachura",
+      "es": "Ratina moteada"
+    },
+    "Cinclidae": {
+      "familyCode": "cincli1",
+      "scientificName": "Cinclidae",
+      "order": "Passeriformes",
+      "en": "Dippers",
+      "es": "Mirlos de agua"
+    },
+    "Buphagidae": {
+      "familyCode": "buphag1",
+      "scientificName": "Buphagidae",
+      "order": "Passeriformes",
+      "en": "Oxpeckers",
+      "es": "Picabueyes"
+    },
+    "Sturnidae": {
+      "familyCode": "sturni1",
+      "scientificName": "Sturnidae",
+      "order": "Passeriformes",
+      "en": "Starlings",
+      "es": "Estorninos y minás"
+    },
+    "Mimidae": {
+      "familyCode": "mimida2",
+      "scientificName": "Mimidae",
+      "order": "Passeriformes",
+      "en": "Mockingbirds and Thrashers",
+      "es": "Calandrias y sinsontes"
+    },
+    "Turdidae": {
+      "familyCode": "turdid1",
+      "scientificName": "Turdidae",
+      "order": "Passeriformes",
+      "en": "Thrushes and Allies",
+      "es": "Zorzales y mirlos"
+    },
+    "Muscicapidae": {
+      "familyCode": "muscic3",
+      "scientificName": "Muscicapidae",
+      "order": "Passeriformes",
+      "en": "Old World Flycatchers",
+      "es": "Papamoscas y collalbas del Viejo Mundo"
+    },
+    "Bombycillidae": {
+      "familyCode": "bombyc1",
+      "scientificName": "Bombycillidae",
+      "order": "Passeriformes",
+      "en": "Waxwings",
+      "es": "Ampelis"
+    },
+    "Mohoidae": {
+      "familyCode": "mohoid1",
+      "scientificName": "Mohoidae",
+      "order": "Passeriformes",
+      "en": "Hawaiian Honeyeaters",
+      "es": "Oos de Hawái"
+    },
+    "Ptiliogonatidae": {
+      "familyCode": "ptilio1",
+      "scientificName": "Ptiliogonatidae",
+      "order": "Passeriformes",
+      "en": "Silky-flycatchers",
+      "es": "Capulineros"
+    },
+    "Dulidae": {
+      "familyCode": "dulida1",
+      "scientificName": "Dulidae",
+      "order": "Passeriformes",
+      "en": "Palmchat",
+      "es": "Sigua palmera"
+    },
+    "Hylocitreidae": {
+      "familyCode": "hyloci3",
+      "scientificName": "Hylocitreidae",
+      "order": "Passeriformes",
+      "en": "Hylocitrea",
+      "es": "Silbador de Célebes"
+    },
+    "Hypocoliidae": {
+      "familyCode": "hypoco2",
+      "scientificName": "Hypocoliidae",
+      "order": "Passeriformes",
+      "en": "Hypocolius",
+      "es": "Hipocolio"
+    },
+    "Promeropidae": {
+      "familyCode": "promer1",
+      "scientificName": "Promeropidae",
+      "order": "Passeriformes",
+      "en": "Sugarbirds",
+      "es": "Pájaros azucareros"
+    },
+    "Modulatricidae": {
+      "familyCode": "modula1",
+      "scientificName": "Modulatricidae",
+      "order": "Passeriformes",
+      "en": "Dapple-throat and Allies",
+      "es": "Modulatricidae"
+    },
+    "Dicaeidae": {
+      "familyCode": "dicaei1",
+      "scientificName": "Dicaeidae",
+      "order": "Passeriformes",
+      "en": "Flowerpeckers",
+      "es": "Dicaeidae"
+    },
+    "Nectariniidae": {
+      "familyCode": "nectar1",
+      "scientificName": "Nectariniidae",
+      "order": "Passeriformes",
+      "en": "Sunbirds and Spiderhunters",
+      "es": "Suimangas"
+    },
+    "Irenidae": {
+      "familyCode": "irenid1",
+      "scientificName": "Irenidae",
+      "order": "Passeriformes",
+      "en": "Fairy-bluebirds",
+      "es": "Irenas"
+    },
+    "Chloropseidae": {
+      "familyCode": "chloro5",
+      "scientificName": "Chloropseidae",
+      "order": "Passeriformes",
+      "en": "Leafbirds",
+      "es": "Chloropseidae"
+    },
+    "Peucedramidae": {
+      "familyCode": "peuced1",
+      "scientificName": "Peucedramidae",
+      "order": "Passeriformes",
+      "en": "Olive Warbler",
+      "es": "Ocotero"
+    },
+    "Urocynchramidae": {
+      "familyCode": "urocyn1",
+      "scientificName": "Urocynchramidae",
+      "order": "Passeriformes",
+      "en": "Przevalski's Pinktail",
+      "es": "Camachuelo de Przewalski"
+    },
+    "Ploceidae": {
+      "familyCode": "plocei1",
+      "scientificName": "Ploceidae",
+      "order": "Passeriformes",
+      "en": "Weavers and Allies",
+      "es": "Tejedores"
+    },
+    "Estrildidae": {
+      "familyCode": "estril1",
+      "scientificName": "Estrildidae",
+      "order": "Passeriformes",
+      "en": "Waxbills and Allies",
+      "es": "Estrildas, capuchinos y diamantes"
+    },
+    "Viduidae": {
+      "familyCode": "viduid1",
+      "scientificName": "Viduidae",
+      "order": "Passeriformes",
+      "en": "Whydahs and Indigobirds",
+      "es": "Viudas e indigoteros"
+    },
+    "Prunellidae": {
+      "familyCode": "prunel1",
+      "scientificName": "Prunellidae",
+      "order": "Passeriformes",
+      "en": "Accentors",
+      "es": "Acentores"
+    },
+    "Passeridae": {
+      "familyCode": "passer4",
+      "scientificName": "Passeridae",
+      "order": "Passeriformes",
+      "en": "Old World Sparrows",
+      "es": "Gorriones del Viejo Mundo"
+    },
+    "Motacillidae": {
+      "familyCode": "motaci1",
+      "scientificName": "Motacillidae",
+      "order": "Passeriformes",
+      "en": "Wagtails and Pipits",
+      "es": "Cachirlas, bisbitas y lavanderas"
+    },
+    "Fringillidae": {
+      "familyCode": "fringi1",
+      "scientificName": "Fringillidae",
+      "order": "Passeriformes",
+      "en": "Finches, Euphonias, and Allies",
+      "es": "Jilgueros, pinzones y eufonias"
+    },
+    "Calcariidae": {
+      "familyCode": "calcar1",
+      "scientificName": "Calcariidae",
+      "order": "Passeriformes",
+      "en": "Longspurs and Snow Buntings",
+      "es": "Escribanos árticos"
+    },
+    "Rhodinocichlidae": {
+      "familyCode": "rhodin1",
+      "scientificName": "Rhodinocichlidae",
+      "order": "Passeriformes",
+      "en": "Thrush-Tanager",
+      "es": "Tangara rosada"
+    },
+    "Emberizidae": {
+      "familyCode": "emberi2",
+      "scientificName": "Emberizidae",
+      "order": "Passeriformes",
+      "en": "Old World Buntings",
+      "es": "Escribanos del Viejo Mundo"
+    },
+    "Passerellidae": {
+      "familyCode": "passer3",
+      "scientificName": "Passerellidae",
+      "order": "Passeriformes",
+      "en": "New World Sparrows",
+      "es": "Chingolos y gorriones americanos"
+    },
+    "Calyptophilidae": {
+      "familyCode": "calypt2",
+      "scientificName": "Calyptophilidae",
+      "order": "Passeriformes",
+      "en": "Chat-Tanagers",
+      "es": "Calyptophilidae"
+    },
+    "Phaenicophilidae": {
+      "familyCode": "phaeni1",
+      "scientificName": "Phaenicophilidae",
+      "order": "Passeriformes",
+      "en": "Greater Antillean Tanagers",
+      "es": "Phaenicophilidae"
+    },
+    "Zeledoniidae": {
+      "familyCode": "zeledo1",
+      "scientificName": "Zeledoniidae",
+      "order": "Passeriformes",
+      "en": "Wrenthrush",
+      "es": "Reinita de Zeledón"
+    },
+    "Teretistridae": {
+      "familyCode": "tereti1",
+      "scientificName": "Teretistridae",
+      "order": "Passeriformes",
+      "en": "Cuban Warblers",
+      "es": "Reinitas cubanas"
+    },
+    "Icteridae": {
+      "familyCode": "icteri1",
+      "scientificName": "Icteridae",
+      "order": "Passeriformes",
+      "en": "Troupials and Allies",
+      "es": "Tordos, varilleros, boyeros y caciques"
+    },
+    "Parulidae": {
+      "familyCode": "paruli1",
+      "scientificName": "Parulidae",
+      "order": "Passeriformes",
+      "en": "New World Warblers",
+      "es": "Reinitas y arañeros"
+    },
+    "Mitrospingidae": {
+      "familyCode": "mitros1",
+      "scientificName": "Mitrospingidae",
+      "order": "Passeriformes",
+      "en": "Mitrospingid Tanagers",
+      "es": "Mitrospingidae"
+    },
+    "Cardinalidae": {
+      "familyCode": "cardin1",
+      "scientificName": "Cardinalidae",
+      "order": "Passeriformes",
+      "en": "Cardinals and Allies",
+      "es": "Cardenales, pepiteros y pirangas"
+    },
+    "Thraupidae": {
+      "familyCode": "thraup2",
+      "scientificName": "Thraupidae",
+      "order": "Passeriformes",
+      "en": "Tanagers and Allies",
+      "es": "Tangaras, semilleros y mieleros"
+    }
+  }
+}
